@@ -45,9 +45,11 @@ struct DetectionOverlay: View {
     let layout: FillLayout
 
     var body: some View {
-        Canvas { context, _ in
+        Canvas { context, size in
             for detection in detections {
                 let box = layout.convert(detection.rect)
+                // Aspect fill crops the frame edges, so boxes there can be off screen.
+                guard box.intersects(CGRect(origin: .zero, size: size)) else { continue }
                 let color = Palette.color(for: detection.classId)
                 context.stroke(Path(roundedRect: box, cornerRadius: 3), with: .color(color), lineWidth: 2.5)
 
@@ -56,11 +58,13 @@ struct DetectionOverlay: View {
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(.black))
                 let textSize = tagText.measure(in: CGSize(width: 240, height: 40))
+                let tagWidth = textSize.width + 10, tagHeight = textSize.height + 4
+                // The tag sits above the box and never leaves the screen.
                 let tag = CGRect(
-                    x: box.minX - 1.25,
-                    y: max(box.minY - textSize.height - 4, 0),
-                    width: textSize.width + 10,
-                    height: textSize.height + 4)
+                    x: min(max(box.minX - 1.25, 0), size.width - tagWidth),
+                    y: min(max(box.minY - tagHeight, 0), size.height - tagHeight),
+                    width: tagWidth,
+                    height: tagHeight)
                 context.fill(Path(roundedRect: tag, cornerRadius: 3), with: .color(color))
                 context.draw(tagText, at: CGPoint(x: tag.midX, y: tag.midY))
             }

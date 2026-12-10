@@ -1,7 +1,7 @@
-import CoreImage
 import CoreVideo
 import Foundation
 import QuartzCore
+import VideoToolbox
 
 /// Everything the screen needs for one analyzed frame. CGImage is immutable, so sharing it is safe.
 nonisolated struct FrameResult: @unchecked Sendable {
@@ -19,10 +19,10 @@ nonisolated final class DetectionPipeline: @unchecked Sendable {
     let queue = DispatchQueue(label: "rfdetr.pipeline", qos: .userInitiated)
     var detector: RFDETRDetector?
 
-    private let ciContext = CIContext()
     private let lock = NSLock()
     private var currentThreshold: Float = 0.5
     private var frameCount = 0
+    private var lastLogTime = CACurrentMediaTime()
 
     /// Confidence threshold, read on the frame queue and written from the UI.
     var threshold: Float {
@@ -60,17 +60,20 @@ nonisolated final class DetectionPipeline: @unchecked Sendable {
     private func process(_ pixelBuffer: CVPixelBuffer) {
         guard let detector,
               let output = try? detector.detect(pixelBuffer, threshold: threshold) else { return }
-        let extent = CGRect(
-            x: 0, y: 0,
-            width: CVPixelBufferGetWidth(pixelBuffer),
-            height: CVPixelBufferGetHeight(pixelBuffer))
-        guard let image = ciContext.createCGImage(CIImage(cvPixelBuffer: pixelBuffer), from: extent) else { return }
+
+        // The screen shows the exact frame the boxes belong to.
+        var image: CGImage?
+        VTCreateCGImageFromCVPixelBuffer(pixelBuffer, options: nil, imageOut: &image)
+        guard let image else { return }
 
         frameCount += 1
         if frameCount % 30 == 0 {
+            let now = CACurrentMediaTime()
             log(String(
-                format: "frame %d: preprocess %.1f ms, model %.1f ms, decode %.1f ms, %d objects",
-                frameCount, output.preprocessMs, output.inferenceMs, output.postprocessMs, output.detections.count))
+                format: "frame %d: %.1f frames/s, preprocess %.1f ms, model %.1f ms, decode %.1f ms, %d objects",
+                frameCount, 30 / (now - lastLogTime), output.preprocessMs, output.inferenceMs,
+                output.postprocessMs, output.detections.count))
+            lastLogTime = now
         }
         deliver(FrameResult(image: image, detections: output.detections, inferenceMs: output.inferenceMs))
     }

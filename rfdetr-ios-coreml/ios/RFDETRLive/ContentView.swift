@@ -13,15 +13,17 @@ struct ContentView: View {
                     let layout = FillLayout(
                         imageSize: CGSize(width: frame.width, height: frame.height),
                         viewSize: geometry.size)
-                    ZStack(alignment: .topLeading) {
-                        Image(decorative: frame, scale: 1)
-                            .resizable()
-                            .frame(width: layout.drawnSize.width, height: layout.drawnSize.height)
-                            .offset(x: layout.offset.x, y: layout.offset.y)
-                        DetectionOverlay(detections: model.detections, layout: layout)
-                    }
-                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
-                    .clipped()
+                    // Overlays get the screen size and are centered on it, like aspect fill.
+                    Color.clear
+                        .overlay {
+                            Image(decorative: frame, scale: 1)
+                                .resizable()
+                                .frame(width: layout.drawnSize.width, height: layout.drawnSize.height)
+                        }
+                        .overlay {
+                            DetectionOverlay(detections: model.detections, layout: layout)
+                        }
+                        .clipped()
                 }
             }
             .ignoresSafeArea()

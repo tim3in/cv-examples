@@ -57,6 +57,11 @@ jobs:
       - name: Install XcodeGen and FFmpeg
         run: brew install xcodegen ffmpeg 2>&1 | tail -n 3
 
+      - name: Check the Swift preprocessing and decoding logic
+        run: |
+          cd python
+          python check_swift_logic.py 2>&1 | tee "$OUT/logs/swift-logic.txt"
+
       - name: Download sample media
         run: bash ci/prepare_assets.sh 2>&1 | tee "$OUT/logs/assets.txt"
 

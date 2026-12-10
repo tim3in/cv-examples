@@ -45,4 +45,6 @@ for shot in $(seq -w 1 24); do
   sleep 0.5
 done
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+# Free the memory the Simulator holds before the Python comparison runs.
+xcrun simctl shutdown "$UDID" || true
 ls -la "$OUT" "$OUT/screenshots"

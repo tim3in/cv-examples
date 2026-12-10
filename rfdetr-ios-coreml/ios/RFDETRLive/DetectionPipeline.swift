@@ -8,6 +8,8 @@ nonisolated struct FrameResult: @unchecked Sendable {
     let image: CGImage
     let detections: [Detection]
     let inferenceMs: Double
+    /// When the frame finished processing, used for the FPS readout.
+    let processedAt: CFTimeInterval
 }
 
 /// Loads RF-DETR and runs it on frames from a `FrameSource`, off the main thread.
@@ -75,7 +77,9 @@ nonisolated final class DetectionPipeline: @unchecked Sendable {
                 output.postprocessMs, output.detections.count))
             lastLogTime = now
         }
-        deliver(FrameResult(image: image, detections: output.detections, inferenceMs: output.inferenceMs))
+        deliver(FrameResult(
+            image: image, detections: output.detections, inferenceMs: output.inferenceMs,
+            processedAt: CACurrentMediaTime()))
     }
 
     /// Hands a result to the main actor, where the view model lives.

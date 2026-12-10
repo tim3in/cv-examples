@@ -2,6 +2,7 @@ import CoreGraphics
 import CoreVideo
 import Foundation
 import ImageIO
+import QuartzCore
 
 /// Self-test mode, started with the `-selftest` launch argument.
 /// It runs RF-DETR on the bundled selftest-*.png images and writes Documents/selftest.json,
@@ -31,7 +32,9 @@ nonisolated extension DetectionPipeline {
                     postprocessMs: output.postprocessMs,
                     detections: output.detections.map(SelfTestDetection.init)))
                 if firstResult == nil {
-                    firstResult = FrameResult(image: image, detections: output.detections, inferenceMs: output.inferenceMs)
+                    firstResult = FrameResult(
+                        image: image, detections: output.detections, inferenceMs: output.inferenceMs,
+                        processedAt: CACurrentMediaTime())
                 }
             }
 

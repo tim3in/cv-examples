@@ -77,12 +77,12 @@ final class DetectionViewModel: ObservableObject {
     }
 
     private func show(_ result: FrameResult) {
-        let now = CACurrentMediaTime()
-        if let lastResultTime {
-            let current = 1 / max(now - lastResultTime, 0.001)
+        // FPS uses the processing timestamps, so main-thread delays do not distort it.
+        if let lastResultTime, result.processedAt > lastResultTime {
+            let current = 1 / (result.processedAt - lastResultTime)
             fps = fps == 0 ? current : 0.9 * fps + 0.1 * current
         }
-        lastResultTime = now
+        lastResultTime = result.processedAt
         inferenceMs = inferenceMs == 0 ? result.inferenceMs : 0.9 * inferenceMs + 0.1 * result.inferenceMs
         frame = result.image
         detections = result.detections

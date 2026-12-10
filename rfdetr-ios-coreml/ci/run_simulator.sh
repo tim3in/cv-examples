@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the app in an iPhone simulator, runs the self-test, then records the live demo.
+# Installs the app in an iPhone simulator, runs the self-test, then captures the live demo as screenshots.
 # Usage: run_simulator.sh <simulator UDID> <path to RFDETRLive.app> <output folder>
 set -euo pipefail
 
@@ -9,8 +9,15 @@ OUT="$3"
 BUNDLE_ID=com.roboflow.examples.RFDETRLive
 mkdir -p "$OUT/screenshots"
 
+# Runs a command with a time limit in seconds, so one stuck simctl call cannot hang the job.
+limit() {
+  local seconds="$1"
+  shift
+  perl -e 'alarm shift; exec @ARGV' "$seconds" "$@"
+}
+
 xcrun simctl boot "$UDID" 2>/dev/null || true
-xcrun simctl bootstatus "$UDID" -b
+limit 600 xcrun simctl bootstatus "$UDID" -b > /dev/null
 xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
   --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
 xcrun simctl install "$UDID" "$APP"
@@ -26,21 +33,16 @@ for _ in $(seq 1 180); do
 done
 cp "$DATA/Documents/selftest.json" "$OUT/selftest-swift.json"
 sleep 3
-xcrun simctl io "$UDID" screenshot "$OUT/screenshots/selftest.png"
+limit 60 xcrun simctl io "$UDID" screenshot "$OUT/screenshots/selftest.png"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
 
-# 2. Live demo on the sample video.
+# 2. Live demo on the sample video, captured as a sequence of screenshots.
 xcrun simctl launch --terminate-running-process \
   --stdout="$OUT/demo-stdout.txt" --stderr="$OUT/demo-stderr.txt" "$UDID" "$BUNDLE_ID"
 sleep 30
-xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/demo-recording.mp4" &
-RECORDER=$!
-sleep 15
-kill -INT "$RECORDER"
-wait "$RECORDER" || true
-for shot in 1 2 3 4 5 6; do
-  xcrun simctl io "$UDID" screenshot "$OUT/screenshots/demo-$shot.png"
-  sleep 2.5
+for shot in $(seq -w 1 24); do
+  limit 60 xcrun simctl io "$UDID" screenshot "$OUT/screenshots/demo-$shot.png" > /dev/null || true
+  sleep 0.5
 done
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
 ls -la "$OUT" "$OUT/screenshots"

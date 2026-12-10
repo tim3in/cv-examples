@@ -10,3 +10,6 @@ ios/RFDETRLive/Demo/*
 ios/RFDETRLive.xcodeproj/
 ios/Info.plist
 ios/build*/
+
+# Python bytecode
+__pycache__/

@@ -21,7 +21,7 @@ final class DetectionViewModel: ObservableObject {
         didSet { pipeline.threshold = Float(threshold) }
     }
 
-    let sourceName: String
+    @Published private(set) var sourceName: String
     let computeName: String
     private let source: FrameSource
     private let pipeline = DetectionPipeline()
@@ -53,6 +53,7 @@ final class DetectionViewModel: ObservableObject {
         guard !started else { return }
         started = true
         if ProcessInfo.processInfo.arguments.contains("-selftest") {
+            sourceName = "Self-test images"
             status = "Running the self-test"
             let images = (Bundle.main.urls(forResourcesWithExtension: "png", subdirectory: nil) ?? [])
                 .filter { $0.lastPathComponent.hasPrefix("selftest") }

@@ -5,11 +5,10 @@ import ImageIO
 import QuartzCore
 
 /// Self-test mode, started with the `-selftest` launch argument.
-/// It runs RF-DETR on the bundled selftest-*.png images and writes Documents/selftest.json,
-/// which CI compares with Python results for the same images.
+/// CI compares the report it writes with Python results for the same images.
 nonisolated extension DetectionPipeline {
-    /// Runs RF-DETR once on each bundled self-test image and writes the detections to
-    /// Documents/selftest.json. CI compares that file with Python results for the same images.
+    /// Runs RF-DETR once on each bundled selftest-*.png image and writes the detections
+    /// to Documents/selftest.json.
     func runSelfTest(on images: [URL], threshold: Float) {
         queue.async {
             guard self.loadDetector(), let detector = self.detector else { return }

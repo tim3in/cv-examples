@@ -1,0 +1,141 @@
+name: RF-DETR iOS Core ML demo
+
+# Exports RF-DETR Nano to Core ML, checks it against PyTorch, builds the iOS app for a real iPhone
+# and for the Simulator, runs it in an iPhone simulator, and pushes logs, reports and screenshots
+# to the rfdetr-ios-coreml-results branch.
+
+on:
+  push:
+    branches: [rfdetr-ios-coreml]
+    paths:
+      - "rfdetr-ios-coreml/**"
+      - ".github/workflows/rfdetr-ios-coreml.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rfdetr-ios-coreml
+  cancel-in-progress: true
+
+jobs:
+  export-build-run:
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: rfdetr-ios-coreml
+    env:
+      OUT: ${{ github.workspace }}/rfdetr-ios-coreml/ci-output
+      DEMO_VIDEO: vehicles
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Record the machine
+        run: |
+          mkdir -p "$OUT/logs"
+          {
+            sw_vers
+            xcodebuild -version
+            sysctl -n machdep.cpu.brand_string
+            sysctl -n hw.memsize
+          } 2>&1 | tee "$OUT/logs/system.txt"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install rfdetr with the Core ML extra
+        run: |
+          python -m pip install --upgrade pip > /dev/null
+          pip install -r python/requirements.txt 2>&1 | tail -n 3 | tee "$OUT/logs/pip.txt"
+          pip freeze | grep -i -E "^(rfdetr|coremltools|torch|torchvision|supervision|numpy)=" | tee -a "$OUT/logs/pip.txt"
+
+      - name: Install XcodeGen and FFmpeg
+        run: brew install xcodegen ffmpeg 2>&1 | tail -n 3
+
+      - name: Download sample media
+        run: bash ci/prepare_assets.sh 2>&1 | tee "$OUT/logs/assets.txt"
+
+      - name: Export RF-DETR Nano to Core ML
+        run: |
+          python python/export_coreml.py --output-dir output 2>&1 | tee "$OUT/logs/export.txt"
+          du -sh output/*.mlpackage | tee -a "$OUT/logs/export.txt"
+          cp output/*.rfdetr.json "$OUT/logs/"
+
+      - name: Check Core ML against PyTorch
+        run: |
+          cd python
+          python validate_coreml.py --images ../ci-assets/test_images --packages ../output \
+            --output "$OUT/validation" 2>&1 | tee "$OUT/logs/validate.txt"
+
+      - name: Prepare the model for Xcode
+        run: |
+          python python/prepare_for_xcode.py output/rfdetr-nano_fp16-ane.mlpackage \
+            ios/RFDETRLive/Models/RFDETRNano.mlpackage 2>&1 | tee "$OUT/logs/prepare.txt"
+          xcrun coremlcompiler metadata ios/RFDETRLive/Models/RFDETRNano.mlpackage | tee "$OUT/logs/coreml-metadata.json"
+
+      - name: Generate the Xcode project
+        working-directory: rfdetr-ios-coreml/ios
+        run: xcodegen generate 2>&1 | tee "$OUT/logs/xcodegen.txt"
+
+      - name: Build for a real iPhone (unsigned)
+        working-directory: rfdetr-ios-coreml/ios
+        run: |
+          xcodebuild -project RFDETRLive.xcodeproj -scheme RFDETRLive -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO build > "$OUT/logs/build-device.txt" 2>&1 || { tail -n 80 "$OUT/logs/build-device.txt"; exit 1; }
+          grep -E "warning:|error:|BUILD SUCCEEDED" "$OUT/logs/build-device.txt" | sort -u | tail -n 60
+          ls -la build-device/Build/Products/Release-iphoneos/RFDETRLive.app | tee "$OUT/logs/app-device.txt"
+          du -sh build-device/Build/Products/Release-iphoneos/RFDETRLive.app | tee -a "$OUT/logs/app-device.txt"
+
+      - name: Pick an iPhone simulator
+        run: |
+          UDID="$(python3 ci/pick_simulator.py 2> "$OUT/logs/simulator.txt")"
+          cat "$OUT/logs/simulator.txt"
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Build for the iPhone Simulator
+        working-directory: rfdetr-ios-coreml/ios
+        run: |
+          xcodebuild -project RFDETRLive.xcodeproj -scheme RFDETRLive -configuration Release \
+            -destination "id=$SIM_UDID" -derivedDataPath build-sim ONLY_ACTIVE_ARCH=YES \
+            build > "$OUT/logs/build-simulator.txt" 2>&1 || { tail -n 80 "$OUT/logs/build-simulator.txt"; exit 1; }
+          grep -E "warning:|error:|BUILD SUCCEEDED" "$OUT/logs/build-simulator.txt" | sort -u | tail -n 60
+
+      - name: Run the app in the iPhone Simulator
+        run: |
+          bash ci/run_simulator.sh "$SIM_UDID" \
+            ios/build-sim/Build/Products/Release-iphonesimulator/RFDETRLive.app "$OUT/simulator" 2>&1 \
+            | tee "$OUT/logs/simulator-run.txt"
+
+      - name: Compare the Swift app with Python
+        run: |
+          cd python
+          python compare_selftest.py --swift "$OUT/simulator/selftest-swift.json" \
+            --images ../ios/RFDETRLive/Demo --package ../output/rfdetr-nano_fp16-ane.mlpackage \
+            --output "$OUT/selftest" 2>&1 | tee "$OUT/logs/selftest-compare.txt"
+
+      - name: Push results to the results branch
+        if: always()
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RESULTS="$(mktemp -d)"
+          cp -R rfdetr-ios-coreml/ci-output/. "$RESULTS/" 2>/dev/null || true
+          {
+            echo "source commit: $GITHUB_SHA"
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "job status: ${{ job.status }}"
+          } > "$RESULTS/RUN.txt"
+          cd "$RESULTS"
+          git init -q -b rfdetr-ios-coreml-results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "RF-DETR iOS Core ML results for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:rfdetr-ios-coreml-results

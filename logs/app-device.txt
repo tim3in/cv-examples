@@ -1,0 +1,13 @@
+total 15120
+drwxr-xr-x  11 runner  staff      352 Dec 10 05:02 .
+drwxr-xr-x@  5 runner  staff      160 Dec 10 05:02 ..
+-rw-r--r--   1 runner  staff  4204121 Dec 10 05:02 demo.mp4
+-rw-r--r--   1 runner  staff     1104 Dec 10 05:02 Info.plist
+-rw-r--r--   1 runner  staff        8 Dec 10 05:02 PkgInfo
+-rw-r--r--   1 runner  staff      294 Dec 10 05:02 README.md
+-rwxr-xr-x   1 runner  staff   487184 Dec 10 05:02 RFDETRLive
+drwxr-xr-x   7 runner  staff      224 Dec 10 05:02 RFDETRNano.mlmodelc
+-rw-r--r--   1 runner  staff   899120 Dec 10 05:02 selftest-1-dog.png
+-rw-r--r--   1 runner  staff  1028748 Dec 10 05:02 selftest-2-vehicles.png
+-rw-r--r--   1 runner  staff  1100204 Dec 10 05:02 selftest-3-people-walking.png
+ 60M	build-device/Build/Products/Release-iphoneos/RFDETRLive.app

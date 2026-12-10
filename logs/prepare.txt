@@ -1,0 +1,6 @@
+Torch version 2.15.0 has not been tested with coremltools. You may run into unexpected errors. Torch 2.7.0 is the most recent version that has been tested.
+input  input [1, 3, 384, 384]
+output dets [1, 300, 4]
+output labels [1, 300, 91]
+classes: 80 named, 91 slots
+saved: ios/RFDETRLive/Models/RFDETRNano.mlpackage

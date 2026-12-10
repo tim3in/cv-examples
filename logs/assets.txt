@@ -1,0 +1,27 @@
+video,width,height,frame_rate,duration_s
+vehicles,3840,2160,25/1,21.520000
+people-walking,1920,1080,25/1,13.640000
+market-square,2160,3840,60/1,7.900000
+grocery-store,3840,2160,30000/1001,33.433333
+subway,2160,3840,30000/1001,43.308333
+ci-assets/test_images:
+total 14712
+drwxr-xr-x  9 runner  staff      288 Dec 10 05:00 .
+drwxr-xr-x  4 runner  staff      128 Dec 10 05:00 ..
+-rw-r--r--  1 runner  staff   899120 Dec 10 05:00 dog.png
+-rw-r--r--  1 runner  staff  1145703 Dec 10 05:00 frame-grocery-store.png
+-rw-r--r--  1 runner  staff  1648197 Dec 10 05:00 frame-market-square.png
+-rw-r--r--  1 runner  staff   445530 Dec 10 05:00 frame-people-walking.png
+-rw-r--r--  1 runner  staff  1250806 Dec 10 05:00 frame-subway.png
+-rw-r--r--  1 runner  staff  1028748 Dec 10 05:00 frame-vehicles.png
+-rw-r--r--  1 runner  staff  1100204 Dec 10 05:00 people-walking.png
+
+ios/RFDETRLive/Demo:
+total 16184
+drwxr-xr-x   7 runner  staff      224 Dec 10 05:01 .
+drwxr-xr-x  14 runner  staff      448 Dec 10 04:59 ..
+-rw-r--r--   1 runner  staff  4204121 Dec 10 05:01 demo.mp4
+-rw-r--r--   1 runner  staff      294 Dec 10 04:59 README.md
+-rw-r--r--   1 runner  staff   899120 Dec 10 05:01 selftest-1-dog.png
+-rw-r--r--   1 runner  staff  1028748 Dec 10 05:01 selftest-2-vehicles.png
+-rw-r--r--   1 runner  staff  1100204 Dec 10 05:01 selftest-3-people-walking.png

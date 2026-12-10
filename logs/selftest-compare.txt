@@ -1,0 +1,20 @@
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/supervision/annotators/core.py:15: UserWarning: OpenCV (`opencv-python`) is not installed; supervision is using its pure NumPy fallback backend instead. Some operations may be slower or behave slightly differently. Install `opencv-python` for full performance and compatibility.
+  from supervision import _cv2 as cv2
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/torch/mps/__init__.py:27: UserWarning: Skipping device Apple Paravirtual device that does not support Metal 2.0 (Triggered internally at /Users/runner/work/pytorch/pytorch/aten/src/ATen/mps/MPSDevice.mm:28.)
+  return int(torch._C._has_mps and torch._C._mps_is_available())
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+Torch version 2.15.0 has not been tested with coremltools. You may run into unexpected errors. Torch 2.7.0 is the most recent version that has been tested.
+[2026-12-10 05:09:15] [INFO] rf-detr - File /Users/runner/.cache/roboflow/models/rf-detr-nano.pth already exists with correct MD5 hash.
+[2026-12-10 05:09:16] [INFO] rf-detr - File /Users/runner/.cache/roboflow/models/rf-detr-nano.pth already exists with correct MD5 hash.
+[2026-12-10 05:09:18] [WARNING] rf-detr - Model is not optimized for inference. Latency may be higher than expected. Create predictor = native_model.inference(...) and use predictor.predict(...). For a checkpoint, first load native_model = RFDETR.from_checkpoint(...).
+Threshold 0.5. Swift results come from the app running in the iOS Simulator.
+
+| Image | Reference | Reference boxes | Swift boxes | Matched | Mean IoU | Max score diff | Max box diff (px) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| selftest-1-dog.png | Python Core ML (same package) | 3 | 3 | 3 | 0.9958 | 0.0155 | 1.58 |
+| selftest-1-dog.png | PyTorch eager | 3 | 3 | 3 | 0.9936 | 0.0214 | 1.52 |
+| selftest-2-vehicles.png | Python Core ML (same package) | 5 | 5 | 5 | 0.9780 | 0.0191 | 2.03 |
+| selftest-2-vehicles.png | PyTorch eager | 5 | 5 | 5 | 0.9796 | 0.0181 | 1.63 |
+| selftest-3-people-walking.png | Python Core ML (same package) | 11 | 12 | 11 | 0.9951 | 0.0456 | 0.66 |
+| selftest-3-people-walking.png | PyTorch eager | 12 | 12 | 12 | 0.9929 | 0.0134 | 0.53 |

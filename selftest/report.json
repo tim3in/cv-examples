@@ -1,0 +1,92 @@
+{
+  "threshold": 0.5,
+  "images": {
+    "selftest-1-dog.png": {
+      "swift_simulator_ms": {
+        "preprocessMs": 4.3532083333275295,
+        "inferenceMs": 210.7666666665864,
+        "postprocessMs": 0.11312500009807991
+      },
+      "swift_vs_python_coreml": {
+        "reference_count": 3,
+        "test_count": 3,
+        "matched": 3,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9958196674474372,
+        "min_iou": 0.9941138453052863,
+        "max_score_diff": 0.01551907199478153,
+        "max_box_diff_px": 1.58203125
+      },
+      "swift_vs_pytorch": {
+        "reference_count": 3,
+        "test_count": 3,
+        "matched": 3,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9935569746318137,
+        "min_iou": 0.98537505444378,
+        "max_score_diff": 0.021423409999847376,
+        "max_box_diff_px": 1.51904296875
+      }
+    },
+    "selftest-2-vehicles.png": {
+      "swift_simulator_ms": {
+        "preprocessMs": 0.9859166666501551,
+        "inferenceMs": 195.6483333333381,
+        "postprocessMs": 0.10995833326887805
+      },
+      "swift_vs_python_coreml": {
+        "reference_count": 5,
+        "test_count": 5,
+        "matched": 5,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9780333392849618,
+        "min_iou": 0.9508499955958778,
+        "max_score_diff": 0.019141347108459494,
+        "max_box_diff_px": 2.03125
+      },
+      "swift_vs_pytorch": {
+        "reference_count": 5,
+        "test_count": 5,
+        "matched": 5,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9795549012795398,
+        "min_iou": 0.9633457654134187,
+        "max_score_diff": 0.018106312451934836,
+        "max_box_diff_px": 1.630401611328125
+      }
+    },
+    "selftest-3-people-walking.png": {
+      "swift_simulator_ms": {
+        "preprocessMs": 1.3174166666658493,
+        "inferenceMs": 171.82591666664848,
+        "postprocessMs": 0.10087500004374306
+      },
+      "swift_vs_python_coreml": {
+        "reference_count": 11,
+        "test_count": 12,
+        "matched": 11,
+        "only_in_reference": 0,
+        "only_in_test": 1,
+        "mean_iou": 0.995077130558737,
+        "min_iou": 0.9859597123617563,
+        "max_score_diff": 0.045634429313659686,
+        "max_box_diff_px": 0.6591796875
+      },
+      "swift_vs_pytorch": {
+        "reference_count": 12,
+        "test_count": 12,
+        "matched": 12,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9929000353841627,
+        "min_iou": 0.9890749433976515,
+        "max_score_diff": 0.01341326966094969,
+        "max_box_diff_px": 0.53131103515625
+      }
+    }
+  }
+}

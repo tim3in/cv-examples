@@ -72,7 +72,7 @@ nonisolated final class DetectionPipeline: @unchecked Sendable {
         if frameCount % 30 == 0 {
             let now = CACurrentMediaTime()
             log(String(
-                format: "frame %d: %.1f frames/s, preprocess %.1f ms, model %.1f ms, decode %.1f ms, %d objects",
+                format: "frame %d: %.1f frames/s, preprocess %.1f ms, model %.1f ms, decode %.1f ms, detections %d",
                 frameCount, 30 / (now - lastLogTime), output.preprocessMs, output.inferenceMs,
                 output.postprocessMs, output.detections.count))
             lastLogTime = now

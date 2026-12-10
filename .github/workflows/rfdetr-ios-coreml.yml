@@ -112,6 +112,7 @@ jobs:
           grep -E "warning:|error:|BUILD SUCCEEDED" "$OUT/logs/build-simulator.txt" | sort -u | tail -n 60
 
       - name: Run the app in the iPhone Simulator
+        timeout-minutes: 25
         run: |
           bash ci/run_simulator.sh "$SIM_UDID" \
             ios/build-sim/Build/Products/Release-iphonesimulator/RFDETRLive.app "$OUT/simulator" 2>&1 \

@@ -6,9 +6,9 @@ nonisolated private final class TrackBox: @unchecked Sendable {
     var track: AVAssetTrack?
 }
 
-/// Plays a bundled video in a loop at its own frame rate and hands every frame to `onFrame`.
-/// It stands in for the camera in the iOS Simulator. Frames that are late because the detector
-/// was still busy are skipped, the same way a live camera drops late frames.
+/// Plays a bundled video in a loop and hands every frame to `onFrame`. It stands in for the camera
+/// in the iOS Simulator. Playback follows the video's own frame rate, and when the detector is slower
+/// than the video, playback slows down instead of skipping frames, so every frame is analyzed.
 nonisolated final class VideoFileSource: FrameSource, @unchecked Sendable {
     private let url: URL
     private let queue = DispatchQueue(label: "video.frames")
@@ -46,7 +46,7 @@ nonisolated final class VideoFileSource: FrameSource, @unchecked Sendable {
             reader.add(trackOutput)
             reader.startReading()
 
-            let clockStart = CACurrentMediaTime()
+            var clockStart = CACurrentMediaTime()
             var firstTimestamp: Double?
             while isRunning, let sample = trackOutput.copyNextSampleBuffer() {
                 let timestamp = CMSampleBufferGetPresentationTimeStamp(sample).seconds
@@ -54,8 +54,11 @@ nonisolated final class VideoFileSource: FrameSource, @unchecked Sendable {
                 if firstTimestamp == nil { firstTimestamp = timestamp }
 
                 let delay = clockStart + videoTime - CACurrentMediaTime()
-                if delay > 0 { Thread.sleep(forTimeInterval: delay) }
-                if delay < -0.05 { continue }  // Late frame, skip it.
+                if delay > 0 {
+                    Thread.sleep(forTimeInterval: delay)
+                } else {
+                    clockStart -= delay  // Running behind, so shift the clock instead of skipping.
+                }
 
                 if let pixelBuffer = CMSampleBufferGetImageBuffer(sample) {
                     onFrame?(pixelBuffer)

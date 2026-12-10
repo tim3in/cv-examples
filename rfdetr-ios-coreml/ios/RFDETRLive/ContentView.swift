@@ -79,7 +79,7 @@ struct ContentView: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("\(model.detections.count) objects")
+                Text(model.detections.count == 1 ? "1 object" : "\(model.detections.count) objects")
                     .font(.headline)
                 Spacer()
                 Text("Confidence \(Int((model.threshold * 100).rounded()))%")

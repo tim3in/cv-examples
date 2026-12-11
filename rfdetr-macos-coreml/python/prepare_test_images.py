@@ -5,7 +5,7 @@
 - Writes the ground truth boxes of those images to --test-dir/ground_truth.json.
 - Writes the category IDs and names of the export, the class IDs the model predicts, to --test-dir/class_map.json.
 - Copies --app-count test images that cover every class into the app's SelfTest folder.
-- Builds simulated 1280 x 720 camera frames from two of those boards, for the app's camera test.
+- Builds simulated 1280 x 720 camera frames from three of those boards, for the app's camera test.
 
 Usage (from the rfdetr-macos-coreml folder):
     python python/prepare_test_images.py --dataset roboflow-assets/dataset --test-dir ci-assets/test_images \
@@ -89,7 +89,7 @@ def main() -> None:
     parser.add_argument("--test-dir", type=Path, required=True)
     parser.add_argument("--app-dir", type=Path, required=True)
     parser.add_argument("--app-count", type=int, default=8)
-    parser.add_argument("--camera-frames", type=int, default=2, help="Simulated camera frames for the app")
+    parser.add_argument("--camera-frames", type=int, default=3, help="Simulated camera frames for the app")
     args = parser.parse_args()
     args.test_dir.mkdir(parents=True, exist_ok=True)
     args.app_dir.mkdir(parents=True, exist_ok=True)
@@ -140,7 +140,7 @@ def main() -> None:
 
     # The test Mac has no camera. Two camera-sized frames let the app test its camera path.
     boards = sorted(args.app_dir.glob("board-*.png"))
-    for index, board in enumerate([boards[0], boards[len(boards) // 2]][: args.camera_frames], start=1):
+    for index, board in enumerate([boards[0], boards[len(boards) // 2], boards[-1]][: args.camera_frames], start=1):
         target = args.app_dir / f"camera-{index:02d}.png"
         camera_frame(Image.open(board).convert("RGB")).save(target)
         print(f"  {target.name} <- {board.name} in a {CAMERA_SIZE[0]}x{CAMERA_SIZE[1]} frame")

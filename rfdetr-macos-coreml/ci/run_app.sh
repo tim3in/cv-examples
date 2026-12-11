@@ -10,8 +10,14 @@ BUNDLE_ID=com.roboflow.examples.PCBInspector
 mkdir -p "$OUT/screenshots" "$OUT/app-files" "$OUT/diagnostics"
 
 # One app at a time, and a fresh log for this run. The sandboxed app keeps its files in its container.
+# KEEP_LOG=1 keeps the inspection log and the evidence images of the run before, to test that the app
+# adds its rows to an existing log; only the CI files of the run before are removed.
 pkill -x PCBInspector 2>/dev/null && sleep 2
-rm -rf "$HOME/Library/Containers/$BUNDLE_ID/Data/Documents/PCBInspector"
+if [ "${KEEP_LOG:-0}" = "1" ]; then
+  rm -rf "$HOME/Library/Containers/$BUNDLE_ID/Data/Documents/PCBInspector/ci"
+else
+  rm -rf "$HOME/Library/Containers/$BUNDLE_ID/Data/Documents/PCBInspector"
+fi
 
 # Screen capture works before the app starts? This also shows what is on the screen.
 screencapture -x "$OUT/diagnostics/screen-before.png" 2> "$OUT/diagnostics/screen-before.txt" \

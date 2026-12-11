@@ -153,7 +153,9 @@ final class CIRunner {
             let camera = CameraSource(deviceID: "simulated-camera")
             model.connect(camera, info: CameraInfo(id: "simulated-camera", name: "Simulated camera"))
             var records: [CameraFrameRecord] = []
-            for url in frames {
+            for (index, url) in frames.enumerated() {
+                // The third frame runs with the square inspection area turned off, so the full-frame path runs too.
+                model.squareArea = index < 2
                 guard let image = ImageFiles.loadImage(at: url),
                       let pixelBuffer = ImageFiles.makePixelBuffer(from: image),
                       let sample = Self.sampleBuffer(from: pixelBuffer) else {
@@ -184,6 +186,7 @@ final class CIRunner {
                     + "\(result.detections.count) defects, \(model.verdict?.rawValue ?? ""), logged as \(boardID)")
                 await capture(window, ["board": url.lastPathComponent, "camera": boardID, "verdict": model.verdict?.rawValue ?? ""])
             }
+            model.squareArea = true
             writeEncodable(CameraReport(source: "simulated", frames: records), to: "camera.json")
         }
 

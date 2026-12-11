@@ -15,7 +15,7 @@ The model is the RF-DETR Small model trained on Roboflow for the
 | --- | --- |
 | `python/download_from_roboflow.py` | Downloads `weights.pt` and the dataset version with the Roboflow Python SDK |
 | `python/export_coreml.py` | Exports FP32 and FP16 `.mlpackage` files with `model.export(format="coreml")` |
-| `python/prepare_test_images.py` | Turns the test split into PNG files with ground truth, picks the app's sample boards and builds two simulated camera frames |
+| `python/prepare_test_images.py` | Turns the test split into PNG files with ground truth, picks the app's sample boards and builds three simulated camera frames |
 | `python/validate_coreml.py` | Compares Core ML with PyTorch on the test split, and both with the ground truth |
 | `python/prepare_for_xcode.py` | Names the features `input`, `dets` and `labels` and adds class names to the metadata |
 | `python/check_swift_logic.py` | Checks the Swift resize and decode loops against rfdetr's helpers |
@@ -95,13 +95,15 @@ The workflow runs on a GitHub-hosted Mac (`macos-26`) and tests the post itself.
    (exported from the post), the same way a reader would: it clones this branch, and every bash block runs
    in one shell session. The Roboflow docs snippet of Step 1 runs with its placeholders filled in.
 2. The app runs its self-test once more while `ci/run_app.sh` takes a screenshot of the window after each step.
-3. An instrumented build of the app runs the same self-test. `ci/check_tutorial_lines.py` checks every excerpt
-   of the post against its file and reports whether each Python line (coverage.py) and Swift line (llvm-cov)
-   ran, which packages pip installed, and which `project.yml` values ended up in the built app.
+3. An instrumented build of the app runs the same self-test twice. The second launch starts with the inspection
+   log of the first, as after a restart of the app, and must add its rows under the same header.
+   `ci/check_tutorial_lines.py` checks every excerpt of the post against its file and reports whether each Python
+   line (coverage.py) and Swift line (the code regions of `llvm-cov export`) ran, which packages pip installed,
+   and which `project.yml` values ended up in the built app.
 
-That Mac has no camera. The self-test sends two simulated 1280 x 720 camera frames (`camera-*.png`) through
-`CameraSource.deliver(_:)` and the camera path of the pipeline. The lines that open a physical camera cannot
-run there. All results go to the `rfdetr-macos-coreml-results` branch.
+That Mac has no camera. The self-test sends three simulated 1280 x 720 camera frames (`camera-*.png`) through
+`CameraSource.deliver(_:)` and the camera path of the pipeline, the third one with the square inspection area
+turned off. The lines that open a physical camera cannot run there. All results go to the `rfdetr-macos-coreml-results` branch.
 
 The trained weights live in a private Roboflow workspace, and no secret is stored in this repository. A manual
 run waits for the Roboflow access on the `rfdetr-macos-coreml-channel` branch: the runner pushes an RSA public

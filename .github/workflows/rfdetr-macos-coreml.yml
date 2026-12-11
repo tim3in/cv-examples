@@ -102,8 +102,10 @@ jobs:
         timeout-minutes: 30
         run: |
           cd "$READER/macos"
+          # ENABLE_DEBUG_DYLIB=NO keeps all app code in the executable (a Debug build otherwise moves it
+          # into PCBInspector.debug.dylib for Xcode Previews), so llvm-cov finds the coverage mapping there.
           xcodebuild -project PCBInspector.xcodeproj -scheme PCBInspector -configuration Debug \
-            -destination 'platform=macOS,arch=arm64' -derivedDataPath build-coverage \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath build-coverage ENABLE_DEBUG_DYLIB=NO \
             OTHER_SWIFT_FLAGS='$(inherited) -profile-generate -profile-coverage-mapping' \
             OTHER_LDFLAGS='$(inherited) -fprofile-instr-generate' \
             build > "$OUT/logs/build-coverage.txt" 2>&1 || { grep -E "error:" "$OUT/logs/build-coverage.txt" | head -n 40; exit 1; }
@@ -115,7 +117,9 @@ jobs:
             || tail -n 60 "$OUT/logs/app-run-coverage.txt"
           ls -la "$PROFILES"
           xcrun llvm-profdata merge -sparse "$PROFILES"/*.profraw -o "$RUNNER_TEMP/app.profdata"
+          ls -la macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/MacOS
           BINARY=macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/MacOS/PCBInspector
+          [ -e "$BINARY.debug.dylib" ] && BINARY="$BINARY.debug.dylib"
           xcrun llvm-cov show "$BINARY" -instr-profile "$RUNNER_TEMP/app.profdata" -show-instantiations=false \
             > "$OUT/logs/swift-coverage.txt"
           xcrun llvm-cov report "$BINARY" -instr-profile "$RUNNER_TEMP/app.profdata" | tee "$OUT/logs/swift-coverage-summary.txt"

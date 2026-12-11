@@ -67,6 +67,7 @@ struct BoardView: View {
                             Text(model.status.isEmpty ? "Waiting for the first frame" : model.status)
                                 .foregroundStyle(.secondary)
                         }
+                        .environment(\.colorScheme, .dark)  // light text on the dark image area
                     }
                 }
                 .overlay(alignment: .topLeading) {

@@ -82,6 +82,12 @@ final class CIRunner {
         writeEncodable(plans, to: "computeplan.json")
 
         // 3. The window, sized to fit the screen and in front.
+        var waits = 0
+        while !NSApp.windows.contains(where: { $0.isVisible }), waits < 300 {
+            try? await Task.sleep(for: .milliseconds(200))
+            waits += 1
+        }
+        say("windows: " + NSApp.windows.map { "\($0.windowNumber) visible=\($0.isVisible)" }.joined(separator: ", "))
         guard let window = NSApp.windows.first(where: { $0.isVisible }) ?? NSApp.windows.first else {
             say("no window")
             write(["error": "no window"], to: "done.json")

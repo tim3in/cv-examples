@@ -6,6 +6,9 @@ import UniformTypeIdentifiers
 /// Window state: the board on screen, its defects and verdict, the settings and the inspection log.
 @MainActor
 final class InspectionViewModel: ObservableObject {
+    /// One window, one model. The app delegate uses it to start CI mode.
+    static let shared = InspectionViewModel()
+
     nonisolated enum Source: Equatable {
         case none
         case camera(CameraInfo)

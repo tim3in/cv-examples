@@ -6,30 +6,75 @@ set -uo pipefail
 APP="$1"
 OUT="$2"
 UNITS="${3:-cpuAndGPU}"
-mkdir -p "$OUT/screenshots" "$OUT/app-files"
+BUNDLE_ID=com.roboflow.examples.PCBInspector
+mkdir -p "$OUT/screenshots" "$OUT/app-files" "$OUT/diagnostics"
 
 # A fresh log for this run. The sandboxed app keeps its files in its container.
-rm -rf "$HOME/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector"
+rm -rf "$HOME/Library/Containers/$BUNDLE_ID/Data/Documents/PCBInspector"
 
+# Screen capture works before the app starts? This also shows what is on the screen.
+screencapture -x "$OUT/diagnostics/screen-before.png" 2> "$OUT/diagnostics/screen-before.txt" \
+  && echo "screen capture works" || echo "screen capture failed: $(cat "$OUT/diagnostics/screen-before.txt")"
+
+APP_PID=""
+alive() {
+  [ -n "$APP_PID" ] && ps -o stat= -p "$APP_PID" 2>/dev/null | grep -qv '^Z'
+}
+
+diagnose() {
+  local tag="$1"
+  {
+    echo "== ps"
+    ps -o pid,stat,etime,command -p "$APP_PID" 2>&1
+    pgrep -fl PCBInspector 2>&1
+  } > "$OUT/diagnostics/$tag-ps.txt"
+  if alive; then sample "$APP_PID" 2 -file "$OUT/diagnostics/$tag-sample.txt" > /dev/null 2>&1; fi
+  screencapture -x "$OUT/diagnostics/$tag-screen.png" 2>/dev/null
+  sudo log show --last 5m --style compact \
+    --predicate 'process == "PCBInspector" OR eventMessage CONTAINS[c] "PCBInspector" OR eventMessage CONTAINS[c] "com.roboflow.examples"' \
+    2>/dev/null | tail -n 400 > "$OUT/diagnostics/$tag-log.txt"
+  cp "$HOME"/Library/Logs/DiagnosticReports/PCBInspector* "$OUT/diagnostics/" 2>/dev/null
+  echo "diagnostics saved for $tag"
+}
+
+# Waits for the app to print the folder it writes its CI files to.
+wait_for_ci_folder() {
+  local seconds="$1"
+  for _ in $(seq 1 "$seconds"); do
+    CI="$(sed -n 's/^\[PCBInspector\] ci-folder //p' "$OUT/app-stdout.txt" 2>/dev/null | head -n 1)"
+    [ -n "$CI" ] && return 0
+    alive || return 1
+    sleep 1
+  done
+  return 1
+}
+
+CI=""
+# 1. Start the executable directly, so its output goes straight to the log files.
 "$APP/Contents/MacOS/PCBInspector" -selftest -computeUnits "$UNITS" \
   > "$OUT/app-stdout.txt" 2> "$OUT/app-stderr.txt" &
 APP_PID=$!
-echo "app started, pid $APP_PID"
+echo "app started directly, pid $APP_PID"
+if ! wait_for_ci_folder 60; then
+  echo "no CI folder after a direct start"
+  diagnose direct
+  if alive; then kill "$APP_PID"; sleep 2; else wait "$APP_PID"; echo "app exit status $?"; fi
+  cp "$OUT/app-stdout.txt" "$OUT/diagnostics/direct-stdout.txt"
+  cp "$OUT/app-stderr.txt" "$OUT/diagnostics/direct-stderr.txt"
 
-alive() { kill -0 "$APP_PID" 2>/dev/null; }
-
-# The app prints the folder it writes its CI files to.
-CI=""
-for _ in $(seq 1 120); do
-  CI="$(sed -n 's/^\[PCBInspector\] ci-folder //p' "$OUT/app-stdout.txt" | head -n 1)"
-  [ -n "$CI" ] && break
-  alive || break
-  sleep 1
-done
-if [ -z "$CI" ]; then
-  echo "the app did not report its CI folder"
-  cat "$OUT/app-stdout.txt" "$OUT/app-stderr.txt"
-  exit 1
+  # 2. Start it the normal way, through Launch Services.
+  open -n "$APP" --stdout "$OUT/app-stdout.txt" --stderr "$OUT/app-stderr.txt" \
+    --args -selftest -computeUnits "$UNITS"
+  sleep 3
+  APP_PID="$(pgrep -n -f "$APP/Contents/MacOS/PCBInspector")"
+  echo "app started with open, pid $APP_PID"
+  if ! wait_for_ci_folder 90; then
+    echo "no CI folder after open either"
+    diagnose open
+    cat "$OUT/app-stdout.txt" "$OUT/app-stderr.txt"
+    alive && kill "$APP_PID"
+    exit 1
+  fi
 fi
 echo "CI folder: $CI"
 
@@ -49,12 +94,12 @@ while true; do
     echo "window id $WINDOW_ID"
   fi
   NAME="$(printf 'step-%02d' "$STEP")"
-  # The window alone, without its shadow. The whole screen as a second view.
+  # The window alone, without its shadow, and the whole screen as a second view.
   screencapture -x -o -l "$WINDOW_ID" "$OUT/screenshots/$NAME-window.png" 2>> "$OUT/screencapture.txt" \
     || echo "$NAME: window capture failed" >> "$OUT/screencapture.txt"
   screencapture -x "$OUT/screenshots/$NAME-screen.png" 2>> "$OUT/screencapture.txt" \
     || echo "$NAME: screen capture failed" >> "$OUT/screencapture.txt"
-  echo "$NAME: $(cat "$READY")" | tr -d '\n'; echo
+  echo "$NAME: $(tr -d '\n' < "$READY")"
   touch "$CI/$NAME.captured"
   STEP=$((STEP + 1))
 done
@@ -64,6 +109,7 @@ for _ in $(seq 1 60); do
   alive || break
   sleep 1
 done
+[ -e "$CI/done.json" ] || diagnose demo
 sleep 2
 alive && kill "$APP_PID"
 

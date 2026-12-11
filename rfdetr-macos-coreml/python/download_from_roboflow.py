@@ -2,7 +2,7 @@
 
 Uses the Roboflow Python SDK, as in the Roboflow docs:
 - Weights: https://docs.roboflow.com/models/model-weights/download-roboflow-model-weights (Method B)
-- Dataset: https://docs.roboflow.com/datasets/dataset-versions/exporting-data
+- Dataset: https://docs.roboflow.com/developer/python-sdk/download-a-dataset
 
 Set ROBOFLOW_API_KEY in the environment first.
 
@@ -35,7 +35,7 @@ def main() -> None:
     print(f"weights: {weights}")
 
     # The same dataset version in COCO format, with train, valid and test folders.
-    dataset = version.download("coco", location=str(args.output / "dataset"))
+    dataset = version.download(model_format="coco", location=str(args.output / "dataset"))
     print(f"dataset: {dataset.location}")
 
 

@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct PCBInspectorApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var model = InspectionViewModel()
+    @StateObject private var model = InspectionViewModel.shared
 
     var body: some Scene {
         Window("PCB Inspector", id: "main") {
@@ -33,6 +33,14 @@ struct PCBInspectorApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // CI mode starts here as well as from the window, so it runs even if the window appears late.
+        if CIRunner.isActive {
+            FileHandle.standardOutput.write(Data("[PCBInspector] launched, \(NSApp.windows.count) windows\n".utf8))
+            InspectionViewModel.shared.start()
+        }
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }

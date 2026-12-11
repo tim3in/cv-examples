@@ -32,7 +32,7 @@ def main() -> None:
     parser.add_argument("--swift", type=Path, required=True, help="selftest.json written by the app")
     parser.add_argument("--images", type=Path, required=True, help="Folder with the board-*.png files")
     parser.add_argument("--package", type=Path, required=True, help="Exported package the app was built from")
-    parser.add_argument("--weights", type=Path, required=True)
+    parser.add_argument("--weights", type=Path, default=None, help="Leave empty for the COCO-pretrained model")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)

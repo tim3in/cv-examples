@@ -93,14 +93,15 @@ def side_by_side(panels: list[Image.Image]) -> Image.Image:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--images", type=Path, required=True, help="Folder with test PNGs and ground_truth.json")
-    parser.add_argument("--weights", type=Path, required=True)
+    parser.add_argument("--weights", type=Path, default=None, help="Leave empty for the COCO-pretrained model")
     parser.add_argument("--packages", type=Path, default=Path("output"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--examples", type=int, default=4, help="How many annotated comparison images to save")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
 
-    ground_truth = json.loads((args.images / "ground_truth.json").read_text())
+    truth_file = args.images / "ground_truth.json"
+    ground_truth = json.loads(truth_file.read_text()) if truth_file.exists() else {}
     fp32 = next(args.packages.glob("*_fp32.mlpackage"))
     fp16 = next(args.packages.glob("*_fp16.mlpackage"))
     names = class_names_from_sidecar(fp32)
@@ -128,11 +129,11 @@ def main() -> None:
         "images": {},
     }
 
-    files = sorted(ground_truth)
-    examples = [f for f in files if "app_file" in ground_truth[f]][: args.examples]
+    files = sorted(p.name for p in args.images.glob("*.png"))
+    examples = [f for f in files if "app_file" in ground_truth.get(f, {})][: args.examples] or files[: args.examples]
     for file in files:
         image = Image.open(args.images / file).convert("RGB")
-        target = targets_for(ground_truth[file]["objects"], name_to_id)
+        target = targets_for(ground_truth.get(file, {}).get("objects", []), name_to_id)
         targets.append(target)
         entry = {"ground_truth_boxes": len(target)}
 
@@ -155,16 +156,16 @@ def main() -> None:
         print(file, json.dumps(entry))
 
         if file in examples:
-            panels = [
-                annotate(image, target, names, "Ground truth"),
+            panels = [annotate(image, target, names, "Ground truth")] if ground_truth else []
+            panels += [
                 annotate(image, above(results["PyTorch"], THRESHOLD), names, "PyTorch (eager)"),
                 annotate(image, above(results["Core ML FP32"], THRESHOLD), names, "Core ML FP32"),
             ]
             side_by_side(panels).save(args.output / f"{Path(file).stem}-gt-pytorch-coreml.jpg", quality=90)
 
-    # Accuracy against the ground truth.
+    # Accuracy against the ground truth, when the images have one.
     accuracy = {}
-    for name in all_names:
+    for name in all_names if ground_truth else []:
         metric = MeanAveragePrecision().update(predictions[name], targets).compute()
         tp = fp = fn = 0
         for prediction, target in zip(predictions[name], targets):
@@ -185,6 +186,7 @@ def main() -> None:
             "median_ms_vm_cpu": float(np.median(timings[name])),
         }
     report["accuracy"] = accuracy
+    report["median_ms_vm_cpu"] = {name: float(np.median(timings[name])) for name in all_names}
 
     totals = {}
     for name in runtimes:
@@ -195,8 +197,8 @@ def main() -> None:
             "coreml_boxes": sum(r["test_count"] for r in rows),
             "matched": sum(r["matched"] for r in rows),
             "lowest_iou": min(ious) if ious else None,
-            "max_score_diff": max((r["max_score_diff"] or 0) for r in rows),
-            "max_box_diff_px": max((r["max_box_diff_px"] or 0) for r in rows),
+            "max_score_diff": max(0.0 if r["max_score_diff"] is None else r["max_score_diff"] for r in rows),
+            "max_box_diff_px": max(0.0 if r["max_box_diff_px"] is None else r["max_box_diff_px"] for r in rows),
         }
     report["totals"] = totals
     (args.output / "report.json").write_text(json.dumps(report, indent=2, default=str))
@@ -211,7 +213,7 @@ def main() -> None:
     for name, t in totals.items():
         lines.append(f"| {name} | {t['pytorch_boxes']} | {t['coreml_boxes']} | {t['matched']} | "
                      f"{fmt(t['lowest_iou'])} | {fmt(t['max_score_diff'])} | {fmt(t['max_box_diff_px'], 2)} |")
-    lines += [
+    lines += [] if not accuracy else [
         "",
         f"Accuracy against the ground truth ({sum(len(t) for t in targets)} labeled defects).",
         "",
@@ -221,6 +223,8 @@ def main() -> None:
     for name, a in accuracy.items():
         lines.append(f"| {name} | {a['mAP50']:.4f} | {a['mAP50_95']:.4f} | {fmt(a['precision'])} | "
                      f"{fmt(a['recall'])} | {a['median_ms_vm_cpu']:.1f} |")
+    lines += ["", "Median ms per image on this machine: " + ", ".join(
+        f"{name} {ms:.1f}" for name, ms in report["median_ms_vm_cpu"].items())]
     (args.output / "report.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

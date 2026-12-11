@@ -23,7 +23,8 @@ from trained_model import describe, load_trained_model
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--weights", type=Path, required=True, help="weights.pt downloaded from Roboflow")
+    parser.add_argument("--weights", type=Path, default=None,
+                        help="weights.pt downloaded from Roboflow. Leave empty for the COCO-pretrained RF-DETR Small.")
     parser.add_argument("--output-dir", type=Path, default=Path("output"))
     args = parser.parse_args()
 

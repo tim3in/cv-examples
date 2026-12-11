@@ -8,13 +8,15 @@ from pathlib import Path
 from rfdetr import RFDETR, RFDETRSmall
 
 
-def load_trained_model(weights: Path):
-    """Load the checkpoint downloaded from Roboflow.
+def load_trained_model(weights: Path | None):
+    """Load the checkpoint downloaded from Roboflow, or the COCO-pretrained RF-DETR Small without one.
 
     RFDETR.from_checkpoint picks the model class and restores the trained resolution and
     class names when the checkpoint records them. See "Load and Run Fine-Tuned Model" in
     https://rfdetr.roboflow.com/latest/learn/train/
     """
+    if weights is None:
+        return RFDETRSmall()
     try:
         model = RFDETR.from_checkpoint(str(weights))
     except Exception as error:  # noqa: BLE001 - report it and try the next loader

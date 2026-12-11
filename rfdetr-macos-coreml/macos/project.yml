@@ -1,0 +1,53 @@
+# XcodeGen spec for the PCB Inspector app. Run `xcodegen generate` in this folder to create PCBInspector.xcodeproj.
+# The concurrency settings match a new Xcode 26 app project (Swift 5 mode, Approachable Concurrency, MainActor default).
+name: PCBInspector
+options:
+  bundleIdPrefix: com.roboflow.examples
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_APPROACHABLE_CONCURRENCY: "YES"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  PCBInspector:
+    type: application
+    platform: macOS
+    sources:
+      - path: PCBInspector
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: PCB Inspector
+        LSApplicationCategoryType: public.app-category.productivity
+        NSCameraUsageDescription: PCB Inspector reads the camera to find defects on circuit boards. Frames are analyzed on this Mac and never leave it.
+    entitlements:
+      path: PCBInspector/PCBInspector.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.device.camera: true
+        com.apple.security.files.user-selected.read-write: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.roboflow.examples.PCBInspector
+        PRODUCT_NAME: PCBInspector
+        ENABLE_HARDENED_RUNTIME: "YES"
+        # "Sign to Run Locally". Pick your team in Xcode to sign for distribution.
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        COMBINE_HIDPI_IMAGES: "YES"
+        COMPRESS_PNG_FILES: "NO"
+        STRIP_PNG_TEXT: "NO"
+schemes:
+  PCBInspector:
+    build:
+      targets:
+        PCBInspector: all
+    run:
+      config: Release
+    archive:
+      config: Release

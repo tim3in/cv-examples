@@ -1,0 +1,356 @@
+import AppKit
+import CoreML
+import Foundation
+import Metal
+import QuartzCore
+
+/// CI mode, started with the `-selftest` launch argument (and optionally `-computeUnits <choice>`).
+///
+/// 1. Runs RF-DETR on each bundled board-*.png and writes selftest.json, with the input tensor of the
+///    first image, so CI can compare the Swift results with Python.
+/// 2. Reads the Core ML compute plan for every compute unit choice and writes computeplan.json.
+/// 3. Inspects the same images through the normal folder path, one at a time, and waits after each one
+///    so the CI script can take a screenshot of the window.
+///
+/// Files go to Documents/PCBInspector/ci. The CI script finds that folder in the app's stdout.
+@MainActor
+final class CIRunner {
+    static let shared = CIRunner()
+
+    static var isActive: Bool {
+        ProcessInfo.processInfo.arguments.contains("-selftest")
+    }
+
+    private var folder: URL = FileManager.default.temporaryDirectory
+    private var pending: CheckedContinuation<Void, Never>?
+
+    func run(with model: InspectionViewModel) {
+        Task { await runAll(model) }
+    }
+
+    private func runAll(_ model: InspectionViewModel) async {
+        folder = model.log.folder.appendingPathComponent("ci", isDirectory: true)
+        try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        say("ci-folder \(folder.path)")
+
+        // Load the model with the compute units CI asked for.
+        let requested = Self.argument(after: "-computeUnits").flatMap(ComputeChoice.init(rawValue:)) ?? .cpuAndGPU
+        if requested != model.computeChoice {
+            model.computeChoice = requested  // didSet loads the model
+        } else {
+            model.loadModel()
+        }
+        guard let info = await waitForModel(model) else {
+            say("model did not load: \(model.status)")
+            write(["error": model.status], to: "done.json")
+            NSApp.terminate(nil)
+            return
+        }
+
+        let images = (Bundle.main.urls(forResourcesWithExtension: "png", subdirectory: nil) ?? [])
+            .filter { $0.lastPathComponent.hasPrefix("board-") }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        say("self-test images: \(images.map(\.lastPathComponent).joined(separator: ", "))")
+
+        // 1. Detections and timing for the Swift vs Python comparison.
+        let report = await withCheckedContinuation { continuation in
+            model.pipeline.runSelfTest(
+                images: images, threshold: Float(model.reviewThreshold), choice: requested, folder: folder
+            ) { report in
+                continuation.resume(returning: report)
+            }
+        }
+        if var report {
+            report.environment = Self.environment(info: info)
+            writeEncodable(report, to: "selftest.json")
+            say("selftest.json written for \(report.images.count) images")
+        }
+
+        // 2. Where Core ML plans to run the model for each choice of compute units.
+        var plans: [ComputePlanSummary] = []
+        for choice in ComputeChoice.allCases {
+            do {
+                if let plan = try await ComputePlanReader.summary(modelURL: info.modelURL, choice: choice) {
+                    plans.append(plan)
+                    say("compute plan \(choice.rawValue): \(plan.text)")
+                }
+            } catch {
+                say("compute plan \(choice.rawValue) failed: \(error.localizedDescription)")
+            }
+        }
+        writeEncodable(plans, to: "computeplan.json")
+
+        // 3. The window, sized to fit the screen and in front.
+        guard let window = NSApp.windows.first(where: { $0.isVisible }) ?? NSApp.windows.first else {
+            say("no window")
+            write(["error": "no window"], to: "done.json")
+            return
+        }
+        prepare(window)
+        try? await Task.sleep(for: .seconds(1))
+
+        // 4. The demo: the same images through the normal folder path, one board at a time.
+        model.onFileInspected = { [weak self] _, _ in
+            self?.pending?.resume()
+            self?.pending = nil
+        }
+        for index in images.indices {
+            await withCheckedContinuation { continuation in
+                pending = continuation
+                if index == 0 {
+                    model.useFolder(Bundle.main.resourceURL ?? folder, images: images, title: "Sample boards")
+                } else {
+                    model.inspectFolderImage(at: index)
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(900))  // let SwiftUI draw the new board
+            let step = String(format: "step-%02d", index + 1)
+            if let snapshot = Self.snapshot(of: window) {
+                ImageFiles.writePNG(snapshot, to: folder.appendingPathComponent("app-\(step).png"))
+            }
+            write(["board": images[index].lastPathComponent, "verdict": model.verdict?.rawValue ?? ""], to: "\(step).ready")
+            _ = await waitForFile(folder.appendingPathComponent("\(step).captured"), seconds: 20)
+        }
+
+        write([
+            "inspected": "\(model.inspected)",
+            "passed": "\(model.passed)",
+            "reviewed": "\(model.reviewed)",
+            "failed": "\(model.failed)",
+            "csv": model.log.csvURL.path,
+        ], to: "summary.json")
+        try? await Task.sleep(for: .seconds(1))
+        write(["status": "done"], to: "done.json")
+        say("done")
+        try? await Task.sleep(for: .seconds(3))
+        NSApp.terminate(nil)
+    }
+
+    // MARK: - Helpers
+
+    private func waitForModel(_ model: InspectionViewModel) async -> ModelInfo? {
+        for _ in 0..<1500 {
+            if let info = model.modelInfo { return info }
+            if model.status.hasPrefix("Could not") { return nil }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return nil
+    }
+
+    private func waitForFile(_ url: URL, seconds: Double) async -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            if FileManager.default.fileExists(atPath: url.path) { return true }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return false
+    }
+
+    private func prepare(_ window: NSWindow) {
+        let screen = window.screen ?? NSScreen.main
+        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let width = min(1360, visible.width - 40), height = min(860, visible.height - 40)
+        window.setFrame(
+            NSRect(x: visible.midX - width / 2, y: visible.midY - height / 2, width: width, height: height),
+            display: true)
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+        let frame = window.frame
+        write([
+            "windowNumber": "\(window.windowNumber)",
+            "frame": "\(Int(frame.minX)) \(Int(frame.minY)) \(Int(frame.width)) \(Int(frame.height))",
+            "screen": "\(Int(screen?.frame.width ?? 0)) \(Int(screen?.frame.height ?? 0))",
+            "backingScale": "\(window.backingScaleFactor)",
+        ], to: "window.json")
+        say("window \(window.windowNumber) at \(Int(frame.width)) x \(Int(frame.height))")
+    }
+
+    /// The window's content drawn by AppKit, a fallback when the CI script cannot take a screenshot.
+    private static func snapshot(of window: NSWindow) -> CGImage? {
+        guard let view = window.contentView else { return nil }
+        let bounds = view.bounds
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: bounds) else { return nil }
+        view.cacheDisplay(in: bounds, to: rep)
+        return rep.cgImage
+    }
+
+    private static func environment(info: ModelInfo) -> [String: String] {
+        var values = [
+            "os": ProcessInfo.processInfo.operatingSystemVersionString,
+            "model": "\(info.variant) \(info.precision)",
+            "input": "\(info.inputWidth)x\(info.inputHeight)",
+            "loadMs": String(format: "%.0f", info.loadMs),
+        ]
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        var machine = [CChar](repeating: 0, count: max(size, 1))
+        sysctlbyname("hw.model", &machine, &size, nil, 0)
+        values["hardware"] = String(cString: machine)
+        values["computeDevices"] = MLAllComputeDevices().map(Self.describe).joined(separator: ", ")
+        return values
+    }
+
+    private static func describe(_ device: MLComputeDevice) -> String {
+        switch device {
+        case .cpu: return "CPU"
+        case .gpu(let gpu): return "GPU (\(gpu.metalDevice.name))"
+        case .neuralEngine(let engine): return "Neural Engine (\(engine.totalCoreCount) cores)"
+        @unknown default: return "unknown"
+        }
+    }
+
+    private static func argument(after flag: String) -> String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+
+    private func write(_ values: [String: String], to name: String) {
+        writeEncodable(values, to: name)
+    }
+
+    private func writeEncodable<T: Encodable>(_ value: T, to name: String) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(value) else { return }
+        try? data.write(to: folder.appendingPathComponent(name), options: .atomic)
+    }
+
+    private func say(_ message: String) {
+        FileHandle.standardOutput.write(Data("[PCBInspector] \(message)\n".utf8))
+    }
+}
+
+// MARK: - Self-test on the pipeline queue
+
+nonisolated struct SelfTestDetection: Codable, Sendable {
+    let classId: Int
+    let label: String
+    let score: Float
+    /// x1, y1, x2, y2 in image pixels.
+    let box: [Double]
+
+    init(_ detection: Detection) {
+        classId = detection.classId
+        label = detection.label
+        score = detection.score
+        box = [detection.rect.minX, detection.rect.minY, detection.rect.maxX, detection.rect.maxY].map { Double($0) }
+    }
+}
+
+nonisolated struct SelfTestImage: Codable, Sendable {
+    let file: String
+    let width: Int
+    let height: Int
+    let preprocessMs: Double
+    let inferenceMs: Double
+    let postprocessMs: Double
+    let detections: [SelfTestDetection]
+}
+
+nonisolated struct SelfTestTiming: Codable, Sendable {
+    let image: String
+    let runs: Int
+    let medianPreprocessMs: Double
+    let medianInferenceMs: Double
+    let medianPostprocessMs: Double
+}
+
+nonisolated struct SelfTestTensor: Codable, Sendable {
+    let image: String
+    let file: String
+    let shape: [Int]
+}
+
+nonisolated struct SelfTestReport: Codable, Sendable {
+    let computeUnits: String
+    let threshold: Float
+    let images: [SelfTestImage]
+    let timing: SelfTestTiming?
+    let inputTensor: SelfTestTensor?
+    var environment: [String: String] = [:]
+}
+
+nonisolated extension InspectionPipeline {
+    /// Runs RF-DETR on each image, times repeated runs on the first one and saves its input tensor.
+    func runSelfTest(
+        images: [URL],
+        threshold: Float,
+        choice: ComputeChoice,
+        folder: URL,
+        completion: @escaping @MainActor (SelfTestReport?) -> Void
+    ) {
+        queue.async {
+            guard let detector = self.detector else {
+                DispatchQueue.main.async { MainActor.assumeIsolated { completion(nil) } }
+                return
+            }
+            var entries: [SelfTestImage] = []
+            var timing: SelfTestTiming?
+            var tensor: SelfTestTensor?
+
+            for (index, url) in images.enumerated() {
+                guard let image = ImageFiles.loadImage(at: url),
+                      let pixelBuffer = ImageFiles.makePixelBuffer(from: image) else {
+                    self.log("self-test could not read \(url.lastPathComponent)")
+                    continue
+                }
+                let region = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+                guard let output = try? detector.detect(pixelBuffer, region: region, threshold: threshold) else {
+                    self.log("self-test prediction failed on \(url.lastPathComponent)")
+                    continue
+                }
+                entries.append(SelfTestImage(
+                    file: url.lastPathComponent,
+                    width: image.width,
+                    height: image.height,
+                    preprocessMs: output.preprocessMs,
+                    inferenceMs: output.inferenceMs,
+                    postprocessMs: output.postprocessMs,
+                    detections: output.detections.map(SelfTestDetection.init)))
+
+                if index == 0 {
+                    // The exact model input, for the comparison with rfdetr's own preprocessing.
+                    let values = detector.inputTensor(for: pixelBuffer, region: region)
+                    let file = "input-\(url.deletingPathExtension().lastPathComponent).f32"
+                    let data = values.withUnsafeBufferPointer { Data(buffer: $0) }
+                    try? data.write(to: folder.appendingPathComponent(file))
+                    tensor = SelfTestTensor(
+                        image: url.lastPathComponent, file: file,
+                        shape: [1, 3, detector.inputHeight, detector.inputWidth])
+
+                    // Repeated runs on one image, after two warm-up runs.
+                    var pre: [Double] = [], model: [Double] = [], post: [Double] = []
+                    for run in 0..<12 {
+                        guard let timed = try? detector.detect(pixelBuffer, region: region, threshold: threshold) else { break }
+                        if run >= 2 {
+                            pre.append(timed.preprocessMs)
+                            model.append(timed.inferenceMs)
+                            post.append(timed.postprocessMs)
+                        }
+                    }
+                    if !model.isEmpty {
+                        timing = SelfTestTiming(
+                            image: url.lastPathComponent, runs: model.count,
+                            medianPreprocessMs: Self.median(pre), medianInferenceMs: Self.median(model),
+                            medianPostprocessMs: Self.median(post))
+                    }
+                }
+            }
+
+            let report = SelfTestReport(
+                computeUnits: choice.rawValue, threshold: threshold, images: entries, timing: timing, inputTensor: tensor)
+            DispatchQueue.main.async { MainActor.assumeIsolated { completion(report) } }
+        }
+    }
+
+    private static func median(_ values: [Double]) -> Double {
+        let sorted = values.sorted()
+        guard !sorted.isEmpty else { return 0 }
+        return sorted.count % 2 == 1
+            ? sorted[sorted.count / 2]
+            : (sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2
+    }
+}

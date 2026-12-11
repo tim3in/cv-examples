@@ -1,0 +1,121 @@
+"""Compare the macOS app's self-test detections with Python on the same images (macOS only).
+
+The app runs RF-DETR on each bundled board-*.png and writes selftest.json, plus the input tensor it
+built for the first image. This script runs the same Core ML package through RFDETRInference, and
+PyTorch eager, on the same PNG files, then reports how closely the Swift preprocessing and decoding
+match.
+
+Usage:
+    python compare_selftest.py --swift selftest.json --images ../macos/PCBInspector/SelfTest \
+        --package ../output/rfdetr-small_fp32.mlpackage --weights weights.pt --output selftest
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import supervision as sv
+from PIL import Image
+from rfdetr import RFDETRInference
+from rfdetr.export.inference import preprocess_to_nchw
+
+from parity import DetectionSet, compare, fmt
+from trained_model import class_names_from_sidecar, load_trained_model
+from validate_coreml import above, annotate
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--swift", type=Path, required=True, help="selftest.json written by the app")
+    parser.add_argument("--images", type=Path, required=True, help="Folder with the board-*.png files")
+    parser.add_argument("--package", type=Path, required=True, help="Exported package the app was built from")
+    parser.add_argument("--weights", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+
+    swift = json.loads(args.swift.read_text())
+    names = class_names_from_sidecar(args.package)
+    coreml = RFDETRInference(args.package, device="cpu")
+    pytorch = load_trained_model(args.weights)
+    report = {"swift_threshold": swift["threshold"], "computeUnits": swift["computeUnits"], "images": {}}
+
+    # 1. The input tensor the app built for its first image against rfdetr's own preprocessing.
+    tensor_info = swift.get("inputTensor")
+    if tensor_info:
+        shape = tensor_info["shape"]
+        swift_tensor = np.fromfile(args.swift.parent / tensor_info["file"], dtype="<f4").reshape(shape)
+        image = Image.open(args.images / tensor_info["image"]).convert("RGB")
+        reference = preprocess_to_nchw(image, shape[2], shape[3])
+        diff = float(np.abs(swift_tensor - reference).max())
+        report["input_tensor_max_diff"] = diff
+        print(f"input tensor for {tensor_info['image']}: shape {shape}, max difference to rfdetr {diff:.2e}")
+
+    # 2. Detections at the app's FAIL threshold and at its REVIEW threshold.
+    rows = []
+    totals = {}
+    for threshold in (0.5, swift["threshold"]):
+        for entry in swift["images"]:
+            path = args.images / entry["file"]
+            image = Image.open(path).convert("RGB")
+            records = [d for d in entry["detections"] if d["score"] > threshold]
+            swift_set = DetectionSet.from_swift(records)
+            python_coreml = DetectionSet.from_supervision(above(coreml.predict(image, threshold=0.01), threshold))
+            python_torch = DetectionSet.from_supervision(above(pytorch.predict(image, threshold=0.01), threshold))
+            for label, reference in (("Python Core ML (same package)", python_coreml), ("PyTorch eager", python_torch)):
+                stats = compare(reference, swift_set)
+                key = (threshold, label)
+                total = totals.setdefault(key, {"reference": 0, "swift": 0, "matched": 0, "ious": [], "box": 0.0, "score": 0.0})
+                total["reference"] += stats["reference_count"]
+                total["swift"] += stats["test_count"]
+                total["matched"] += stats["matched"]
+                if stats["min_iou"] is not None:
+                    total["ious"].append(stats["min_iou"])
+                total["box"] = max(total["box"], stats["max_box_diff_px"] or 0)
+                total["score"] = max(total["score"], stats["max_score_diff"] or 0)
+                report["images"].setdefault(entry["file"], {})[f"{label} @ {threshold}"] = stats
+                rows.append(
+                    f"| {entry['file']} | {threshold} | {label} | {stats['reference_count']} | {stats['test_count']} | "
+                    f"{stats['matched']} | {fmt(stats['min_iou'])} | {fmt(stats['max_score_diff'])} | "
+                    f"{fmt(stats['max_box_diff_px'], 2)} |")
+
+            if threshold == 0.5:
+                detections = sv.Detections(
+                    xyxy=swift_set.xyxy.astype(np.float32).reshape(-1, 4),
+                    class_id=swift_set.class_id,
+                    confidence=swift_set.confidence.astype(np.float32),
+                )
+                annotate(image, detections, names, "Swift app on macOS").save(
+                    args.output / f"{path.stem}-swift.jpg", quality=90)
+
+    summary = []
+    for (threshold, label), t in totals.items():
+        summary.append(
+            f"| {threshold} | {label} | {t['reference']} | {t['swift']} | {t['matched']} | "
+            f"{fmt(min(t['ious']) if t['ious'] else None)} | {fmt(t['score'])} | {fmt(t['box'], 2)} |")
+        report.setdefault("totals", {})[f"{label} @ {threshold}"] = {
+            "reference": t["reference"], "swift": t["swift"], "matched": t["matched"],
+            "lowest_iou": min(t["ious"]) if t["ious"] else None, "max_score_diff": t["score"],
+            "max_box_diff_px": t["box"],
+        }
+    (args.output / "report.json").write_text(json.dumps(report, indent=2))
+    lines = [
+        f"Swift results come from the macOS app ({swift['computeUnits']}).",
+        "",
+        "| Threshold | Reference | Reference boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        *summary,
+        "",
+        "| Image | Threshold | Reference | Reference boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        *rows,
+    ]
+    (args.output / "report.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()

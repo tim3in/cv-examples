@@ -1,0 +1,3 @@
+rfdetr[coreml]==1.13.1
+supervision>=0.29.0
+roboflow>=1.7.5

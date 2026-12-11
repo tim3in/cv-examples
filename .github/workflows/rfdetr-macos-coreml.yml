@@ -3,9 +3,11 @@ name: RF-DETR macOS Core ML app
 # Exports RF-DETR to Core ML, checks it against PyTorch, builds the native macOS app (PCB Inspector),
 # runs it on this Mac, and pushes logs, reports and screenshots to the rfdetr-macos-coreml-results branch.
 #
-# With a ROBOFLOW_API_KEY repository secret, the workflow downloads the fine-tuned PCB defect model and its
-# dataset with the Roboflow Python SDK, and also scores Core ML against the ground truth.
-# Without the secret, it runs a smoke test with the COCO-pretrained RF-DETR Small model and public sample images.
+# The fine-tuned PCB defect model and its dataset come from Roboflow in one of two ways:
+# - a manual run with weights_from_link set to true waits for one-time download links, encrypted to this
+#   runner's own key (ci/receive_private_links.py), so nothing is stored as a secret;
+# - with a ROBOFLOW_API_KEY repository secret, the Roboflow Python SDK downloads them.
+# Otherwise the workflow runs a smoke test with the COCO-pretrained RF-DETR Small model and public sample images.
 # The weights, the dataset and the Core ML packages are never pushed.
 
 on:
@@ -15,6 +17,11 @@ on:
       - "rfdetr-macos-coreml/**"
       - ".github/workflows/rfdetr-macos-coreml.yml"
   workflow_dispatch:
+    inputs:
+      weights_from_link:
+        description: "Wait for one-time encrypted download links for the PCB weights and dataset"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -45,7 +52,11 @@ jobs:
           mkdir -p "$OUT/logs"
           PRIVATE="$RUNNER_TEMP/private"
           echo "PRIVATE=$PRIVATE" >> "$GITHUB_ENV"
-          if [ -n "$ROBOFLOW_API_KEY" ]; then
+          if [ "${{ inputs.weights_from_link }}" = "true" ]; then
+            echo "MODE=pcb-link" >> "$GITHUB_ENV"
+            echo "WEIGHTS=$PRIVATE/weights.pt" >> "$GITHUB_ENV"
+            echo "model: fine-tuned RF-DETR Small, $ROBOFLOW_PROJECT version $ROBOFLOW_VERSION (one-time links)" > "$OUT/logs/mode.txt"
+          elif [ -n "$ROBOFLOW_API_KEY" ]; then
             echo "MODE=pcb" >> "$GITHUB_ENV"
             echo "WEIGHTS=$PRIVATE/weights.pt" >> "$GITHUB_ENV"
             echo "model: fine-tuned RF-DETR Small, $ROBOFLOW_PROJECT version $ROBOFLOW_VERSION" > "$OUT/logs/mode.txt"
@@ -72,6 +83,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip > /dev/null
           pip install -r python/requirements.txt 2>&1 | tail -n 3 | tee "$OUT/logs/pip.txt"
+          if [ "$MODE" = "pcb-link" ]; then pip install cryptography > /dev/null; fi
           pip freeze | grep -i -E "^(rfdetr|coremltools|torch|torchvision|supervision|numpy|roboflow)=" | tee -a "$OUT/logs/pip.txt"
 
       - name: Install XcodeGen and FFmpeg
@@ -84,8 +96,21 @@ jobs:
             --output "$PRIVATE" 2>&1 | tail -n 5 | tee "$OUT/logs/download.txt"
           echo "weights.pt: $(du -h "$PRIVATE/weights.pt" | cut -f1)" | tee -a "$OUT/logs/download.txt"
 
+      # The encrypted links are only readable by this runner. This step's output is not saved to a file,
+      # because it holds the mask commands.
+      - name: Receive one-time download links
+        if: env.MODE == 'pcb-link'
+        timeout-minutes: 25
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python ci/receive_private_links.py --branch rfdetr-macos-coreml-channel --output "$RUNNER_TEMP/links.json"
+
+      - name: Download the trained weights and the dataset with the one-time links
+        if: env.MODE == 'pcb-link'
+        run: bash ci/download_private_assets.sh "$RUNNER_TEMP/links.json" "$PRIVATE" 2>&1 | tee "$OUT/logs/download.txt"
+
       - name: Summarize the dataset and prepare the test images
-        if: env.MODE == 'pcb'
+        if: env.MODE != 'coco'
         run: |
           python python/prepare_test_images.py --dataset "$PRIVATE/dataset" --test-dir ci-assets/test_images \
             --app-dir macos/PCBInspector/SelfTest --app-count 8 2>&1 | tee "$OUT/logs/dataset.txt"
@@ -183,3 +208,12 @@ jobs:
           git add -A
           git commit -qm "RF-DETR macOS Core ML results for ${GITHUB_SHA::7} ($MODE)"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:rfdetr-macos-coreml-results
+
+      - name: Close the link channel
+        if: always() && env.MODE == 'pcb-link'
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            --delete rfdetr-macos-coreml-channel 2>/dev/null || true

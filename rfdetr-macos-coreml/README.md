@@ -60,8 +60,12 @@ The workflow runs on a GitHub-hosted Mac (`macos-26`). That Mac has no camera, s
 `board-*.png` test images through the same folder path a user would use, and the workflow takes a screenshot
 of the window after each board. All results go to the `rfdetr-macos-coreml-results` branch.
 
-The trained weights live in a private Roboflow workspace. With a `ROBOFLOW_API_KEY` repository secret, the
-workflow downloads them and the dataset with `download_from_roboflow.py`, and also scores Core ML against
-the ground truth of the test split. Without the secret, it runs the same steps as a smoke test with the
-COCO-pretrained RF-DETR Small model and public sample images. The weights, the dataset and the Core ML
-packages never leave the runner.
+The trained weights live in a private Roboflow workspace, and no secret is stored in this repository.
+A manual run with `weights_from_link` set to true waits for two one-time download links (the weights and the
+dataset export). The runner pushes an RSA public key to the `rfdetr-macos-coreml-channel` branch,
+`ci/send_private_links.py` encrypts the links with that key, and only that runner can decrypt them. The links
+are masked in the log, they expire, and the weights, the dataset and the Core ML packages never leave the runner.
+
+If you fork the repository, you can instead add your own `ROBOFLOW_API_KEY` repository secret, and the
+workflow downloads the weights and the dataset with `download_from_roboflow.py`. Without either, it runs the
+same steps as a smoke test with the COCO-pretrained RF-DETR Small model and public sample images.

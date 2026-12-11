@@ -65,6 +65,7 @@ def main() -> None:
     metadata["rfdetr.stds"] = json.dumps(contract["stds"])
     metadata["rfdetr.num_select"] = str(contract["num_select"])
     metadata["rfdetr.box_format"] = str(contract["box_format"])
+    metadata["rfdetr.precision"] = "FP16" if "_fp16" in args.package.name else "FP32"
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     prepared.save(str(args.output))

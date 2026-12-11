@@ -51,7 +51,7 @@ wait_for_ci_folder() {
 
 CI=""
 # 1. Start the executable directly, so its output goes straight to the log files.
-"$APP/Contents/MacOS/PCBInspector" -selftest -computeUnits "$UNITS" \
+"$APP/Contents/MacOS/PCBInspector" -selftest YES -computeUnits "$UNITS" -NSTreatUnknownArgumentsAsOpen NO \
   > "$OUT/app-stdout.txt" 2> "$OUT/app-stderr.txt" &
 APP_PID=$!
 echo "app started directly, pid $APP_PID"
@@ -64,7 +64,7 @@ if ! wait_for_ci_folder 60; then
 
   # 2. Start it the normal way, through Launch Services.
   open -n "$APP" --stdout "$OUT/app-stdout.txt" --stderr "$OUT/app-stderr.txt" \
-    --args -selftest -computeUnits "$UNITS"
+    --args -selftest YES -computeUnits "$UNITS" -NSTreatUnknownArgumentsAsOpen NO
   sleep 3
   APP_PID="$(pgrep -n -f "$APP/Contents/MacOS/PCBInspector")"
   echo "app started with open, pid $APP_PID"

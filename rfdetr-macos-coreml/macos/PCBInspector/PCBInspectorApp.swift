@@ -9,7 +9,7 @@ struct PCBInspectorApp: App {
     var body: some Scene {
         Window("PCB Inspector", id: "main") {
             ContentView(model: model)
-                .frame(minWidth: 1080, minHeight: 680)
+                .frame(minWidth: 900, minHeight: 560)
         }
         .defaultSize(width: 1360, height: 860)
         .commands {

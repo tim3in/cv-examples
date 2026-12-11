@@ -3,6 +3,7 @@ import CoreML
 import Foundation
 import Metal
 import QuartzCore
+import SwiftUI
 
 /// CI mode, started with the `-selftest` launch argument (and optionally `-computeUnits <choice>`).
 ///
@@ -23,6 +24,7 @@ final class CIRunner {
 
     private var folder: URL = FileManager.default.temporaryDirectory
     private var pending: CheckedContinuation<Void, Never>?
+    private var fallbackWindow: NSWindow?
 
     func run(with model: InspectionViewModel) {
         Task { await runAll(model) }
@@ -83,11 +85,24 @@ final class CIRunner {
 
         // 3. The window, sized to fit the screen and in front.
         var waits = 0
-        while !NSApp.windows.contains(where: { $0.isVisible }), waits < 300 {
+        while !NSApp.windows.contains(where: { $0.isVisible }), waits < 75 {
             try? await Task.sleep(for: .milliseconds(200))
             waits += 1
         }
         say("windows: " + NSApp.windows.map { "\($0.windowNumber) visible=\($0.isVisible)" }.joined(separator: ", "))
+        if !NSApp.windows.contains(where: { $0.isVisible }) {
+            // SwiftUI opens the window at a normal launch. If it has not, host the same view in an AppKit window.
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 1000, height: 660),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                backing: .buffered,
+                defer: false)
+            window.title = "PCB Inspector"
+            window.contentView = NSHostingView(rootView: ContentView(model: model))
+            window.makeKeyAndOrderFront(nil)
+            fallbackWindow = window
+            say("opened a fallback window")
+        }
         guard let window = NSApp.windows.first(where: { $0.isVisible }) ?? NSApp.windows.first else {
             say("no window")
             write(["error": "no window"], to: "done.json")
@@ -156,7 +171,7 @@ final class CIRunner {
     private func prepare(_ window: NSWindow) {
         let screen = window.screen ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let width = min(1360, visible.width - 40), height = min(860, visible.height - 40)
+        let width = min(1360, visible.width - 24), height = min(860, visible.height - 24)
         window.setFrame(
             NSRect(x: visible.midX - width / 2, y: visible.midY - height / 2, width: width, height: height),
             display: true)
@@ -177,7 +192,12 @@ final class CIRunner {
     private static func snapshot(of window: NSWindow) -> CGImage? {
         guard let view = window.contentView else { return nil }
         let bounds = view.bounds
-        guard let rep = view.bitmapImageRepForCachingDisplay(in: bounds) else { return nil }
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: Int(bounds.width * 2), pixelsHigh: Int(bounds.height * 2),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        rep.size = bounds.size
         view.cacheDisplay(in: bounds, to: rep)
         return rep.cgImage
     }

@@ -8,7 +8,7 @@ struct ContentView: View {
             BoardView(model: model)
             Divider()
             InspectorPanel(model: model)
-                .frame(width: 340)
+                .frame(width: 330)
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {

@@ -112,10 +112,14 @@ jobs:
           cd ..
           PROFILES="$HOME/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/coverage"
           rm -rf "$PROFILES" && mkdir -p "$PROFILES"
-          # KEEP_LOG=1: this run starts with the inspection log of the screenshot run, as after a restart of the app.
-          KEEP_LOG=1 LLVM_PROFILE_FILE="$PROFILES/app-%p.profraw" bash "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/run_app.sh" \
-            macos/build-coverage/Build/Products/Debug/PCBInspector.app "$OUT/app-coverage" cpuAndGPU > "$OUT/logs/app-run-coverage.txt" 2>&1 \
-            || tail -n 60 "$OUT/logs/app-run-coverage.txt"
+          # Two launches: the first starts a new inspection log, the second (KEEP_LOG=1) finds that log,
+          # as after a restart of the app. Each launch writes its own profile, and llvm-profdata merges them.
+          for LAUNCH in 1 2; do
+            KEEP_LOG=$((LAUNCH - 1)) LLVM_PROFILE_FILE="$PROFILES/app-%p.profraw" \
+              bash "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/run_app.sh" macos/build-coverage/Build/Products/Debug/PCBInspector.app \
+              "$OUT/app-coverage-$LAUNCH" cpuAndGPU > "$OUT/logs/app-run-coverage-$LAUNCH.txt" 2>&1 \
+              || tail -n 60 "$OUT/logs/app-run-coverage-$LAUNCH.txt"
+          done
           ls -la "$PROFILES"
           xcrun llvm-profdata merge -sparse "$PROFILES"/*.profraw -o "$RUNNER_TEMP/app.profdata"
           ls -la macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/MacOS
@@ -128,9 +132,9 @@ jobs:
           xcrun llvm-cov export "$BINARY" -instr-profile "$RUNNER_TEMP/app.profdata" -format=text \
             > "$OUT/logs/swift-coverage.json"
           # The second launch must add its rows under the one header of the existing log.
-          HEADERS=$(grep -c '^timestamp,' "$OUT/app-coverage/inspection-log.csv")
-          FIRST=$(($(wc -l < "$OUT/app/inspection-log.csv") - 1))
-          BOTH=$(($(wc -l < "$OUT/app-coverage/inspection-log.csv") - 1))
+          HEADERS=$(grep -c '^timestamp,' "$OUT/app-coverage-2/inspection-log.csv")
+          FIRST=$(($(wc -l < "$OUT/app-coverage-1/inspection-log.csv") - 1))
+          BOTH=$(($(wc -l < "$OUT/app-coverage-2/inspection-log.csv") - 1))
           echo "inspection log after a restart: $HEADERS header line, $BOTH rows ($FIRST from the run before)" \
             | tee "$OUT/logs/log-restart-check.txt"
           [ "$HEADERS" = "1" ] && [ "$BOTH" = "$((2 * FIRST))" ]
@@ -156,8 +160,8 @@ jobs:
           cp -R "$READER/ci-output/." "$OUT/" 2>/dev/null || true
           cp "$READER"/output/*.rfdetr.json "$OUT/logs/" 2>/dev/null || true
           find "$OUT" -name "*.f32" -delete
-          rm -rf "$OUT/tutorial/python-coverage" "$OUT/app-coverage/screenshots" "$OUT/app-coverage/diagnostics" \
-            "$OUT/app-coverage/evidence" "$OUT"/app-coverage/app-files/app-step-*.png
+          rm -rf "$OUT/tutorial/python-coverage" "$OUT"/app-coverage-*/screenshots "$OUT"/app-coverage-*/diagnostics \
+            "$OUT"/app-coverage-*/evidence "$OUT"/app-coverage-*/app-files/app-step-*.png
 
       - name: Make the demo GIF
         if: always()

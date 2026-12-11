@@ -79,19 +79,14 @@ nonisolated enum ComputePlanReader {
         var weights = [0.0, 0.0, 0.0]
         var operations = 0
 
-        func visit(_ block: MLModelStructure.Program.Block) {
-            for operation in block.operations {
-                for nested in operation.blocks {
-                    visit(nested)
-                }
-                guard let usage = plan.deviceUsage(for: operation) else { continue }
-                operations += 1
-                let index = slot(of: usage.preferred)
-                counts[index] += 1
-                weights[index] += plan.estimatedCost(of: operation)?.weight ?? 0
-            }
+        // The operations of the main function, as in the MLComputePlan documentation.
+        for operation in main.block.operations {
+            guard let usage = plan.deviceUsage(for: operation) else { continue }
+            operations += 1
+            let index = slot(of: usage.preferred)
+            counts[index] += 1
+            weights[index] += plan.estimatedCost(of: operation)?.weight ?? 0
         }
-        visit(main.block)
 
         let total = max(weights.reduce(0, +), .leastNonzeroMagnitude)
         return ComputePlanSummary(

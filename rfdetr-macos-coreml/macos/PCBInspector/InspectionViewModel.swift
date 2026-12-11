@@ -34,14 +34,14 @@ final class InspectionViewModel: ObservableObject {
         didSet { if computeChoice != oldValue { loadModel() } }
     }
 
-    // Inspection rules.
-    @Published var failThreshold: Double = 0.5 {
+    // Inspection rules. The sliders start at the defaults of InspectionRules.
+    @Published var failThreshold = Double(InspectionRules().failThreshold) {
         didSet {
             if reviewThreshold > failThreshold { reviewThreshold = failThreshold }
             updateVerdict()
         }
     }
-    @Published var reviewThreshold: Double = 0.3 {
+    @Published var reviewThreshold = Double(InspectionRules().reviewThreshold) {
         didSet {
             if reviewThreshold > failThreshold { failThreshold = reviewThreshold }
             pipeline.threshold = Float(reviewThreshold)

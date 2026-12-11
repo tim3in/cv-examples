@@ -64,10 +64,10 @@
  },
  {
   "index": 9,
-  "id": ".58764",
+  "id": ".65002",
   "language": "python",
   "section": "Step 3. Check the Core ML Model Against PyTorch on a Mac",
-  "code": "# validate_coreml.py (main part)\npytorch = load_trained_model(args.weights)\nruntimes = {\n    \"Core ML FP32\": RFDETRInference(fp32, device=\"cpu\"),\n    \"Core ML FP16\": RFDETRInference(fp16, device=\"cpu\"),\n}\n\nfor file in files:\n    image = Image.open(args.images / file).convert(\"RGB\")\n    target = targets_for(ground_truth.get(file, {}).get(\"objects\", []), name_to_id)\n    targets.append(target)\n    entry = {\"ground_truth_boxes\": len(target)}\n\n    results = {}\n    for name in all_names:\n        runner = pytorch if name == \"PyTorch\" else runtimes[name]\n        detections = runner.predict(image, threshold=LOW_THRESHOLD)\n        predictions[name].append(detections)\n        results[name] = detections\n\n    reference = DetectionSet.from_supervision(above(results[\"PyTorch\"], THRESHOLD))\n    for name in runtimes:\n        entry[name] = compare(reference, DetectionSet.from_supervision(above(results[name], THRESHOLD)))\n\nfor name in all_names if ground_truth else []:\n    metric = MeanAveragePrecision().update(predictions[name], targets).compute()"
+  "code": "# validate_coreml.py (main part)\npytorch = load_trained_model(args.weights)\nruntimes = {\n    \"Core ML FP32\": RFDETRInference(fp32, device=\"cpu\"),\n    \"Core ML FP16\": RFDETRInference(fp16, device=\"cpu\"),\n}\n\nfor file in files:\n    image = Image.open(args.images / file).convert(\"RGB\")\n    target = targets_for(ground_truth[file][\"objects\"], name_to_id)\n    targets.append(target)\n    entry = {\"ground_truth_boxes\": len(target)}\n\n    results = {}\n    for name in all_names:\n        runner = pytorch if name == \"PyTorch\" else runtimes[name]\n        detections = runner.predict(image, threshold=LOW_THRESHOLD)\n        predictions[name].append(detections)\n        results[name] = detections\n\n    reference = DetectionSet.from_supervision(above(results[\"PyTorch\"], THRESHOLD))\n    for name in runtimes:\n        entry[name] = compare(reference, DetectionSet.from_supervision(above(results[name], THRESHOLD)))\n\nfor name in all_names:\n    metric = MeanAveragePrecision().update(predictions[name], targets).compute()"
  },
  {
   "index": 10,
@@ -246,10 +246,10 @@
  },
  {
   "index": 35,
-  "id": ".61891",
+  "id": ".66008",
   "language": "swift",
   "section": "Step 8. Draw Boxes, Labels and the Inspection Result in SwiftUI",
-  "code": "// ComputePlan.swift (reading the plan)\nlet configuration = MLModelConfiguration()\nconfiguration.computeUnits = choice.computeUnits\nlet plan = try await MLComputePlan.load(contentsOf: modelURL, configuration: configuration)\n\nguard case let .program(program) = plan.modelStructure,\n      let main = program.functions[\"main\"] else { return nil }\n\nfunc visit(_ block: MLModelStructure.Program.Block) {\n    for operation in block.operations {\n        for nested in operation.blocks {\n            visit(nested)\n        }\n        guard let usage = plan.deviceUsage(for: operation) else { continue }\n        let index = slot(of: usage.preferred)\n        counts[index] += 1\n        weights[index] += plan.estimatedCost(of: operation)?.weight ?? 0\n    }\n}\nvisit(main.block)"
+  "code": "// ComputePlan.swift (reading the plan)\nlet configuration = MLModelConfiguration()\nconfiguration.computeUnits = choice.computeUnits\nlet plan = try await MLComputePlan.load(contentsOf: modelURL, configuration: configuration)\n\nguard case let .program(program) = plan.modelStructure,\n      let main = program.functions[\"main\"] else { return nil }\n\n// The operations of the main function, as in the MLComputePlan documentation.\nfor operation in main.block.operations {\n    guard let usage = plan.deviceUsage(for: operation) else { continue }\n    operations += 1\n    let index = slot(of: usage.preferred)\n    counts[index] += 1\n    weights[index] += plan.estimatedCost(of: operation)?.weight ?? 0\n}"
  },
  {
   "index": 36,

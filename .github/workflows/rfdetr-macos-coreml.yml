@@ -123,6 +123,9 @@ jobs:
           xcrun llvm-cov show "$BINARY" -instr-profile "$RUNNER_TEMP/app.profdata" -show-instantiations=false \
             > "$OUT/logs/swift-coverage.txt"
           xcrun llvm-cov report "$BINARY" -instr-profile "$RUNNER_TEMP/app.profdata" | tee "$OUT/logs/swift-coverage-summary.txt"
+          # The code regions of every line, for check_tutorial_lines.py.
+          xcrun llvm-cov export "$BINARY" -instr-profile "$RUNNER_TEMP/app.profdata" -format=text \
+            > "$OUT/logs/swift-coverage.json"
 
       - name: Check the post's code excerpts against the run
         run: |
@@ -135,7 +138,7 @@ jobs:
           deactivate
           python "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/check_tutorial_lines.py" \
             --blocks "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/tutorial_blocks.json" --root "$READER" \
-            --python-coverage "$OUT/logs/python-coverage.json" --swift-coverage "$OUT/logs/swift-coverage.txt" \
+            --python-coverage "$OUT/logs/python-coverage.json" --swift-export "$OUT/logs/swift-coverage.json" \
             --pip-freeze "$OUT/tutorial/pip-freeze.txt" --output "$OUT/coverage"
 
       - name: Collect the reader's results

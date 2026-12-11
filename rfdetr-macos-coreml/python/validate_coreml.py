@@ -101,8 +101,8 @@ def main() -> None:
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
 
-    truth_file = args.images / "ground_truth.json"
-    ground_truth = json.loads(truth_file.read_text()) if truth_file.exists() else {}
+    # prepare_test_images.py writes the labels of every test image to ground_truth.json.
+    ground_truth = json.loads((args.images / "ground_truth.json").read_text())
     fp32 = next(args.packages.glob("*_fp32.mlpackage"))
     fp16 = next(args.packages.glob("*_fp16.mlpackage"))
     names = class_names_for(fp32, args.class_map)
@@ -130,10 +130,10 @@ def main() -> None:
     }
 
     files = sorted(p.name for p in args.images.glob("*.png"))
-    examples = [f for f in files if "app_file" in ground_truth.get(f, {})][: args.examples] or files[: args.examples]
+    examples = [f for f in files if "app_file" in ground_truth[f]][: args.examples]
     for file in files:
         image = Image.open(args.images / file).convert("RGB")
-        target = targets_for(ground_truth.get(file, {}).get("objects", []), name_to_id)
+        target = targets_for(ground_truth[file]["objects"], name_to_id)
         targets.append(target)
         entry = {"ground_truth_boxes": len(target)}
 
@@ -156,16 +156,16 @@ def main() -> None:
         print(file, json.dumps(entry))
 
         if file in examples:
-            panels = [annotate(image, target, names, "Ground truth")] if ground_truth else []
-            panels += [
+            panels = [
+                annotate(image, target, names, "Ground truth"),
                 annotate(image, above(results["PyTorch"], THRESHOLD), names, "PyTorch (eager)"),
                 annotate(image, above(results["Core ML FP32"], THRESHOLD), names, "Core ML FP32"),
             ]
             side_by_side(panels).save(args.output / f"{Path(file).stem}-gt-pytorch-coreml.jpg", quality=90)
 
-    # Accuracy against the ground truth, when the images have one.
+    # Accuracy against the ground truth.
     accuracy = {}
-    for name in all_names if ground_truth else []:
+    for name in all_names:
         metric = MeanAveragePrecision().update(predictions[name], targets).compute()
         tp = fp = fn = 0
         for prediction, target in zip(predictions[name], targets):
@@ -213,7 +213,7 @@ def main() -> None:
     for name, t in totals.items():
         lines.append(f"| {name} | {t['pytorch_boxes']} | {t['coreml_boxes']} | {t['matched']} | "
                      f"{fmt(t['lowest_iou'])} | {fmt(t['max_score_diff'])} | {fmt(t['max_box_diff_px'], 2)} |")
-    lines += [] if not accuracy else [
+    lines += [
         "",
         f"Accuracy against the ground truth ({sum(len(t) for t in targets)} labeled defects).",
         "",

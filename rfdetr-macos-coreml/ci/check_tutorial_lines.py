@@ -5,13 +5,17 @@ For each excerpt (a code block whose first line names a file):
 2. Python and Swift lines: the coverage data of the run says whether the line ran.
    Python comes from coverage.py (every Python process of the tutorial's venv), Swift from an
    instrumented build of the app that ran the same self-test (llvm-cov).
+   Swift uses the code regions of `llvm-cov export`, not the line counts of `llvm-cov show`: a line such as
+   `case .neuralEngine: return 2` gets the count of its switch in `show`, even when that case never ran.
+   A Swift line "ran" only when every region that covers its code ran, and "partly ran" when some did not,
+   for example the `else { return }` of a guard whose error case never happened.
    Comments, closing braces and the continuation lines of a statement are not executable on their own.
 3. python/requirements.txt: the versions pip installed in the tutorial's venv.
 4. macos/project.yml: each value shows up in the built app (Info.plist, entitlements, signature) or as a file.
 
 Usage:
     python ci/check_tutorial_lines.py --blocks ci/tutorial_blocks.json --root <reader folder> \
-        --python-coverage python-coverage.json --swift-coverage swift-coverage.txt \
+        --python-coverage python-coverage.json --swift-export swift-coverage.json \
         --pip-freeze pip-freeze.txt --output ci-output/coverage
 """
 
@@ -24,9 +28,8 @@ import subprocess
 from pathlib import Path
 
 HEADER = re.compile(r"^\s*(?:#|//)\s*(\S+\.(?:py|swift|yml|yaml|txt))(\s*\(.*\))?\s*$")
-LLVM_FILE = re.compile(r"^(/.+\.swift):$")
-LLVM_LINE = re.compile(r"^\s*(\d+)\|\s*([0-9.]+[kMGTPE]?)?\|(.*)$")
 APP = Path("macos/build/Build/Products/Release/PCBInspector.app")
+CASE_LABEL = re.compile(r"^(case\b.*|default|@unknown default):$")
 
 
 def locate(root: Path, name: str) -> Path | None:
@@ -53,27 +56,44 @@ def match_lines(excerpt: list[str], file_lines: list[str]) -> list[tuple[str, in
     return matched
 
 
-def swift_counts(path: Path) -> dict[str, dict[int, float | None]]:
-    """Execution count per line from `llvm-cov show`; None marks a line that is not executable."""
-    counts: dict[str, dict[int, float | None]] = {}
-    current = None
-    scale = {"k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15, "E": 1e18}
-    for raw in path.read_text(errors="replace").splitlines():
-        file_match = LLVM_FILE.match(raw)
-        if file_match:
-            current = counts.setdefault(Path(file_match.group(1)).name, {})
-            continue
-        line_match = LLVM_LINE.match(raw)
-        if current is not None and line_match:
-            number, count = int(line_match.group(1)), line_match.group(2)
-            if count is None:
-                current.setdefault(number, None)
-            else:
-                value = float(count[:-1]) * scale[count[-1]] if count[-1] in scale else float(count)
-                # Generic code can be listed more than once; keep the highest count.
-                previous = current.get(number)
-                current[number] = value if previous is None else max(previous, value)
-    return counts
+def swift_segments(path: Path) -> dict[str, list[list]]:
+    """Coverage segments per Swift file from `llvm-cov export -format=text`.
+
+    Each segment is [line, column, count, has count, region entry, gap region]. A segment's count holds
+    from its position up to the next segment.
+    """
+    files = {}
+    for export in json.loads(path.read_text()).get("data", []):
+        for item in export.get("files", []):
+            files[Path(item["filename"]).name] = item["segments"]
+    return files
+
+
+def swift_pieces(segments: list[list], number: int, text: str) -> list[tuple[float, str]]:
+    """(count, code) for each region that covers visible code on one source line."""
+    wrapped, on_line = None, []
+    for segment in segments:
+        if segment[0] < number:
+            wrapped = segment
+        elif segment[0] == number:
+            on_line.append(segment)
+        else:
+            break
+    spans, start, active = [], 1, wrapped
+    for segment in on_line:
+        spans.append((start, segment[1], active))
+        start, active = segment[1], segment
+    spans.append((start, len(text) + 1, active))
+    pieces = []
+    for begin, end, segment in spans:
+        code = text[begin - 1:end - 1].strip()
+        if segment is None or not segment[3] or segment[5] or not code:
+            continue  # unmapped, a gap region, or only spaces
+        pieces.append((segment[2], code))
+    # The label of a switch case (`case .gpu:`) carries the count of the switch, not of the case.
+    # When the case body sits on the same line, the body alone says whether the case ran.
+    body = [piece for piece in pieces if not CASE_LABEL.match(piece[1])]
+    return body or pieces
 
 
 def python_status(report: dict) -> dict[str, dict[str, set[int]]]:
@@ -92,7 +112,7 @@ def main() -> None:
     parser.add_argument("--blocks", type=Path, required=True)
     parser.add_argument("--root", type=Path, required=True, help="The reader's rfdetr-macos-coreml folder")
     parser.add_argument("--python-coverage", type=Path, required=True)
-    parser.add_argument("--swift-coverage", type=Path, required=True)
+    parser.add_argument("--swift-export", type=Path, required=True, help="llvm-cov export -format=text")
     parser.add_argument("--pip-freeze", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -100,7 +120,7 @@ def main() -> None:
 
     blocks = json.loads(args.blocks.read_text())
     py_cov = python_status(json.loads(args.python_coverage.read_text())) if args.python_coverage.exists() else {}
-    sw_cov = swift_counts(args.swift_coverage) if args.swift_coverage.exists() else {}
+    sw_cov = swift_segments(args.swift_export) if args.swift_export.exists() else {}
     freeze = {}
     for line in args.pip_freeze.read_text().splitlines() if args.pip_freeze.exists() else []:
         if "==" in line:
@@ -120,7 +140,8 @@ def main() -> None:
     evidence += entitlements.stdout
 
     report, lines_out = [], []
-    totals = {"excerpts": 0, "lines": 0, "executable": 0, "ran": 0, "not_run": 0, "not_found": 0, "verified": 0}
+    totals = {"excerpts": 0, "lines": 0, "executable": 0, "ran": 0, "partly": 0, "not_run": 0, "not_found": 0,
+              "verified": 0}
     for block in blocks:
         code_lines = block["code"].splitlines()
         header = HEADER.match(code_lines[0]) if code_lines else None
@@ -135,7 +156,8 @@ def main() -> None:
             entry["error"] = "file not found"
             totals["not_found"] += 1
             continue
-        matched = match_lines(code_lines[1:], path.read_text().splitlines())
+        file_lines = path.read_text().splitlines()
+        matched = match_lines(code_lines[1:], file_lines)
         suffix = path.suffix
         for text, number in matched:
             totals["lines"] += 1
@@ -151,15 +173,19 @@ def main() -> None:
                 else:
                     status = "not executable on its own"
             elif suffix == ".swift":
-                count = sw_cov.get(path.name, {}).get(number, None)
+                source = file_lines[number - 1]
+                pieces = swift_pieces(sw_cov.get(path.name, []), number, source)
                 if path.name not in sw_cov:
                     status = "no Swift coverage data"
-                elif count is None:
+                elif text.startswith("//") or not pieces or not text.strip("{}()[],; "):
                     status = "not executable on its own"
-                elif count > 0:
+                elif all(count > 0 for count, _ in pieces):
                     status = "ran"
-                else:
+                elif all(count == 0 for count, _ in pieces):
                     status = "did not run"
+                else:
+                    missed = " ".join(code for count, code in pieces if count == 0)
+                    status = f"partly ran (`{missed}` did not run)"
             elif suffix == ".txt":  # requirements.txt
                 requirement = re.match(r"^([A-Za-z0-9_.-]+)(\[[^\]]+\])?\s*(==|>=)\s*([0-9.]+)$", text)
                 if requirement:
@@ -185,20 +211,22 @@ def main() -> None:
                     found = checks[key] if key in checks else (value in evidence or (value == "true" and key in evidence))
                     status = "found in the built app" if found else "NOT found in the built app"
                     totals["verified"] += bool(found)
-            if status in ("ran", "did not run"):
+            if status in ("ran", "did not run") or status.startswith("partly ran"):
                 totals["executable"] += 1
-                totals["ran" if status == "ran" else "not_run"] += 1
+                key = "ran" if status == "ran" else "not_run" if status == "did not run" else "partly"
+                totals[key] += 1
             entry["lines"].append({"line": number, "text": text, "status": status})
 
     # Markdown report.
     lines_out.append(f"Excerpts in the post: {totals['excerpts']}. Lines shown: {totals['lines']}.")
     lines_out.append(f"Executable Python and Swift lines: {totals['executable']}, ran: {totals['ran']}, "
-                     f"did not run: {totals['not_run']}. Lines not found in their file: {totals['not_found']}.")
+                     f"partly ran: {totals['partly']}, did not run: {totals['not_run']}. "
+                     f"Lines not found in their file: {totals['not_found']}.")
     lines_out.append("")
     for entry in report:
         statuses = [line["status"] for line in entry["lines"]]
         ran = statuses.count("ran")
-        executable = ran + statuses.count("did not run")
+        executable = ran + statuses.count("did not run") + sum(s.startswith("partly ran") for s in statuses)
         lines_out.append(f"## [{entry['index']}] {entry['label']}  ({entry['file']})")
         if executable:
             lines_out.append(f"{ran} of {executable} executable lines ran.")

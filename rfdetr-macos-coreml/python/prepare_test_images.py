@@ -3,6 +3,7 @@
 - Summarizes every split: image count, image sizes and objects per class.
 - Converts every test image to an RGB PNG in --test-dir, so Python and Swift decode the same pixels.
 - Writes the ground truth boxes of those images to --test-dir/ground_truth.json.
+- Writes the category IDs and names of the export, the class IDs the model predicts, to --test-dir/class_map.json.
 - Copies --app-count test images that cover every class into the app's SelfTest folder.
 
 Usage:
@@ -79,12 +80,14 @@ def main() -> None:
     args.app_dir.mkdir(parents=True, exist_ok=True)
 
     test_images: dict = {}
+    class_map: dict[int, str] = {}
     for split in ("train", "valid", "test"):
         folder = args.dataset / split
         if not (folder / "_annotations.coco.json").exists():
             print(f"{split}: not in the export")
             continue
         images, categories = load_split(folder)
+        class_map.update(categories)
         summarize(split, images)
         if split == "test":
             print(f"  categories used by boxes: {categories}")
@@ -105,6 +108,11 @@ def main() -> None:
         records.append({**image, "png": png_name})
     (args.test_dir / "ground_truth.json").write_text(json.dumps(ground_truth, indent=2))
     print(f"wrote {len(ground_truth)} test PNG files and ground_truth.json to {args.test_dir}")
+
+    # The category IDs of the export are the class IDs the trained model predicts.
+    class_map_file = args.test_dir / "class_map.json"
+    class_map_file.write_text(json.dumps({str(k): v for k, v in sorted(class_map.items())}, indent=2))
+    print(f"class map of the dataset export: {dict(sorted(class_map.items()))} -> {class_map_file}")
 
     print("images for the app self-test and demo:")
     for index, image in enumerate(pick_for_app(records, args.app_count), start=1):

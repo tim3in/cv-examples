@@ -23,7 +23,7 @@ from rfdetr import RFDETRInference
 from rfdetr.export.inference import preprocess_to_nchw
 
 from parity import DetectionSet, compare, fmt
-from trained_model import class_names_from_sidecar, load_trained_model
+from trained_model import class_names_for, load_trained_model
 from validate_coreml import above, annotate
 
 
@@ -34,11 +34,12 @@ def main() -> None:
     parser.add_argument("--package", type=Path, required=True, help="Exported package the app was built from")
     parser.add_argument("--weights", type=Path, default=None, help="Leave empty for the COCO-pretrained model")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--class-map", type=Path, default=None, help="class_map.json of the dataset export")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
 
     swift = json.loads(args.swift.read_text())
-    names = class_names_from_sidecar(args.package)
+    names = class_names_for(args.package, args.class_map)
     coreml = RFDETRInference(args.package, device="cpu")
     pytorch = load_trained_model(args.weights)
     report = {"swift_threshold": swift["threshold"], "computeUnits": swift["computeUnits"], "images": {}}

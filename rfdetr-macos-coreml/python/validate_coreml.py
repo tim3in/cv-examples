@@ -26,7 +26,7 @@ from rfdetr import RFDETRInference
 from supervision.metrics import MeanAveragePrecision
 
 from parity import DetectionSet, compare, fmt
-from trained_model import class_names_from_sidecar, describe, load_trained_model
+from trained_model import class_names_for, describe, load_trained_model
 
 THRESHOLD = 0.5
 LOW_THRESHOLD = 0.01  # scores for mAP use (almost) every prediction
@@ -97,6 +97,7 @@ def main() -> None:
     parser.add_argument("--packages", type=Path, default=Path("output"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--examples", type=int, default=4, help="How many annotated comparison images to save")
+    parser.add_argument("--class-map", type=Path, default=None, help="class_map.json of the dataset export")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
 
@@ -104,9 +105,8 @@ def main() -> None:
     ground_truth = json.loads(truth_file.read_text()) if truth_file.exists() else {}
     fp32 = next(args.packages.glob("*_fp32.mlpackage"))
     fp16 = next(args.packages.glob("*_fp16.mlpackage"))
-    names = class_names_from_sidecar(fp32)
+    names = class_names_for(fp32, args.class_map)
     name_to_id = {name: class_id for class_id, name in names.items()}
-    print(f"class ids from the export: {names}")
 
     pytorch = load_trained_model(args.weights)
     print("PyTorch model:", json.dumps(describe(pytorch), default=str))

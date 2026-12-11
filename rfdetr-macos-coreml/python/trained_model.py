@@ -48,3 +48,20 @@ def class_names_from_sidecar(package: Path) -> dict[int, str]:
     sidecar = Path(f"{package}.rfdetr.json")
     contract = json.loads(sidecar.read_text())["metadata"]
     return {int(key): name for key, name in contract["class_id_to_name"].items()}
+
+
+def class_names_for(package: Path, class_map: Path | None) -> dict[int, str]:
+    """The dataset's class map when one is given, otherwise the exporter's.
+
+    A model trained on a Roboflow COCO export predicts the category IDs of that export. The export
+    keeps ID 0 for the dataset's group name, so its defect classes start at 1. Print both maps,
+    so a difference shows in the log.
+    """
+    exported = class_names_from_sidecar(package)
+    if class_map is None:
+        return exported
+    dataset = {int(key): name for key, name in json.loads(Path(class_map).read_text()).items()}
+    note = "same" if dataset == exported else "different, using the dataset's"
+    print(f"class map from the export: {exported}")
+    print(f"class map from the dataset: {dataset} ({note})")
+    return dataset

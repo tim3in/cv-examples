@@ -55,14 +55,17 @@ jobs:
           if [ "${{ inputs.weights_from_link }}" = "true" ]; then
             echo "MODE=pcb-link" >> "$GITHUB_ENV"
             echo "WEIGHTS=$PRIVATE/weights.pt" >> "$GITHUB_ENV"
+            echo "CLASS_MAP=$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci-assets/test_images/class_map.json" >> "$GITHUB_ENV"
             echo "model: fine-tuned RF-DETR Small, $ROBOFLOW_PROJECT version $ROBOFLOW_VERSION (one-time links)" > "$OUT/logs/mode.txt"
           elif [ -n "$ROBOFLOW_API_KEY" ]; then
             echo "MODE=pcb" >> "$GITHUB_ENV"
             echo "WEIGHTS=$PRIVATE/weights.pt" >> "$GITHUB_ENV"
+            echo "CLASS_MAP=$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci-assets/test_images/class_map.json" >> "$GITHUB_ENV"
             echo "model: fine-tuned RF-DETR Small, $ROBOFLOW_PROJECT version $ROBOFLOW_VERSION" > "$OUT/logs/mode.txt"
           else
             echo "MODE=coco" >> "$GITHUB_ENV"
             echo "WEIGHTS=" >> "$GITHUB_ENV"
+            echo "CLASS_MAP=" >> "$GITHUB_ENV"
             echo "model: COCO-pretrained RF-DETR Small (smoke test, no ROBOFLOW_API_KEY secret)" > "$OUT/logs/mode.txt"
           fi
           {
@@ -136,12 +139,14 @@ jobs:
         run: |
           cd python
           python validate_coreml.py --images ../ci-assets/test_images ${WEIGHTS:+--weights "$WEIGHTS"} \
-            --packages ../output --output "$OUT/validation" 2>&1 | tee "$OUT/logs/validate.txt"
+            ${CLASS_MAP:+--class-map "$CLASS_MAP"} --packages ../output --output "$OUT/validation" 2>&1 \
+            | tee "$OUT/logs/validate.txt"
 
       - name: Prepare the model for Xcode
         run: |
           python python/prepare_for_xcode.py "$(ls -d output/*_fp32.mlpackage | head -n 1)" \
-            macos/PCBInspector/Models/PCBDefectDetector.mlpackage 2>&1 | tee "$OUT/logs/prepare.txt"
+            macos/PCBInspector/Models/PCBDefectDetector.mlpackage ${CLASS_MAP:+--class-map "$CLASS_MAP"} 2>&1 \
+            | tee "$OUT/logs/prepare.txt"
           xcrun coremlcompiler metadata macos/PCBInspector/Models/PCBDefectDetector.mlpackage | tee "$OUT/logs/coreml-metadata.json"
 
       - name: Generate the Xcode project
@@ -175,7 +180,7 @@ jobs:
           cd python
           python compare_selftest.py --swift "$OUT/app/app-files/selftest.json" --images ../macos/PCBInspector/SelfTest \
             --package "$(ls -d ../output/*_fp32.mlpackage | head -n 1)" ${WEIGHTS:+--weights "$WEIGHTS"} \
-            --output "$OUT/selftest" 2>&1 | tee "$OUT/logs/selftest-compare.txt"
+            ${CLASS_MAP:+--class-map "$CLASS_MAP"} --output "$OUT/selftest" 2>&1 | tee "$OUT/logs/selftest-compare.txt"
 
       - name: Make the demo GIF
         if: always()

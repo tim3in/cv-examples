@@ -25,10 +25,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("package", type=Path, help="Package written by model.export(format='coreml')")
     parser.add_argument("output", type=Path, help="Where to write the Xcode-ready package")
+    parser.add_argument("--class-map", type=Path, default=None,
+                        help="class_map.json of the dataset export, when its IDs differ from the exporter's")
     args = parser.parse_args()
 
     sidecar = Path(f"{args.package}.rfdetr.json")
     contract = json.loads(sidecar.read_text())["metadata"]
+    if args.class_map is not None:
+        # A model trained on a Roboflow COCO export predicts the category IDs of that export.
+        contract["class_id_to_name"] = json.loads(args.class_map.read_text())
 
     # skip_model_load: only the spec is edited, so the model is not compiled here.
     model = ct.models.MLModel(str(args.package), skip_model_load=True)
@@ -75,7 +80,7 @@ def main() -> None:
         print("input ", feature.name, list(feature.type.multiArrayType.shape))
     for feature in saved.description.output:
         print("output", feature.name, list(feature.type.multiArrayType.shape))
-    print(f"classes: {len(contract['class_id_to_name'])} named, {num_classes} slots")
+    print(f"classes: {contract['class_id_to_name']}, {num_classes} slots")
     print(f"saved: {args.output}")
 
 

@@ -132,8 +132,8 @@ jobs:
       - name: Check the Swift preprocessing and decoding logic
         run: |
           cd python
-          python check_swift_logic.py --package "$(ls -d ../output/*_fp32.mlpackage | head -n 1)" 2>&1 \
-            | tee "$OUT/logs/swift-logic.txt"
+          python check_swift_logic.py --package "$(ls -d ../output/*_fp32.mlpackage | head -n 1)" \
+            ${CLASS_MAP:+--class-map "$CLASS_MAP"} 2>&1 | tee "$OUT/logs/swift-logic.txt"
 
       - name: Check Core ML against PyTorch
         run: |
@@ -185,9 +185,16 @@ jobs:
       - name: Make the demo GIF
         if: always()
         run: |
+          # One frame per inspected board, without the last screenshot of the sidebar.
           SHOTS="$OUT/app/screenshots"
-          ls "$SHOTS"/step-*-window.png > /dev/null 2>&1 || exit 0
-          ffmpeg -loglevel error -y -framerate 0.8 -pattern_type glob -i "$SHOTS/step-*-window.png" \
+          FRAMES="$(mktemp -d)"
+          for READY in "$OUT"/app/app-files/step-*.ready; do
+            grep -q '"board"' "$READY" 2>/dev/null || continue
+            NAME="$(basename "$READY" .ready)"
+            [ -e "$SHOTS/$NAME-window.png" ] && cp "$SHOTS/$NAME-window.png" "$FRAMES/"
+          done
+          ls "$FRAMES"/step-*-window.png > /dev/null 2>&1 || exit 0
+          ffmpeg -loglevel error -y -framerate 0.8 -pattern_type glob -i "$FRAMES/step-*-window.png" \
             -vf "scale=1100:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a" \
             -loop 0 "$OUT/app/demo.gif" && du -h "$OUT/app/demo.gif"
 

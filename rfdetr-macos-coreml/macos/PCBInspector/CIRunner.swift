@@ -12,6 +12,8 @@ import SwiftUI
 /// 2. Reads the Core ML compute plan for every compute unit choice and writes computeplan.json.
 /// 3. Inspects the same images through the normal folder path, one at a time, and waits after each one
 ///    so the CI script can take a screenshot of the window.
+/// 4. Scrolls the sidebar to the Model and Inspection log sections for one more screenshot.
+/// 5. Checks InspectionRules at the edges of the two thresholds and writes rules-check.json.
 ///
 /// Files go to Documents/PCBInspector/ci. The CI script finds that folder in the app's stdout.
 @MainActor
@@ -133,6 +135,30 @@ final class CIRunner {
             write(["board": images[index].lastPathComponent, "verdict": model.verdict?.rawValue ?? ""], to: "\(step).ready")
             _ = await waitForFile(folder.appendingPathComponent("\(step).captured"), seconds: 20)
         }
+
+        // 5. The Model and Inspection log sections of the sidebar, for one more screenshot.
+        model.sidebarTarget = "model"
+        try? await Task.sleep(for: .milliseconds(900))
+        let sidebarStep = String(format: "step-%02d", images.count + 1)
+        if let snapshot = Self.snapshot(of: window) {
+            ImageFiles.writePNG(snapshot, to: folder.appendingPathComponent("app-\(sidebarStep).png"))
+        }
+        write(["view": "Model and Inspection log sections"], to: "\(sidebarStep).ready")
+        _ = await waitForFile(folder.appendingPathComponent("\(sidebarStep).captured"), seconds: 20)
+
+        // 6. The inspection rules at the edges of the two thresholds, with the app's own InspectionRules.
+        let rules = model.rules
+        let scores: [Float?] = [nil, 0.25, 0.30, 0.31, 0.49, 0.50, 0.89]
+        let checks = scores.map { score -> [String: String] in
+            let detections = score.map { [Detection(classId: 1, label: "missing_hole", score: $0, rect: .zero)] } ?? []
+            return [
+                "highestScore": score.map { String(format: "%.2f", $0) } ?? "no defect",
+                "verdict": rules.verdict(for: detections).rawValue,
+            ]
+        }
+        writeEncodable(checks, to: "rules-check.json")
+        say("rules (fail \(rules.failThreshold), review \(rules.reviewThreshold)): "
+            + checks.map { "\($0["highestScore"] ?? "") \($0["verdict"] ?? "")" }.joined(separator: ", "))
 
         write([
             "inspected": "\(model.inspected)",

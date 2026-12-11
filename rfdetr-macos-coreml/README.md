@@ -40,9 +40,12 @@ cd python
 python export_coreml.py --weights ../roboflow-assets/weights.pt --output-dir ../output
 python prepare_test_images.py --dataset ../roboflow-assets/dataset --test-dir ../ci-assets/test_images \
     --app-dir ../macos/PCBInspector/SelfTest --app-count 8
+python check_swift_logic.py --package ../output/rfdetr-small_fp32.mlpackage \
+    --class-map ../ci-assets/test_images/class_map.json
 python validate_coreml.py --images ../ci-assets/test_images --weights ../roboflow-assets/weights.pt \
-    --packages ../output --output ../ci-output/validation
-python prepare_for_xcode.py ../output/rfdetr-small_fp32.mlpackage ../macos/PCBInspector/Models/PCBDefectDetector.mlpackage
+    --class-map ../ci-assets/test_images/class_map.json --packages ../output --output ../ci-output/validation
+python prepare_for_xcode.py ../output/rfdetr-small_fp32.mlpackage ../macos/PCBInspector/Models/PCBDefectDetector.mlpackage \
+    --class-map ../ci-assets/test_images/class_map.json
 
 # 3. The app
 cd ../macos
@@ -53,6 +56,14 @@ open PCBInspector.xcodeproj
 
 In Xcode, press Run. Pick a camera or open a folder of board images from the toolbar.
 Use your own project ID and version to run the app on your own defect classes.
+
+### Class IDs
+
+A model trained on a Roboflow COCO export predicts the category IDs of that export. The export keeps
+ID 0 for the dataset's group name, so the defect classes are 1 `missing_hole`, 2 `mouse_bite` and
+3 `open_circuit`. The exporter's sidecar numbers the class names from 0. `prepare_test_images.py` writes the
+dataset's map to `class_map.json`, and the checks and `prepare_for_xcode.py` use it with `--class-map`.
+Without it, every label in the app is shifted by one class.
 
 ## How CI runs it
 

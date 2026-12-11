@@ -69,6 +69,9 @@ final class InspectionViewModel: ObservableObject {
     @Published private(set) var reviewed = 0
     @Published private(set) var failed = 0
 
+    /// A sidebar row to scroll to. CI mode uses it for its screenshot of the Model and Inspection log sections.
+    @Published var sidebarTarget: String?
+
     let pipeline = InspectionPipeline()
     let log = InspectionLog()
     private var camera: CameraSource?

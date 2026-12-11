@@ -5,6 +5,16 @@ struct InspectorPanel: View {
     @ObservedObject var model: InspectionViewModel
 
     var body: some View {
+        ScrollViewReader { proxy in
+            form
+                .onChange(of: model.sidebarTarget) { _, target in
+                    guard let target else { return }
+                    proxy.scrollTo(target, anchor: UnitPoint(x: 0.5, y: 0.1))
+                }
+        }
+    }
+
+    private var form: some View {
         Form {
             Section("Result") {
                 HStack {
@@ -62,6 +72,7 @@ struct InspectorPanel: View {
             Section("Model") {
                 if let info = model.modelInfo {
                     LabeledContent("Model", value: "\(variantTitle(info.variant)), \(info.precision)")
+                        .id("model")
                     LabeledContent("Input size", value: "\(info.inputWidth) x \(info.inputHeight)")
                 }
                 Picker("Compute units", selection: $model.computeChoice) {

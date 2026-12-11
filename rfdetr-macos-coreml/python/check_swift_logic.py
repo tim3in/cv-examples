@@ -6,7 +6,8 @@ line for line, and compares them with the helpers rfdetr uses for exported model
 (preprocess_to_nchw and decode_detections).
 
 Usage:
-    python check_swift_logic.py --package ../output/rfdetr-small_fp32.mlpackage
+    python check_swift_logic.py --package ../output/rfdetr-small_fp32.mlpackage \
+        --class-map ../ci-assets/test_images/class_map.json
 """
 
 import argparse
@@ -16,6 +17,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from rfdetr.export.inference import decode_detections, preprocess_to_nchw
+
+from trained_model import class_names_for
 
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 STD = np.array([0.229, 0.224, 0.225], np.float32)
@@ -74,15 +77,17 @@ def square_region(width: int, height: int) -> tuple[int, int, int, int]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--package", type=Path, default=None, help="Exported package, for its input size and classes")
+    parser.add_argument("--class-map", type=Path, default=None, help="class_map.json of the dataset export")
     args = parser.parse_args()
 
-    size, names, slots = 512, {1, 2, 3}, 4
+    size, names, slots = 512, {1, 2, 3}, 5
     if args.package is not None:
         contract = json.loads(Path(f"{args.package}.rfdetr.json").read_text())["metadata"]
         size = int(contract["input_shape"][2])
-        names = {int(k) for k in contract["class_id_to_name"]}
-        slots = max(names) + 1
-    print(f"input size {size}, class slots with a name {sorted(names)}")
+        names = set(class_names_for(args.package, args.class_map))
+        # The labels output has one slot per class ID of the model plus one more.
+        slots = int(contract.get("num_classes", max(names))) + 1
+    print(f"input size {size}, {slots} class slots, slots with a name {sorted(names)}")
 
     rng = np.random.default_rng(0)
     for width, height in [(600, 600), (1280, 720), (1920, 1080), (640, 427)]:

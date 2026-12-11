@@ -188,7 +188,7 @@ final class CIRunner {
         var machine = [CChar](repeating: 0, count: max(size, 1))
         sysctlbyname("hw.model", &machine, &size, nil, 0)
         values["hardware"] = String(cString: machine)
-        values["computeDevices"] = MLAllComputeDevices().map(Self.describe).joined(separator: ", ")
+        values["computeDevices"] = MLModel.availableComputeDevices.map(Self.describe).joined(separator: ", ")
         return values
     }
 

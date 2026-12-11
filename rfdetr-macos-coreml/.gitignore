@@ -17,3 +17,6 @@ macos/build*/
 
 # Python bytecode
 __pycache__/
+
+# Tutorial virtual environment
+.venv/

@@ -9,7 +9,8 @@ UNITS="${3:-cpuAndGPU}"
 BUNDLE_ID=com.roboflow.examples.PCBInspector
 mkdir -p "$OUT/screenshots" "$OUT/app-files" "$OUT/diagnostics"
 
-# A fresh log for this run. The sandboxed app keeps its files in its container.
+# One app at a time, and a fresh log for this run. The sandboxed app keeps its files in its container.
+pkill -x PCBInspector 2>/dev/null && sleep 2
 rm -rf "$HOME/Library/Containers/$BUNDLE_ID/Data/Documents/PCBInspector"
 
 # Screen capture works before the app starts? This also shows what is on the screen.
@@ -51,7 +52,7 @@ wait_for_ci_folder() {
 
 CI=""
 # 1. Start the executable directly, so its output goes straight to the log files.
-"$APP/Contents/MacOS/PCBInspector" -selftest YES -computeUnits "$UNITS" -NSTreatUnknownArgumentsAsOpen NO \
+"$APP/Contents/MacOS/PCBInspector" -selftest YES -screenshots YES -computeUnits "$UNITS" -NSTreatUnknownArgumentsAsOpen NO \
   > "$OUT/app-stdout.txt" 2> "$OUT/app-stderr.txt" &
 APP_PID=$!
 echo "app started directly, pid $APP_PID"
@@ -64,7 +65,7 @@ if ! wait_for_ci_folder 60; then
 
   # 2. Start it the normal way, through Launch Services.
   open -n "$APP" --stdout "$OUT/app-stdout.txt" --stderr "$OUT/app-stderr.txt" \
-    --args -selftest YES -computeUnits "$UNITS" -NSTreatUnknownArgumentsAsOpen NO
+    --args -selftest YES -screenshots YES -computeUnits "$UNITS" -NSTreatUnknownArgumentsAsOpen NO
   sleep 3
   APP_PID="$(pgrep -n -f "$APP/Contents/MacOS/PCBInspector")"
   echo "app started with open, pid $APP_PID"
@@ -110,7 +111,11 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 [ -e "$CI/done.json" ] || diagnose demo
-sleep 2
+# The app quits by itself a few seconds after done.json, and writes its coverage data, if any, as it exits.
+for _ in $(seq 1 20); do
+  alive || break
+  sleep 1
+done
 alive && kill "$APP_PID"
 
 # Keep everything the app wrote: CI reports, the inspection log and the evidence images.

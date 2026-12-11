@@ -9,9 +9,9 @@ values straight from the model. The same metadata shows in Xcode's model viewer.
 
 The model graph and weights are not changed.
 
-Usage:
-    python prepare_for_xcode.py output/rfdetr-small_fp32.mlpackage \
-        ../macos/PCBInspector/Models/PCBDefectDetector.mlpackage
+Usage (from the rfdetr-macos-coreml folder):
+    python python/prepare_for_xcode.py output/rfdetr-small_fp32.mlpackage \
+        macos/PCBInspector/Models/PCBDefectDetector.mlpackage --class-map ci-assets/test_images/class_map.json
 """
 
 import argparse

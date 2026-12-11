@@ -15,47 +15,69 @@ The model is the RF-DETR Small model trained on Roboflow for the
 | --- | --- |
 | `python/download_from_roboflow.py` | Downloads `weights.pt` and the dataset version with the Roboflow Python SDK |
 | `python/export_coreml.py` | Exports FP32 and FP16 `.mlpackage` files with `model.export(format="coreml")` |
+| `python/prepare_test_images.py` | Turns the test split into PNG files with ground truth, picks the app's sample boards and builds two simulated camera frames |
 | `python/validate_coreml.py` | Compares Core ML with PyTorch on the test split, and both with the ground truth |
 | `python/prepare_for_xcode.py` | Names the features `input`, `dets` and `labels` and adds class names to the metadata |
 | `python/check_swift_logic.py` | Checks the Swift resize and decode loops against rfdetr's helpers |
 | `python/compare_selftest.py` | Compares the app's own detections and input tensor with Python |
 | `macos/` | The SwiftUI app and its XcodeGen spec |
-| `ci/` | Scripts used by `.github/workflows/rfdetr-macos-coreml.yml` |
+| `ci/` | The blog post's code blocks and the scripts of `.github/workflows/rfdetr-macos-coreml.yml` |
 
 ## Run it on your Mac
 
-Requirements: a Mac with Apple silicon, macOS 14 or later, Xcode 26, Python 3.12 and a Roboflow API key.
+Requirements: a Mac with Apple silicon, macOS 14 or later, Xcode 26, Python 3.12, Homebrew and a Roboflow API key.
+These are the commands of the blog post, in order. Run them in one terminal.
 
 ```bash
-cd rfdetr-macos-coreml
-python -m venv .venv && source .venv/bin/activate
+git clone --branch rfdetr-macos-coreml https://github.com/tim3in/cv-examples.git
+cd cv-examples/rfdetr-macos-coreml
+python3.12 -m venv .venv
+source .venv/bin/activate
 pip install -r python/requirements.txt
+brew install xcodegen
 
-# 1. Weights and dataset from Roboflow
-export ROBOFLOW_API_KEY=...
+# Step 1. Weights and dataset from Roboflow
+export ROBOFLOW_API_KEY="YOUR_API_KEY"
 python python/download_from_roboflow.py --project pcb-defect-detection-kfj7u --version 3 --output roboflow-assets
 
-# 2. Core ML export and checks
-cd python
-python export_coreml.py --weights ../roboflow-assets/weights.pt --output-dir ../output
-python prepare_test_images.py --dataset ../roboflow-assets/dataset --test-dir ../ci-assets/test_images \
-    --app-dir ../macos/PCBInspector/SelfTest --app-count 8
-python check_swift_logic.py --package ../output/rfdetr-small_fp32.mlpackage \
-    --class-map ../ci-assets/test_images/class_map.json
-python validate_coreml.py --images ../ci-assets/test_images --weights ../roboflow-assets/weights.pt \
-    --class-map ../ci-assets/test_images/class_map.json --packages ../output --output ../ci-output/validation
-python prepare_for_xcode.py ../output/rfdetr-small_fp32.mlpackage ../macos/PCBInspector/Models/PCBDefectDetector.mlpackage \
-    --class-map ../ci-assets/test_images/class_map.json
+# Step 2. Core ML export
+python python/export_coreml.py --weights roboflow-assets/weights.pt --output-dir output
+ls -1 output
+du -sh output/*.mlpackage
 
-# 3. The app
-cd ../macos
-brew install xcodegen
+# Step 3. Core ML against PyTorch and the test labels
+python python/prepare_test_images.py --dataset roboflow-assets/dataset --test-dir ci-assets/test_images \
+    --app-dir macos/PCBInspector/SelfTest --app-count 8
+python python/validate_coreml.py --images ci-assets/test_images --weights roboflow-assets/weights.pt \
+    --class-map ci-assets/test_images/class_map.json --packages output --output ci-output/validation
+
+# Step 4. The model for Xcode
+python python/prepare_for_xcode.py output/rfdetr-small_fp32.mlpackage \
+    macos/PCBInspector/Models/PCBDefectDetector.mlpackage --class-map ci-assets/test_images/class_map.json
+
+# Step 6. The Swift preprocessing and decoding against rfdetr
+python python/check_swift_logic.py --package output/rfdetr-small_fp32.mlpackage \
+    --class-map ci-assets/test_images/class_map.json
+
+# Step 9. Build, check the signature, run the self-test, open the app
+cd macos
 xcodegen generate
-open PCBInspector.xcodeproj
+xcodebuild -project PCBInspector.xcodeproj -scheme PCBInspector -configuration Release \
+    -destination 'platform=macOS,arch=arm64' -derivedDataPath build build
+cd ..
+codesign -dvv macos/build/Build/Products/Release/PCBInspector.app
+codesign -d --entitlements - --xml macos/build/Build/Products/Release/PCBInspector.app | plutil -p -
+macos/build/Build/Products/Release/PCBInspector.app/Contents/MacOS/PCBInspector \
+    -selftest YES -computeUnits cpuAndGPU -NSTreatUnknownArgumentsAsOpen NO
+python python/compare_selftest.py \
+    --swift ~/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector/ci/selftest.json \
+    --images macos/PCBInspector/SelfTest --package output/rfdetr-small_fp32.mlpackage \
+    --weights roboflow-assets/weights.pt --class-map ci-assets/test_images/class_map.json --output ci-output/selftest
+open macos/build/Build/Products/Release/PCBInspector.app
 ```
 
-In Xcode, press Run. Pick a camera or open a folder of board images from the toolbar.
-Use your own project ID and version to run the app on your own defect classes.
+Pick a camera or open a folder of board images from the toolbar. Use your own project ID and version to
+run the app on your own defect classes.
 
 ### Class IDs
 
@@ -65,18 +87,25 @@ ID 0 for the dataset's group name, so the defect classes are 1 `missing_hole`, 2
 dataset's map to `class_map.json`, and the checks and `prepare_for_xcode.py` use it with `--class-map`.
 Without it, every label in the app is shifted by one class.
 
-## How CI runs it
+## How CI tests the blog post
 
-The workflow runs on a GitHub-hosted Mac (`macos-26`). That Mac has no camera, so the app inspects the
-`board-*.png` test images through the same folder path a user would use, and the workflow takes a screenshot
-of the window after each board. All results go to the `rfdetr-macos-coreml-results` branch.
+The workflow runs on a GitHub-hosted Mac (`macos-26`) and tests the post itself.
 
-The trained weights live in a private Roboflow workspace, and no secret is stored in this repository.
-A manual run with `weights_from_link` set to true waits for two one-time download links (the weights and the
-dataset export). The runner pushes an RSA public key to the `rfdetr-macos-coreml-channel` branch,
-`ci/send_private_links.py` encrypts the links with that key, and only that runner can decrypt them. The links
-are masked in the log, they expire, and the weights, the dataset and the Core ML packages never leave the runner.
+1. `ci/run_tutorial.py` runs every code block of the post in order, from `ci/tutorial_blocks.json`
+   (exported from the post), the same way a reader would: it clones this branch, and every bash block runs
+   in one shell session. The Roboflow docs snippet of Step 1 runs with its placeholders filled in.
+2. The app runs its self-test once more while `ci/run_app.sh` takes a screenshot of the window after each step.
+3. An instrumented build of the app runs the same self-test. `ci/check_tutorial_lines.py` checks every excerpt
+   of the post against its file and reports whether each Python line (coverage.py) and Swift line (llvm-cov)
+   ran, which packages pip installed, and which `project.yml` values ended up in the built app.
 
-If you fork the repository, you can instead add your own `ROBOFLOW_API_KEY` repository secret, and the
-workflow downloads the weights and the dataset with `download_from_roboflow.py`. Without either, it runs the
-same steps as a smoke test with the COCO-pretrained RF-DETR Small model and public sample images.
+That Mac has no camera. The self-test sends two simulated 1280 x 720 camera frames (`camera-*.png`) through
+`CameraSource.deliver(_:)` and the camera path of the pipeline. The lines that open a physical camera cannot
+run there. All results go to the `rfdetr-macos-coreml-results` branch.
+
+The trained weights live in a private Roboflow workspace, and no secret is stored in this repository. A manual
+run waits for the Roboflow access on the `rfdetr-macos-coreml-channel` branch: the runner pushes an RSA public
+key, `ci/send_private_links.py` encrypts a short-lived API key (or one-time download links) with that key, and
+only that runner can decrypt it. The values are masked in the log and removed from the pushed log files, and
+the weights, the dataset and the Core ML packages never leave the runner. If you fork the repository, you can
+add your own `ROBOFLOW_API_KEY` repository secret instead.

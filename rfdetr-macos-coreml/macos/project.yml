@@ -36,8 +36,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.roboflow.examples.PCBInspector
         PRODUCT_NAME: PCBInspector
         ENABLE_HARDENED_RUNTIME: "YES"
-        # "Sign to Run Locally". Pick your team in Xcode to sign for distribution.
-        CODE_SIGN_STYLE: Automatic
+        # "Sign to Run Locally", so the app builds without a team. Pick your team in Xcode to sign for distribution.
+        CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
         COMBINE_HIDPI_IMAGES: "YES"
         COMPRESS_PNG_FILES: "NO"

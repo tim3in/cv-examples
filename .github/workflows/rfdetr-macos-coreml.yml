@@ -1,27 +1,28 @@
 name: RF-DETR macOS Core ML app
 
-# Exports RF-DETR to Core ML, checks it against PyTorch, builds the native macOS app (PCB Inspector),
-# runs it on this Mac, and pushes logs, reports and screenshots to the rfdetr-macos-coreml-results branch.
+# Tests the blog post "Build a Native macOS App with RF-DETR and Core ML" on a GitHub-hosted Mac.
 #
-# The fine-tuned PCB defect model and its dataset come from Roboflow in one of two ways:
-# - a manual run with weights_from_link set to true waits for one-time download links, encrypted to this
-#   runner's own key (ci/receive_private_links.py), so nothing is stored as a secret;
-# - with a ROBOFLOW_API_KEY repository secret, the Roboflow Python SDK downloads them.
-# Otherwise the workflow runs a smoke test with the COCO-pretrained RF-DETR Small model and public sample images.
-# The weights, the dataset and the Core ML packages are never pushed.
+# 1. ci/run_tutorial.py runs every code block of the post in order, as a reader would: it clones this
+#    branch, creates the virtual environment, downloads the trained model from Roboflow, exports it to
+#    Core ML, runs every check, builds the app, runs its self-test and opens it.
+# 2. The app runs once more so the workflow can take a screenshot of its window after each step.
+# 3. An instrumented build of the app runs the same self-test, and ci/check_tutorial_lines.py reports
+#    whether each Python and Swift line shown in the post ran (coverage.py and llvm-cov).
+# 4. Logs, reports and screenshots go to the rfdetr-macos-coreml-results branch. The weights, the
+#    dataset and the Core ML packages are never pushed.
+#
+# Access to the private Roboflow model, without a stored secret: a manual run waits on the channel
+# branch for an API key (or one-time download links) encrypted to this runner's own key
+# (ci/receive_private_links.py). A fork can store its own ROBOFLOW_API_KEY repository secret instead.
 
 on:
-  push:
-    branches: [rfdetr-macos-coreml]
-    paths:
-      - "rfdetr-macos-coreml/**"
-      - ".github/workflows/rfdetr-macos-coreml.yml"
   workflow_dispatch:
     inputs:
-      weights_from_link:
-        description: "Wait for one-time encrypted download links for the PCB weights and dataset"
-        type: boolean
-        default: false
+      roboflow_access:
+        description: "How this run gets the private model: an API key or one-time links, sent encrypted to this runner"
+        type: choice
+        options: [api-key, links]
+        default: api-key
 
 permissions:
   contents: write
@@ -31,7 +32,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  export-build-run:
+  tutorial:
     runs-on: macos-26
     timeout-minutes: 90
     defaults:
@@ -41,151 +42,111 @@ jobs:
     env:
       OUT: ${{ github.workspace }}/rfdetr-macos-coreml/ci-output
       ROBOFLOW_API_KEY: ${{ secrets.ROBOFLOW_API_KEY }}
-      ROBOFLOW_PROJECT: pcb-defect-detection-kfj7u
-      ROBOFLOW_VERSION: "3"
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
 
-      - name: Record the machine and choose the model
+      - name: Record the machine
         run: |
           mkdir -p "$OUT/logs"
-          PRIVATE="$RUNNER_TEMP/private"
-          echo "PRIVATE=$PRIVATE" >> "$GITHUB_ENV"
-          if [ "${{ inputs.weights_from_link }}" = "true" ]; then
-            echo "MODE=pcb-link" >> "$GITHUB_ENV"
-            echo "WEIGHTS=$PRIVATE/weights.pt" >> "$GITHUB_ENV"
-            echo "CLASS_MAP=$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci-assets/test_images/class_map.json" >> "$GITHUB_ENV"
-            echo "model: fine-tuned RF-DETR Small, $ROBOFLOW_PROJECT version $ROBOFLOW_VERSION (one-time links)" > "$OUT/logs/mode.txt"
-          elif [ -n "$ROBOFLOW_API_KEY" ]; then
-            echo "MODE=pcb" >> "$GITHUB_ENV"
-            echo "WEIGHTS=$PRIVATE/weights.pt" >> "$GITHUB_ENV"
-            echo "CLASS_MAP=$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci-assets/test_images/class_map.json" >> "$GITHUB_ENV"
-            echo "model: fine-tuned RF-DETR Small, $ROBOFLOW_PROJECT version $ROBOFLOW_VERSION" > "$OUT/logs/mode.txt"
-          else
-            echo "MODE=coco" >> "$GITHUB_ENV"
-            echo "WEIGHTS=" >> "$GITHUB_ENV"
-            echo "CLASS_MAP=" >> "$GITHUB_ENV"
-            echo "model: COCO-pretrained RF-DETR Small (smoke test, no ROBOFLOW_API_KEY secret)" > "$OUT/logs/mode.txt"
-          fi
+          if [ -n "$ROBOFLOW_API_KEY" ]; then ACCESS="repository secret"; else ACCESS="${{ inputs.roboflow_access }} over the channel"; fi
+          echo "ACCESS=$ACCESS" >> "$GITHUB_ENV"
           {
-            cat "$OUT/logs/mode.txt"
+            echo "Roboflow access: $ACCESS"
             sw_vers
             xcodebuild -version
             sysctl -n machdep.cpu.brand_string
             sysctl -n hw.model
             echo "cores: $(sysctl -n hw.ncpu), memory: $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
             system_profiler SPDisplaysDataType 2>/dev/null | sed -n '1,30p'
+            echo "python3.12: $(command -v python3.12 || echo missing)"
           } 2>&1 | tee "$OUT/logs/system.txt"
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install rfdetr with the Core ML extra
+      - name: Install the tools of this workflow
         run: |
-          python -m pip install --upgrade pip > /dev/null
-          pip install -r python/requirements.txt 2>&1 | tail -n 3 | tee "$OUT/logs/pip.txt"
-          if [ "$MODE" = "pcb-link" ]; then pip install cryptography > /dev/null; fi
-          pip freeze | grep -i -E "^(rfdetr|coremltools|torch|torchvision|supervision|numpy|roboflow)=" | tee -a "$OUT/logs/pip.txt"
+          python -m pip install --quiet cryptography
+          brew install ffmpeg 2>&1 | tail -n 2
 
-      - name: Install XcodeGen and FFmpeg
-        run: brew install xcodegen ffmpeg 2>&1 | tail -n 3
-
-      - name: Download the trained weights and the dataset with the Roboflow SDK
-        if: env.MODE == 'pcb'
-        run: |
-          python python/download_from_roboflow.py --project "$ROBOFLOW_PROJECT" --version "$ROBOFLOW_VERSION" \
-            --output "$PRIVATE" 2>&1 | tail -n 5 | tee "$OUT/logs/download.txt"
-          echo "weights.pt: $(du -h "$PRIVATE/weights.pt" | cut -f1)" | tee -a "$OUT/logs/download.txt"
-
-      # The encrypted links are only readable by this runner. This step's output is not saved to a file,
-      # because it holds the mask commands.
-      - name: Receive one-time download links
-        if: env.MODE == 'pcb-link'
+      # The encrypted reply is only readable by this runner. This step's output is not saved to a file.
+      - name: Receive the Roboflow access for this run
+        if: env.ROBOFLOW_API_KEY == ''
         timeout-minutes: 25
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python ci/receive_private_links.py --branch rfdetr-macos-coreml-channel --output "$RUNNER_TEMP/links.json"
+        run: python ci/receive_private_links.py --branch rfdetr-macos-coreml-channel --output "$RUNNER_TEMP/secrets.json"
 
-      - name: Download the trained weights and the dataset with the one-time links
-        if: env.MODE == 'pcb-link'
-        run: bash ci/download_private_assets.sh "$RUNNER_TEMP/links.json" "$PRIVATE" 2>&1 | tee "$OUT/logs/download.txt"
-
-      - name: Summarize the dataset and prepare the test images
-        if: env.MODE != 'coco'
+      - name: Run every code block of the post
+        timeout-minutes: 60
         run: |
-          python python/prepare_test_images.py --dataset "$PRIVATE/dataset" --test-dir ci-assets/test_images \
-            --app-dir macos/PCBInspector/SelfTest --app-count 8 2>&1 | tee "$OUT/logs/dataset.txt"
+          STATUS=0
+          python ci/run_tutorial.py --blocks ci/tutorial_blocks.json --workdir "$RUNNER_TEMP/reader" \
+            --logs "$OUT/tutorial" --secrets "$RUNNER_TEMP/secrets.json" --ci-dir ci || STATUS=$?
+          [ -e "$OUT/tutorial/reader-folder.txt" ] && echo "READER=$(cat "$OUT/tutorial/reader-folder.txt")" >> "$GITHUB_ENV"
+          # The files the app's self-test wrote in this run, before the screenshot run replaces them.
+          cp -R "$HOME/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector/ci" \
+            "$OUT/tutorial/app-selftest" 2>/dev/null || true
+          exit $STATUS
 
-      - name: Download public sample images for the smoke test
-        if: env.MODE == 'coco'
-        run: bash ci/prepare_public_samples.sh 2>&1 | tee "$OUT/logs/dataset.txt"
-
-      - name: Export RF-DETR to Core ML
-        run: |
-          cd python
-          python export_coreml.py ${WEIGHTS:+--weights "$WEIGHTS"} --output-dir ../output 2>&1 | tee "$OUT/logs/export.txt"
-          du -sh ../output/*.mlpackage | tee -a "$OUT/logs/export.txt"
-          cp ../output/*.rfdetr.json "$OUT/logs/"
-
-      - name: Check the Swift preprocessing and decoding logic
-        run: |
-          cd python
-          python check_swift_logic.py --package "$(ls -d ../output/*_fp32.mlpackage | head -n 1)" \
-            ${CLASS_MAP:+--class-map "$CLASS_MAP"} 2>&1 | tee "$OUT/logs/swift-logic.txt"
-
-      - name: Check Core ML against PyTorch
-        run: |
-          cd python
-          python validate_coreml.py --images ../ci-assets/test_images ${WEIGHTS:+--weights "$WEIGHTS"} \
-            ${CLASS_MAP:+--class-map "$CLASS_MAP"} --packages ../output --output "$OUT/validation" 2>&1 \
-            | tee "$OUT/logs/validate.txt"
-
-      - name: Prepare the model for Xcode
-        run: |
-          python python/prepare_for_xcode.py "$(ls -d output/*_fp32.mlpackage | head -n 1)" \
-            macos/PCBInspector/Models/PCBDefectDetector.mlpackage ${CLASS_MAP:+--class-map "$CLASS_MAP"} 2>&1 \
-            | tee "$OUT/logs/prepare.txt"
-          xcrun coremlcompiler metadata macos/PCBInspector/Models/PCBDefectDetector.mlpackage | tee "$OUT/logs/coreml-metadata.json"
-
-      - name: Generate the Xcode project
-        working-directory: rfdetr-macos-coreml/macos
-        run: xcodegen generate 2>&1 | tee "$OUT/logs/xcodegen.txt"
-
-      - name: Build the macOS app
-        working-directory: rfdetr-macos-coreml/macos
-        run: |
-          xcodebuild -project PCBInspector.xcodeproj -scheme PCBInspector -configuration Release \
-            -destination 'platform=macOS,arch=arm64' -derivedDataPath build \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-            build > "$OUT/logs/build.txt" 2>&1 || { grep -E "error:" "$OUT/logs/build.txt" | sort -u | head -n 60; tail -n 40 "$OUT/logs/build.txt"; exit 1; }
-          grep -E "warning:|error:|BUILD SUCCEEDED" "$OUT/logs/build.txt" | sort -u | tail -n 60
-          APP=build/Build/Products/Release/PCBInspector.app
-          {
-            du -sh "$APP"
-            ls -la "$APP/Contents/MacOS" "$APP/Contents/Resources"
-            plutil -p "$APP/Contents/Info.plist"
-          } 2>&1 | tee "$OUT/logs/app.txt"
-          { codesign -dvv "$APP"; codesign -d --entitlements - --xml "$APP" | plutil -p -; } 2>&1 | tee "$OUT/logs/codesign.txt"
-
-      - name: Run the app on this Mac
+      - name: Screenshots of the app during its self-test
         timeout-minutes: 25
         run: |
-          bash ci/run_app.sh macos/build/Build/Products/Release/PCBInspector.app "$OUT/app" cpuAndGPU 2>&1 \
-            | tee "$OUT/logs/app-run.txt"
+          cd "$READER"
+          bash "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/run_app.sh" macos/build/Build/Products/Release/PCBInspector.app \
+            "$OUT/app" cpuAndGPU 2>&1 | tee "$OUT/logs/app-run.txt"
 
-      - name: Compare the Swift app with Python
+      - name: Swift line coverage of the same self-test
+        timeout-minutes: 30
         run: |
-          cd python
-          python compare_selftest.py --swift "$OUT/app/app-files/selftest.json" --images ../macos/PCBInspector/SelfTest \
-            --package "$(ls -d ../output/*_fp32.mlpackage | head -n 1)" ${WEIGHTS:+--weights "$WEIGHTS"} \
-            ${CLASS_MAP:+--class-map "$CLASS_MAP"} --output "$OUT/selftest" 2>&1 | tee "$OUT/logs/selftest-compare.txt"
+          cd "$READER/macos"
+          xcodebuild -project PCBInspector.xcodeproj -scheme PCBInspector -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath build-coverage \
+            OTHER_SWIFT_FLAGS='$(inherited) -profile-generate -profile-coverage-mapping' \
+            OTHER_LDFLAGS='$(inherited) -fprofile-instr-generate' \
+            build > "$OUT/logs/build-coverage.txt" 2>&1 || { grep -E "error:" "$OUT/logs/build-coverage.txt" | head -n 40; exit 1; }
+          cd ..
+          PROFILES="$HOME/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/coverage"
+          rm -rf "$PROFILES" && mkdir -p "$PROFILES"
+          LLVM_PROFILE_FILE="$PROFILES/app-%p.profraw" bash "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/run_app.sh" \
+            macos/build-coverage/Build/Products/Debug/PCBInspector.app "$OUT/app-coverage" cpuAndGPU > "$OUT/logs/app-run-coverage.txt" 2>&1 \
+            || tail -n 60 "$OUT/logs/app-run-coverage.txt"
+          ls -la "$PROFILES"
+          xcrun llvm-profdata merge -sparse "$PROFILES"/*.profraw -o "$RUNNER_TEMP/app.profdata"
+          BINARY=macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/MacOS/PCBInspector
+          xcrun llvm-cov show "$BINARY" -instr-profile "$RUNNER_TEMP/app.profdata" -show-instantiations=false \
+            > "$OUT/logs/swift-coverage.txt"
+          xcrun llvm-cov report "$BINARY" -instr-profile "$RUNNER_TEMP/app.profdata" | tee "$OUT/logs/swift-coverage-summary.txt"
+
+      - name: Check the post's code excerpts against the run
+        run: |
+          cd "$READER"
+          source .venv/bin/activate
+          export COVERAGE_RCFILE="$OUT/tutorial/python-coverage/coveragerc"
+          python -m coverage combine --keep "$OUT/tutorial/python-coverage" > /dev/null
+          python -m coverage json -o "$OUT/logs/python-coverage.json" > /dev/null
+          python -m coverage report | tee "$OUT/logs/python-coverage-summary.txt"
+          deactivate
+          python "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/check_tutorial_lines.py" \
+            --blocks "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/tutorial_blocks.json" --root "$READER" \
+            --python-coverage "$OUT/logs/python-coverage.json" --swift-coverage "$OUT/logs/swift-coverage.txt" \
+            --pip-freeze "$OUT/tutorial/pip-freeze.txt" --output "$OUT/coverage"
+
+      - name: Collect the reader's results
+        if: always()
+        run: |
+          [ -n "${READER:-}" ] || exit 0
+          cp -R "$READER/ci-output/." "$OUT/" 2>/dev/null || true
+          cp "$READER"/output/*.rfdetr.json "$OUT/logs/" 2>/dev/null || true
+          find "$OUT" -name "*.f32" -delete
+          rm -rf "$OUT/tutorial/python-coverage" "$OUT/app-coverage/screenshots" "$OUT/app-coverage/diagnostics"
 
       - name: Make the demo GIF
         if: always()
         run: |
-          # One frame per inspected board, without the last screenshot of the sidebar.
+          # One frame per inspected board and camera frame, without the last screenshot of the sidebar.
           SHOTS="$OUT/app/screenshots"
           FRAMES="$(mktemp -d)"
           for READY in "$OUT"/app/app-files/step-*.ready; do
@@ -206,11 +167,13 @@ jobs:
         run: |
           RESULTS="$(mktemp -d)"
           cp -R rfdetr-macos-coreml/ci-output/. "$RESULTS/" 2>/dev/null || true
-          find "$RESULTS" -name "*.f32" -delete
+          # Never push model files, packages or archives.
+          find "$RESULTS" \( -name "*.f32" -o -name "*.pt" -o -name "*.pth" -o -name "*.zip" -o -name "*.mlpackage" \
+            -o -name "*.mlmodelc" -o -name "*.profraw" -o -name "*.profdata" \) -prune -exec rm -rf {} +
           {
             echo "source commit: $GITHUB_SHA"
             echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-            echo "model: $MODE"
+            echo "Roboflow access: $ACCESS"
             echo "job status: ${{ job.status }}"
           } > "$RESULTS/RUN.txt"
           cd "$RESULTS"
@@ -218,11 +181,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -qm "RF-DETR macOS Core ML results for ${GITHUB_SHA::7} ($MODE)"
+          git commit -qm "Tutorial run for ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:rfdetr-macos-coreml-results
 
-      - name: Close the link channel
-        if: always() && env.MODE == 'pcb-link'
+      - name: Close the channel
+        if: always()
         working-directory: ${{ github.workspace }}
         env:
           GH_TOKEN: ${{ github.token }}

@@ -68,6 +68,8 @@ final class InspectionViewModel: ObservableObject {
     @Published private(set) var passed = 0
     @Published private(set) var reviewed = 0
     @Published private(set) var failed = 0
+    /// Camera boards logged with Inspect Board in this session, for their IDs (CAM-00001, CAM-00002, ...).
+    @Published private(set) var cameraBoards = 0
 
     /// A sidebar row to scroll to. CI mode uses it for its screenshot of the Model and Inspection log sections.
     @Published var sidebarTarget: String?
@@ -75,7 +77,7 @@ final class InspectionViewModel: ObservableObject {
     let pipeline = InspectionPipeline()
     let log = InspectionLog()
     private var camera: CameraSource?
-    private var lastResult: FrameResult?
+    private(set) var lastResult: FrameResult?
     private var lastFileResult: FrameResult?
     private var lastResultTime: CFTimeInterval?
     private var advanceTask: Task<Void, Never>?
@@ -170,8 +172,14 @@ final class InspectionViewModel: ObservableObject {
     }
 
     func selectCamera(_ info: CameraInfo) {
-        stopSources()
         let source = CameraSource(deviceID: info.id)
+        connect(source, info: info)
+        source.start()
+    }
+
+    /// Sends the frames of a camera source to the pipeline and makes it the current source.
+    func connect(_ source: CameraSource, info: CameraInfo) {
+        stopSources()
         source.onFrame = { [pipeline] pixelBuffer in pipeline.processCameraFrame(pixelBuffer) }
         source.onError = { [weak self] message in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.status = message } }
@@ -179,7 +187,6 @@ final class InspectionViewModel: ObservableObject {
         camera = source
         self.source = .camera(info)
         status = ""
-        source.start()
     }
 
     func chooseFolder() {
@@ -257,7 +264,8 @@ final class InspectionViewModel: ObservableObject {
     /// Logs the camera frame on screen as one inspected board.
     func inspectNow() {
         guard let result = lastResult, result.origin == .camera, let verdict else { return }
-        record(result, verdict: verdict, boardID: String(format: "CAM-%05d", inspected + 1))
+        cameraBoards += 1
+        record(result, verdict: verdict, boardID: String(format: "CAM-%05d", cameraBoards))
     }
 
     private func record(_ result: FrameResult, verdict: Verdict, boardID: String) {

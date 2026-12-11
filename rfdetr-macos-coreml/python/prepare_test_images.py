@@ -5,10 +5,11 @@
 - Writes the ground truth boxes of those images to --test-dir/ground_truth.json.
 - Writes the category IDs and names of the export, the class IDs the model predicts, to --test-dir/class_map.json.
 - Copies --app-count test images that cover every class into the app's SelfTest folder.
+- Builds simulated 1280 x 720 camera frames from two of those boards, for the app's camera test.
 
-Usage:
-    python prepare_test_images.py --dataset ../roboflow-assets/dataset --test-dir ../ci-assets/test_images \
-        --app-dir ../macos/PCBInspector/SelfTest --app-count 8
+Usage (from the rfdetr-macos-coreml folder):
+    python python/prepare_test_images.py --dataset roboflow-assets/dataset --test-dir ci-assets/test_images \
+        --app-dir macos/PCBInspector/SelfTest --app-count 8
 """
 
 from __future__ import annotations
@@ -69,12 +70,26 @@ def pick_for_app(images: list[dict], count: int) -> list[dict]:
     return sorted(chosen, key=lambda i: i["file"])
 
 
+CAMERA_SIZE = (1280, 720)
+BENCH_COLOR = (54, 58, 66)
+
+
+def camera_frame(board: Image.Image) -> Image.Image:
+    """A 1280 x 720 frame with the board filling the centered square, as a camera above the bench sees it."""
+    width, height = CAMERA_SIZE
+    side = min(width, height)
+    frame = Image.new("RGB", CAMERA_SIZE, BENCH_COLOR)
+    frame.paste(board.resize((side, side), Image.BILINEAR), ((width - side) // 2, (height - side) // 2))
+    return frame
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dataset", type=Path, required=True)
     parser.add_argument("--test-dir", type=Path, required=True)
     parser.add_argument("--app-dir", type=Path, required=True)
     parser.add_argument("--app-count", type=int, default=8)
+    parser.add_argument("--camera-frames", type=int, default=2, help="Simulated camera frames for the app")
     args = parser.parse_args()
     args.test_dir.mkdir(parents=True, exist_ok=True)
     args.app_dir.mkdir(parents=True, exist_ok=True)
@@ -122,6 +137,13 @@ def main() -> None:
         print(f"  {target.name} <- {image['png']} ({image['width']}x{image['height']}) {dict(sorted(classes.items()))}")
         ground_truth[image["png"]]["app_file"] = target.name
     (args.test_dir / "ground_truth.json").write_text(json.dumps(ground_truth, indent=2))
+
+    # The test Mac has no camera. Two camera-sized frames let the app test its camera path.
+    boards = sorted(args.app_dir.glob("board-*.png"))
+    for index, board in enumerate([boards[0], boards[len(boards) // 2]][: args.camera_frames], start=1):
+        target = args.app_dir / f"camera-{index:02d}.png"
+        camera_frame(Image.open(board).convert("RGB")).save(target)
+        print(f"  {target.name} <- {board.name} in a {CAMERA_SIZE[0]}x{CAMERA_SIZE[1]} frame")
 
 
 if __name__ == "__main__":

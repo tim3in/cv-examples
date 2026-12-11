@@ -5,9 +5,14 @@ built for the first image. This script runs the same Core ML package through RFD
 PyTorch eager, on the same PNG files, then reports how closely the Swift preprocessing and decoding
 match.
 
-Usage:
-    python compare_selftest.py --swift selftest.json --images ../macos/PCBInspector/SelfTest \
-        --package ../output/rfdetr-small_fp32.mlpackage --weights weights.pt --output selftest
+It also checks two things the board images cannot show:
+- threshold 0, where the app keeps at most num_select pairs, as RF-DETR does;
+- the simulated camera frames (camera.json), where the app analyzes only the square inspection area.
+
+Usage (from the rfdetr-macos-coreml folder):
+    python python/compare_selftest.py --swift <app CI folder>/selftest.json --images macos/PCBInspector/SelfTest \
+        --package output/rfdetr-small_fp32.mlpackage --weights roboflow-assets/weights.pt \
+        --class-map ci-assets/test_images/class_map.json --output ci-output/selftest
 """
 
 from __future__ import annotations
@@ -32,7 +37,7 @@ def main() -> None:
     parser.add_argument("--swift", type=Path, required=True, help="selftest.json written by the app")
     parser.add_argument("--images", type=Path, required=True, help="Folder with the board-*.png files")
     parser.add_argument("--package", type=Path, required=True, help="Exported package the app was built from")
-    parser.add_argument("--weights", type=Path, default=None, help="Leave empty for the COCO-pretrained model")
+    parser.add_argument("--weights", type=Path, required=True, help="weights.pt downloaded from Roboflow")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--class-map", type=Path, default=None, help="class_map.json of the dataset export")
     args = parser.parse_args()
@@ -92,6 +97,57 @@ def main() -> None:
                 annotate(image, detections, names, "Swift app on macOS").save(
                     args.output / f"{path.stem}-swift.jpg", quality=90)
 
+    # 3. Threshold 0: every pair scores above it, so only the num_select cap limits the app's list.
+    zero = swift.get("thresholdZero")
+    zero_lines = []
+    if zero:
+        image = Image.open(args.images / zero["image"]).convert("RGB")
+        python_zero = coreml.predict(image, threshold=0.0)
+        named = np.isin(python_zero.class_id, list(names))
+        python_scores = np.sort(python_zero.confidence[named].astype(np.float64))[::-1]
+        swift_scores = np.sort(np.asarray(zero["scores"], dtype=np.float64))[::-1]
+        count = min(len(python_scores), len(swift_scores))
+        score_diff = float(np.abs(python_scores[:count] - swift_scores[:count]).max()) if count else None
+        report["threshold_zero"] = {
+            "image": zero["image"], "num_select": zero["numSelect"], "swift_kept": len(swift_scores),
+            "python_kept": int(named.sum()), "python_before_names": len(python_zero), "max_score_diff": score_diff}
+        zero_lines = [
+            "",
+            f"Threshold 0 on {zero['image']}: num_select {zero['numSelect']}. Python kept {len(python_zero)} pairs, "
+            f"{int(named.sum())} of them with a class name. Swift kept {len(swift_scores)} pairs with a class name. "
+            f"Max score difference {fmt(score_diff)}.",
+        ]
+
+    # 4. Simulated camera frames: the app analyzed only the square inspection area of each frame.
+    camera_file = args.swift.parent / "camera.json"
+    camera_lines = []
+    if camera_file.exists():
+        camera = json.loads(camera_file.read_text())
+        camera_lines = [
+            "",
+            "| Camera frame | Inspection area | Python boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for frame in camera["frames"]:
+            image = Image.open(args.images / frame["file"]).convert("RGB")
+            x, y, w, h = frame["region"]
+            reference = above(coreml.predict(image.crop((x, y, x + w, y + h)), threshold=0.01), frame["threshold"])
+            reference.xyxy = reference.xyxy + np.array([x, y, x, y], dtype=np.float32)
+            swift_set = DetectionSet.from_swift(frame["detections"])
+            stats = compare(DetectionSet.from_supervision(reference), swift_set)
+            report.setdefault("camera", {})[frame["file"]] = {**stats, "region": frame["region"], "board_id": frame["boardID"]}
+            camera_lines.append(
+                f"| {frame['file']} | {x}, {y}, {w} x {h} | {stats['reference_count']} | {stats['test_count']} | "
+                f"{stats['matched']} | {fmt(stats['min_iou'])} | {fmt(stats['max_score_diff'])} | "
+                f"{fmt(stats['max_box_diff_px'], 2)} |")
+            detections = sv.Detections(
+                xyxy=swift_set.xyxy.astype(np.float32).reshape(-1, 4),
+                class_id=swift_set.class_id,
+                confidence=swift_set.confidence.astype(np.float32),
+            )
+            annotate(image, detections, names, f"Swift app, simulated camera frame, {frame['boardID']}").save(
+                args.output / f"{Path(frame['file']).stem}-swift.jpg", quality=90)
+
     summary = []
     for (threshold, label), t in totals.items():
         summary.append(
@@ -109,6 +165,9 @@ def main() -> None:
         "| Threshold | Reference | Reference boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
         *summary,
+        "",
+        *zero_lines,
+        *camera_lines,
         "",
         "| Image | Threshold | Reference | Reference boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",

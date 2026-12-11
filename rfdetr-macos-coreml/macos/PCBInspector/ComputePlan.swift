@@ -60,6 +60,16 @@ nonisolated enum ComputePlanReader {
         return summarize(plan, choice: choice)
     }
 
+    /// The position of a compute device in the counts: 0 CPU, 1 GPU, 2 Neural Engine.
+    static func slot(of device: MLComputeDevice) -> Int {
+        switch device {
+        case .cpu: return 0
+        case .gpu: return 1
+        case .neuralEngine: return 2
+        @unknown default: return 0
+        }
+    }
+
     @available(macOS 14.4, *)
     private static func summarize(_ plan: MLComputePlan, choice: ComputeChoice) -> ComputePlanSummary? {
         guard case let .program(program) = plan.modelStructure,
@@ -76,13 +86,7 @@ nonisolated enum ComputePlanReader {
                 }
                 guard let usage = plan.deviceUsage(for: operation) else { continue }
                 operations += 1
-                let index: Int
-                switch usage.preferred {
-                case .cpu: index = 0
-                case .gpu: index = 1
-                case .neuralEngine: index = 2
-                @unknown default: index = 0
-                }
+                let index = slot(of: usage.preferred)
                 counts[index] += 1
                 weights[index] += plan.estimatedCost(of: operation)?.weight ?? 0
             }

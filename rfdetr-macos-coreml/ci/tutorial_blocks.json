@@ -1,0 +1,303 @@
+[
+ {
+  "index": 0,
+  "id": ".57326",
+  "language": "bash",
+  "section": "Prerequisites",
+  "code": "git clone --branch rfdetr-macos-coreml https://github.com/tim3in/cv-examples.git\ncd cv-examples/rfdetr-macos-coreml\npython3.12 -m venv .venv\nsource .venv/bin/activate\npip install -r python/requirements.txt\nbrew install xcodegen"
+ },
+ {
+  "index": 1,
+  "id": ".57636",
+  "language": "text",
+  "section": "Prerequisites",
+  "code": "# python/requirements.txt\nrfdetr[coreml]==1.13.1\nsupervision>=0.29.0\nroboflow>=1.7.5"
+ },
+ {
+  "index": 2,
+  "id": ".6345",
+  "language": "python",
+  "section": "Step 1. Download the Trained RF-DETR Model from Roboflow",
+  "code": "from roboflow import Roboflow\nrf = Roboflow(api_key=\"YOUR_API_KEY\")\nmodel = rf.workspace().project(\"PROJECT_ID\").version(1).models()[0]\nmodel.download()  # Downloads 'weights.pt' to your local folder"
+ },
+ {
+  "index": 3,
+  "id": ".6908",
+  "language": "python",
+  "section": "Step 1. Download the Trained RF-DETR Model from Roboflow",
+  "code": "# download_from_roboflow.py (main part)\nrf = Roboflow(api_key=os.environ[\"ROBOFLOW_API_KEY\"])\nversion = rf.workspace(args.workspace).project(args.project).version(args.version)\n\n# Trained weights. The SDK saves them as weights.pt in the given folder.\nmodel = version.models()[0]\nweights = model.download(location=str(args.output))\n\n# The same dataset version in COCO format, with train, valid and test folders.\ndataset = version.download(model_format=\"coco\", location=str(args.output / \"dataset\"))"
+ },
+ {
+  "index": 4,
+  "id": ".7512",
+  "language": "bash",
+  "section": "Step 1. Download the Trained RF-DETR Model from Roboflow",
+  "code": "export ROBOFLOW_API_KEY=\"YOUR_API_KEY\"\npython python/download_from_roboflow.py --project pcb-defect-detection-kfj7u --version 3 --output roboflow-assets"
+ },
+ {
+  "index": 5,
+  "id": ".57721",
+  "language": "python",
+  "section": "Step 2. Export RF-DETR to Core ML",
+  "code": "# export_coreml.py (main part)\n# The checkpoint records the model class, the trained resolution and the class names.\nmodel = RFDETR.from_checkpoint(str(args.weights))\n\n# FP32 is the default precision of the Core ML export.\nmodel.export(format=\"coreml\", output_dir=str(args.output_dir))\n\n# FP16 halves the size of the package. It is kept for the comparison in Step 3.\nmodel.export(format=\"coreml\", output_dir=str(args.output_dir), coreml_precision=\"float16\")"
+ },
+ {
+  "index": 6,
+  "id": ".58221",
+  "language": "bash",
+  "section": "Step 2. Export RF-DETR to Core ML",
+  "code": "python python/export_coreml.py --weights roboflow-assets/weights.pt --output-dir output"
+ },
+ {
+  "index": 7,
+  "id": ".58409",
+  "language": "bash",
+  "section": "Step 2. Export RF-DETR to Core ML",
+  "code": "ls -1 output\ndu -sh output/*.mlpackage"
+ },
+ {
+  "index": 8,
+  "id": ".58448",
+  "language": "text",
+  "section": "Step 2. Export RF-DETR to Core ML",
+  "code": "rfdetr-small_fp16.mlpackage\nrfdetr-small_fp16.mlpackage.rfdetr.json\nrfdetr-small_fp32.mlpackage\nrfdetr-small_fp32.mlpackage.rfdetr.json\n 55M\toutput/rfdetr-small_fp16.mlpackage\n109M\toutput/rfdetr-small_fp32.mlpackage"
+ },
+ {
+  "index": 9,
+  "id": ".58764",
+  "language": "python",
+  "section": "Step 3. Check the Core ML Model Against PyTorch on a Mac",
+  "code": "# validate_coreml.py (main part)\npytorch = load_trained_model(args.weights)\nruntimes = {\n    \"Core ML FP32\": RFDETRInference(fp32, device=\"cpu\"),\n    \"Core ML FP16\": RFDETRInference(fp16, device=\"cpu\"),\n}\n\nfor file in files:\n    image = Image.open(args.images / file).convert(\"RGB\")\n    target = targets_for(ground_truth.get(file, {}).get(\"objects\", []), name_to_id)\n    targets.append(target)\n    entry = {\"ground_truth_boxes\": len(target)}\n\n    results = {}\n    for name in all_names:\n        runner = pytorch if name == \"PyTorch\" else runtimes[name]\n        detections = runner.predict(image, threshold=LOW_THRESHOLD)\n        predictions[name].append(detections)\n        results[name] = detections\n\n    reference = DetectionSet.from_supervision(above(results[\"PyTorch\"], THRESHOLD))\n    for name in runtimes:\n        entry[name] = compare(reference, DetectionSet.from_supervision(above(results[name], THRESHOLD)))\n\nfor name in all_names if ground_truth else []:\n    metric = MeanAveragePrecision().update(predictions[name], targets).compute()"
+ },
+ {
+  "index": 10,
+  "id": ".59810",
+  "language": "bash",
+  "section": "Step 3. Check the Core ML Model Against PyTorch on a Mac",
+  "code": "python python/prepare_test_images.py --dataset roboflow-assets/dataset --test-dir ci-assets/test_images \\\n    --app-dir macos/PCBInspector/SelfTest --app-count 8\npython python/validate_coreml.py --images ci-assets/test_images --weights roboflow-assets/weights.pt \\\n    --class-map ci-assets/test_images/class_map.json --packages output --output ci-output/validation"
+ },
+ {
+  "index": 11,
+  "id": ".42498",
+  "language": "html",
+  "section": "Step 3. Check the Core ML Model Against PyTorch on a Mac",
+  "code": "<table>\n  <thead>\n    <tr><th>Package</th><th>PyTorch boxes</th><th>Core ML boxes</th><th>Matched</th><th>Lowest IoU</th><th>Max score diff</th><th>Max box diff (px)</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Core ML FP32</td><td>110</td><td>110</td><td>110</td><td>0.99996</td><td>0.000012</td><td>0.0006</td></tr>\n    <tr><td>Core ML FP16</td><td>110</td><td>110</td><td>110</td><td>0.9608</td><td>0.0124</td><td>0.32</td></tr>\n  </tbody>\n</table>"
+ },
+ {
+  "index": 12,
+  "id": ".43545",
+  "language": "html",
+  "section": "Step 3. Check the Core ML Model Against PyTorch on a Mac",
+  "code": "<table>\n  <thead>\n    <tr><th>Runtime</th><th>mAP@50</th><th>mAP@50:95</th><th>Precision at 0.5</th><th>Recall at 0.5</th><th>Median ms on the VM CPU</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>PyTorch</td><td>0.9591</td><td>0.5332</td><td>0.9636</td><td>0.9636</td><td>262.7</td></tr>\n    <tr><td>Core ML FP32</td><td>0.9591</td><td>0.5332</td><td>0.9636</td><td>0.9636</td><td>163.0</td></tr>\n    <tr><td>Core ML FP16</td><td>0.9596</td><td>0.5383</td><td>0.9636</td><td>0.9636</td><td>75.4</td></tr>\n  </tbody>\n</table>"
+ },
+ {
+  "index": 13,
+  "id": ".45820",
+  "language": "text",
+  "section": "Step 3. Check the Core ML Model Against PyTorch on a Mac",
+  "code": "class map from the export: {0: 'missing_hole', 1: 'mouse_bite', 2: 'open_circuit'}\nclass map from the dataset: {1: 'missing_hole', 2: 'mouse_bite', 3: 'open_circuit'} (different, using the dataset's)"
+ },
+ {
+  "index": 14,
+  "id": ".13418",
+  "language": "yaml",
+  "section": "Step 4. Create the macOS App in Xcode",
+  "code": "# macos/project.yml (target part)\ntargets:\n  PCBInspector:\n    type: application\n    platform: macOS\n    sources:\n      - path: PCBInspector\n    info:\n      path: Info.plist\n      properties:\n        CFBundleDisplayName: PCB Inspector\n        NSCameraUsageDescription: PCB Inspector reads the camera to find defects on circuit boards. Frames are analyzed on this Mac and never leave it.\n    entitlements:\n      path: PCBInspector/PCBInspector.entitlements\n      properties:\n        com.apple.security.app-sandbox: true\n        com.apple.security.device.camera: true\n        com.apple.security.files.user-selected.read-write: true\n    settings:\n      base:\n        PRODUCT_BUNDLE_IDENTIFIER: com.roboflow.examples.PCBInspector\n        ENABLE_HARDENED_RUNTIME: \"YES\""
+ },
+ {
+  "index": 15,
+  "id": ".60570",
+  "language": "python",
+  "section": "Step 4. Create the macOS App in Xcode",
+  "code": "# prepare_for_xcode.py (main part)\nsidecar = Path(f\"{args.package}.rfdetr.json\")\ncontract = json.loads(sidecar.read_text())[\"metadata\"]\nif args.class_map is not None:\n    # A model trained on a Roboflow COCO export predicts the category IDs of that export.\n    contract[\"class_id_to_name\"] = json.loads(args.class_map.read_text())\n\nmodel = ct.models.MLModel(str(args.package), skip_model_load=True)\nspec = model.get_spec()\n\n# Outputs are positional: 0 = boxes (cxcywh, normalized), 1 = class logits.\ninput_name = spec.description.input[0].name\nbox_name, logit_name = (feature.name for feature in spec.description.output)\nct.utils.rename_feature(spec, input_name, \"input\")\nct.utils.rename_feature(spec, box_name, \"dets\")\nct.utils.rename_feature(spec, logit_name, \"labels\")\n\nprepared = ct.models.MLModel(spec, weights_dir=model.weights_dir, skip_model_load=True)\nmetadata = prepared.user_defined_metadata\nmetadata[\"rfdetr.class_id_to_name\"] = json.dumps(contract[\"class_id_to_name\"])\nmetadata[\"rfdetr.means\"] = json.dumps(contract[\"means\"])\nmetadata[\"rfdetr.stds\"] = json.dumps(contract[\"stds\"])\nmetadata[\"rfdetr.num_select\"] = str(contract[\"num_select\"])\nprepared.save(str(args.output))"
+ },
+ {
+  "index": 16,
+  "id": ".47846",
+  "language": "bash",
+  "section": "Step 4. Create the macOS App in Xcode",
+  "code": "python python/prepare_for_xcode.py output/rfdetr-small_fp32.mlpackage \\\n    macos/PCBInspector/Models/PCBDefectDetector.mlpackage --class-map ci-assets/test_images/class_map.json"
+ },
+ {
+  "index": 17,
+  "id": ".48138",
+  "language": "text",
+  "section": "Step 4. Create the macOS App in Xcode",
+  "code": "input  input [1, 3, 512, 512]\noutput dets [1, 300, 4]\noutput labels [1, 300, 5]\nclasses: {'1': 'missing_hole', '2': 'mouse_bite', '3': 'open_circuit'}, 5 slots\nsaved: macos/PCBInspector/Models/PCBDefectDetector.mlpackage"
+ },
+ {
+  "index": 18,
+  "id": ".16396",
+  "language": "swift",
+  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "code": "// CameraSource.swift\nstatic func available() -> [CameraInfo] {\n    AVCaptureDevice.DiscoverySession(\n        deviceTypes: [.builtInWideAngleCamera, .external],\n        mediaType: .video,\n        position: .unspecified\n    ).devices.map { CameraInfo(id: $0.uniqueID, name: $0.localizedName) }\n}"
+ },
+ {
+  "index": 19,
+  "id": ".16945",
+  "language": "swift",
+  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "code": "// CameraSource.swift (configure part)\nguard let camera = AVCaptureDevice(uniqueID: deviceID),\n      let cameraInput = try? AVCaptureDeviceInput(device: camera),\n      session.canAddInput(cameraInput) else {\n    onError?(\"The camera could not be opened.\")\n    return\n}\nsession.addInput(cameraInput)\n\nlet videoOutput = AVCaptureVideoDataOutput()\nvideoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]\n// Drop frames that arrive while the previous one is still being analyzed.\nvideoOutput.alwaysDiscardsLateVideoFrames = true\nvideoOutput.setSampleBufferDelegate(self, queue: frameQueue)"
+ },
+ {
+  "index": 20,
+  "id": ".17894",
+  "language": "swift",
+  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "code": "// InspectionPipeline.swift\n/// Camera frames arrive on the camera's queue. This blocks that queue while the frame is analyzed,\n/// so AVFoundation drops the frames that arrive in the meantime.\nfunc processCameraFrame(_ pixelBuffer: CVPixelBuffer) {\n    queue.sync {\n        let width = CVPixelBufferGetWidth(pixelBuffer), height = CVPixelBufferGetHeight(pixelBuffer)\n        let region = useSquareRegion\n            ? Self.squareRegion(width: width, height: height)\n            : CGRect(x: 0, y: 0, width: width, height: height)\n        var image: CGImage?\n        VTCreateCGImageFromCVPixelBuffer(pixelBuffer, options: nil, imageOut: &image)\n        guard let image else { return }\n        analyze(pixelBuffer, image: image, name: \"Camera\", origin: .camera, region: region)\n    }\n}\n\n/// The centered square of a frame, the inspection area for camera frames.\nstatic func squareRegion(width: Int, height: Int) -> CGRect {\n    let side = min(width, height)\n    return CGRect(x: (width - side) / 2, y: (height - side) / 2, width: side, height: side)\n}"
+ },
+ {
+  "index": 21,
+  "id": ".19290",
+  "language": "swift",
+  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "code": "// ImageFiles.swift\nstatic func makePixelBuffer(from image: CGImage) -> CVPixelBuffer? {\n    let attributes = [\n        kCVPixelBufferCGImageCompatibilityKey: true,\n        kCVPixelBufferCGBitmapContextCompatibilityKey: true,\n    ] as CFDictionary\n    var buffer: CVPixelBuffer?\n    CVPixelBufferCreate(kCFAllocatorDefault, image.width, image.height, kCVPixelFormatType_32BGRA, attributes, &buffer)\n    guard let buffer else { return nil }\n\n    CVPixelBufferLockBaseAddress(buffer, [])\n    defer { CVPixelBufferUnlockBaseAddress(buffer, []) }\n    let space = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }\n        ?? CGColorSpace(name: CGColorSpace.sRGB)!\n    guard let context = CGContext(\n        data: CVPixelBufferGetBaseAddress(buffer),\n        width: image.width,\n        height: image.height,\n        bitsPerComponent: 8,\n        bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),\n        space: space,\n        bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)\n    else { return nil }\n    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))\n    return buffer\n}"
+ },
+ {
+  "index": 22,
+  "id": ".21640",
+  "language": "latex",
+  "section": "Step 6. Preprocess Frames and Decode RF-DETR Outputs in Swift",
+  "code": "s = x_0 + \\max\\left((d + 0.5)\\,\\frac{W_{in}}{W_{out}} - 0.5,\\ 0\\right)"
+ },
+ {
+  "index": 23,
+  "id": ".21793",
+  "language": "latex",
+  "section": "Step 6. Preprocess Frames and Decode RF-DETR Outputs in Swift",
+  "code": "x'_c = \\frac{x_c / 255 - \\mu_c}{\\sigma_c}"
+ },
+ {
+  "index": 24,
+  "id": ".21869",
+  "language": "html",
+  "section": "Step 6. Preprocess Frames and Decode RF-DETR Outputs in Swift",
+  "code": "<div style=\"display: flex; justify-content: center; font-size: 2.5rem; margin: 20px 0;\"><math display=\"block\"><mi>s</mi><mo>=</mo><msub><mi>x</mi><mn>0</mn></msub><mo>+</mo><mi>max</mi><mo>(</mo><mo>(</mo><mi>d</mi><mo>+</mo><mn>0.5</mn><mo>)</mo><mfrac><msub><mi>W</mi><mtext>in</mtext></msub><msub><mi>W</mi><mtext>out</mtext></msub></mfrac><mo>&#x2212;</mo><mn>0.5</mn><mo>,</mo><mn>0</mn><mo>)</mo></math></div>\n\n<div style=\"display: flex; justify-content: center; font-size: 2.5rem; margin: 20px 0;\"><math display=\"block\"><msubsup><mi>x</mi><mi>c</mi><mo>&#x2032;</mo></msubsup><mo>=</mo><mfrac><mrow><msub><mi>x</mi><mi>c</mi></msub><mo>/</mo><mn>255</mn><mo>&#x2212;</mo><msub><mi>&#x3BC;</mi><mi>c</mi></msub></mrow><msub><mi>&#x3C3;</mi><mi>c</mi></msub></mfrac></math></div>"
+ },
+ {
+  "index": 25,
+  "id": ".23027",
+  "language": "swift",
+  "section": "Step 6. Preprocess Frames and Decode RF-DETR Outputs in Swift",
+  "code": "// RFDETRDetector.swift (preprocessing part)\n/// Source pixels and blend weight for each output pixel, offset into the region.\n/// Same rule as PyTorch bilinear interpolation with `align_corners=False`.\nprivate static func samples(output: Int, input: Int, offset: Int) -> [Sample] {\n    let scale = Float(input) / Float(output)\n    return (0..<output).map { index in\n        let position = max((Float(index) + 0.5) * scale - 0.5, 0)\n        let low = min(Int(position), input - 1)\n        let high = min(low + 1, input - 1)\n        return (offset + low, offset + high, position - Float(low))\n    }\n}\n\n/// Writes the region into `input` as a 1 x 3 x H x W float tensor.\nprivate func preprocess(_ pixelBuffer: CVPixelBuffer, region: PixelRegion) {\n    CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)\n    defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }\n    guard let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) else { return }\n\n    let pixels = baseAddress.assumingMemoryBound(to: UInt8.self)\n    let rowBytes = CVPixelBufferGetBytesPerRow(pixelBuffer)\n    let xs = Self.samples(output: inputWidth, input: region.width, offset: region.x)\n    let ys = Self.samples(output: inputHeight, input: region.height, offset: region.y)\n\n    // (value / 255 - mean) / std, folded into one multiply and one add per channel.\n    let scaleR = 1 / (255 * std[0]), offsetR = -mean[0] / std[0]\n    let scaleG = 1 / (255 * std[1]), offsetG = -mean[1] / std[1]\n    let scaleB = 1 / (255 * std[2]), offsetB = -mean[2] / std[2]\n    let width = inputWidth, height = inputHeight\n\n    input.withUnsafeMutableBufferPointer(ofType: Float.self) { tensor, strides in\n        let channelStride = strides[1], rowStride = strides[2]\n        for y in 0..<height {\n            let (y0, y1, wy) = ys[y]\n            let top = pixels + y0 * rowBytes\n            let bottom = pixels + y1 * rowBytes\n            for x in 0..<width {\n                let (x0, x1, wx) = xs[x]\n                let a = top + 4 * x0, b = top + 4 * x1\n                let c = bottom + 4 * x0, d = bottom + 4 * x1\n\n                // BGRA byte order in memory: 0 blue, 1 green, 2 red.\n                func blend(_ channel: Int) -> Float {\n                    let upper = (1 - wx) * Float(a[channel]) + wx * Float(b[channel])\n                    let lower = (1 - wx) * Float(c[channel]) + wx * Float(d[channel])\n                    return (1 - wy) * upper + wy * lower\n                }\n\n                let index = y * rowStride + x\n                tensor[index] = blend(2) * scaleR + offsetR\n                tensor[channelStride + index] = blend(1) * scaleG + offsetG\n                tensor[2 * channelStride + index] = blend(0) * scaleB + offsetB\n            }\n        }\n    }\n}"
+ },
+ {
+  "index": 26,
+  "id": ".26407",
+  "language": "swift",
+  "section": "Step 6. Preprocess Frames and Decode RF-DETR Outputs in Swift",
+  "code": "// RFDETRDetector.swift (decoding part)\n// 1. A sigmoid score for every query and class pair. Pairs above the threshold are kept.\nvar pairs: [(score: Float, flatIndex: Int)] = []\nlogits.withUnsafeBufferPointer(ofType: Float.self) { values in\n    for query in 0..<queries {\n        for classId in 0..<classes {\n            let logit = values[query * logitQueryStride + classId * logitClassStride]\n            let score = 1 / (1 + expf(-logit))\n            if score > threshold {\n                pairs.append((score, query * classes + classId))\n            }\n        }\n    }\n}\n\n// 2. Highest scores first and at most num_select pairs, the same ranking RF-DETR uses.\npairs.sort { $0.score != $1.score ? $0.score > $1.score : $0.flatIndex < $1.flatIndex }\nif pairs.count > numSelect {\n    pairs.removeSubrange(numSelect...)\n}\n\n// 3. Normalized (cx, cy, w, h) inside the region to corner coordinates in frame pixels.\nlet width = Float(region.width), height = Float(region.height)\nlet originX = CGFloat(region.x), originY = CGFloat(region.y)\nreturn boxes.withUnsafeBufferPointer(ofType: Float.self) { values in\n    pairs.compactMap { pair -> Detection? in\n        let query = pair.flatIndex / classes\n        let classId = pair.flatIndex % classes\n        // Class slots without a name (the dataset group name, the no-object slot) are dropped.\n        let label = classNames.isEmpty ? \"class \\(classId)\" : classNames[classId]\n        guard let label else { return nil }\n\n        let row = query * boxQueryStride\n        let cx = values[row], cy = values[row + boxValueStride]\n        let w = values[row + 2 * boxValueStride], h = values[row + 3 * boxValueStride]\n        let x1 = min(max((cx - w / 2) * width, 0), width)\n        let y1 = min(max((cy - h / 2) * height, 0), height)\n        let x2 = min(max((cx + w / 2) * width, 0), width)\n        let y2 = min(max((cy + h / 2) * height, 0), height)\n        return Detection(\n            classId: classId,\n            label: label,\n            score: pair.score,\n            rect: CGRect(\n                x: originX + CGFloat(x1), y: originY + CGFloat(y1),\n                width: CGFloat(x2 - x1), height: CGFloat(y2 - y1)))\n    }\n}"
+ },
+ {
+  "index": 27,
+  "id": ".61756",
+  "language": "bash",
+  "section": "Step 6. Preprocess Frames and Decode RF-DETR Outputs in Swift",
+  "code": "python python/check_swift_logic.py --package output/rfdetr-small_fp32.mlpackage \\\n    --class-map ci-assets/test_images/class_map.json"
+ },
+ {
+  "index": 28,
+  "id": ".48497",
+  "language": "text",
+  "section": "Step 6. Preprocess Frames and Decode RF-DETR Outputs in Swift",
+  "code": "class map from the export: {0: 'missing_hole', 1: 'mouse_bite', 2: 'open_circuit'}\nclass map from the dataset: {1: 'missing_hole', 2: 'mouse_bite', 3: 'open_circuit'} (different, using the dataset's)\ninput size 512, 5 class slots, slots with a name [1, 2, 3]\npreprocess 600 x 600, full frame (0, 0, 600, 600): max difference 7.15e-07\npreprocess 600 x 600, square area (0, 0, 600, 600): max difference 7.15e-07\npreprocess 1280 x 720, full frame (0, 0, 1280, 720): max difference 7.15e-07\npreprocess 1280 x 720, square area (280, 0, 720, 720): max difference 7.15e-07\npreprocess 1920 x 1080, full frame (0, 0, 1920, 1080): max difference 7.15e-07\npreprocess 1920 x 1080, square area (420, 0, 1080, 1080): max difference 7.15e-07\npreprocess 640 x 427, full frame (0, 0, 640, 427): max difference 7.15e-07\npreprocess 640 x 427, square area (106, 0, 427, 427): max difference 9.54e-07\ndecode: 1877 detections in 20 random trials, all identical, largest difference 3.05e-05"
+ },
+ {
+  "index": 29,
+  "id": ".29321",
+  "language": "swift",
+  "section": "Step 7. Turn Detections into PASS, REVIEW or FAIL and Log Every Board",
+  "code": "// Detection.swift\nnonisolated struct InspectionRules: Sendable {\n    var failThreshold: Float = 0.5\n    var reviewThreshold: Float = 0.3\n\n    func verdict(for detections: [Detection]) -> Verdict {\n        let highest = detections.map(\\.score).max() ?? 0\n        if highest >= failThreshold { return .fail }\n        if highest > reviewThreshold { return .review }\n        return .pass\n    }\n}"
+ },
+ {
+  "index": 30,
+  "id": ".30232",
+  "language": "swift",
+  "section": "Step 7. Turn Detections into PASS, REVIEW or FAIL and Log Every Board",
+  "code": "// InspectionLog.swift (part)\nfunc configure(classNames: [Int: String]) {\n    classes = classNames.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }\n    guard !FileManager.default.fileExists(atPath: csvURL.path) else { return }\n    let header = [\"timestamp\", \"board_id\", \"source\", \"verdict\", \"defects\"]\n        + classes.map(\\.name)\n        + [\"max_score\", \"model_ms\", \"evidence_image\"]\n    write(header.joined(separator: \",\") + \"\\n\", append: false)\n}\n\n/// Renders a board with its defects and the verdict, at the image's own size.\nfunc renderEvidence(_ result: FrameResult, verdict: Verdict, title: String) -> CGImage? {\n    let renderer = ImageRenderer(content: EvidenceView(\n        image: result.image,\n        detections: result.detections,\n        region: result.origin == .camera ? result.region : nil,\n        verdict: verdict,\n        title: title))\n    renderer.scale = 1\n    return renderer.cgImage\n}"
+ },
+ {
+  "index": 31,
+  "id": ".49873",
+  "language": "text",
+  "section": "Step 7. Turn Detections into PASS, REVIEW or FAIL and Log Every Board",
+  "code": "timestamp,board_id,source,verdict,defects,missing_hole,mouse_bite,open_circuit,max_score,model_ms,evidence_image\n2026-12-11T08:04:58Z,board-01.png,Sample boards,FAIL,1,1,0,0,0.887,315.9,evidence/20261211-080458-board-01-png-fail.jpg\n2026-12-11T08:05:01Z,board-02.png,Sample boards,FAIL,1,1,0,0,0.864,168.2,evidence/20261211-080501-board-02-png-fail.jpg\n2026-12-11T08:05:04Z,board-03.png,Sample boards,FAIL,2,0,2,0,0.890,154.0,evidence/20261211-080504-board-03-png-fail.jpg\n2026-12-11T08:05:07Z,board-04.png,Sample boards,FAIL,1,0,1,0,0.869,188.1,evidence/20261211-080507-board-04-png-fail.jpg\n2026-12-11T08:05:10Z,board-05.png,Sample boards,FAIL,1,0,0,1,0.866,180.6,evidence/20261211-080510-board-05-png-fail.jpg\n2026-12-11T08:05:12Z,board-06.png,Sample boards,FAIL,1,0,0,1,0.865,163.7,evidence/20261211-080512-board-06-png-fail.jpg\n2026-12-11T08:05:15Z,board-07.png,Sample boards,FAIL,4,0,4,0,0.880,158.1,evidence/20261211-080515-board-07-png-fail.jpg\n2026-12-11T08:05:18Z,board-08.png,Sample boards,FAIL,5,0,5,0,0.869,281.2,evidence/20261211-080518-board-08-png-fail.jpg"
+ },
+ {
+  "index": 32,
+  "id": ".51701",
+  "language": "html",
+  "section": "Step 7. Turn Detections into PASS, REVIEW or FAIL and Log Every Board",
+  "code": "<table>\n  <thead>\n    <tr><th>Highest score on the board</th><th>Result</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>No defect</td><td>PASS</td></tr>\n    <tr><td>0.25</td><td>PASS</td></tr>\n    <tr><td>0.30</td><td>PASS</td></tr>\n    <tr><td>0.31</td><td>REVIEW</td></tr>\n    <tr><td>0.49</td><td>REVIEW</td></tr>\n    <tr><td>0.50</td><td>FAIL</td></tr>\n    <tr><td>0.89</td><td>FAIL</td></tr>\n  </tbody>\n</table>"
+ },
+ {
+  "index": 33,
+  "id": ".32375",
+  "language": "swift",
+  "section": "Step 8. Draw Boxes, Labels and the Inspection Result in SwiftUI",
+  "code": "// DetectionOverlay.swift\nnonisolated struct FitLayout {\n    let scale: CGFloat\n    let offset: CGPoint\n    let drawnSize: CGSize\n\n    init(imageSize: CGSize, viewSize: CGSize) {\n        scale = min(viewSize.width / max(imageSize.width, 1), viewSize.height / max(imageSize.height, 1))\n        drawnSize = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)\n        offset = CGPoint(x: (viewSize.width - drawnSize.width) / 2, y: (viewSize.height - drawnSize.height) / 2)\n    }\n\n    func convert(_ rect: CGRect) -> CGRect {\n        CGRect(\n            x: rect.minX * scale + offset.x,\n            y: rect.minY * scale + offset.y,\n            width: rect.width * scale,\n            height: rect.height * scale)\n    }\n}"
+ },
+ {
+  "index": 34,
+  "id": ".33380",
+  "language": "swift",
+  "section": "Step 8. Draw Boxes, Labels and the Inspection Result in SwiftUI",
+  "code": "// DetectionOverlay.swift (drawing part)\nCanvas { context, size in\n    if let region {\n        let area = layout.convert(region)\n        context.stroke(\n            Path(area),\n            with: .color(.white.opacity(0.85)),\n            style: StrokeStyle(lineWidth: 1.5, dash: [8, 6]))\n    }\n    for detection in detections {\n        let box = layout.convert(detection.rect)\n        let color = Style.color(for: detection.label, classId: detection.classId)\n        context.stroke(Path(roundedRect: box, cornerRadius: 2), with: .color(color), lineWidth: lineWidth)\n\n        let tagText = context.resolve(\n            Text(\"\\(Style.displayName(detection.label)) \\(Int((detection.score * 100).rounded()))%\")\n                .font(.system(size: fontSize, weight: .semibold))\n                .foregroundStyle(Style.textColor(for: detection.label)))\n        let textSize = tagText.measure(in: CGSize(width: 400, height: 60))\n        let tagWidth = textSize.width + 10, tagHeight = textSize.height + 4\n        // The tag sits above the box and never leaves the view.\n        let tag = CGRect(\n            x: min(max(box.minX - lineWidth / 2, 0), size.width - tagWidth),\n            y: min(max(box.minY - tagHeight, 0), size.height - tagHeight),\n            width: tagWidth,\n            height: tagHeight)\n        context.fill(Path(roundedRect: tag, cornerRadius: 3), with: .color(color))\n        context.draw(tagText, at: CGPoint(x: tag.midX, y: tag.midY))\n    }\n}"
+ },
+ {
+  "index": 35,
+  "id": ".61891",
+  "language": "swift",
+  "section": "Step 8. Draw Boxes, Labels and the Inspection Result in SwiftUI",
+  "code": "// ComputePlan.swift (reading the plan)\nlet configuration = MLModelConfiguration()\nconfiguration.computeUnits = choice.computeUnits\nlet plan = try await MLComputePlan.load(contentsOf: modelURL, configuration: configuration)\n\nguard case let .program(program) = plan.modelStructure,\n      let main = program.functions[\"main\"] else { return nil }\n\nfunc visit(_ block: MLModelStructure.Program.Block) {\n    for operation in block.operations {\n        for nested in operation.blocks {\n            visit(nested)\n        }\n        guard let usage = plan.deviceUsage(for: operation) else { continue }\n        let index = slot(of: usage.preferred)\n        counts[index] += 1\n        weights[index] += plan.estimatedCost(of: operation)?.weight ?? 0\n    }\n}\nvisit(main.block)"
+ },
+ {
+  "index": 36,
+  "id": ".62752",
+  "language": "swift",
+  "section": "Step 8. Draw Boxes, Labels and the Inspection Result in SwiftUI",
+  "code": "// ComputePlan.swift (device slots)\n/// The position of a compute device in the counts: 0 CPU, 1 GPU, 2 Neural Engine.\nstatic func slot(of device: MLComputeDevice) -> Int {\n    switch device {\n    case .cpu: return 0\n    case .gpu: return 1\n    case .neuralEngine: return 2\n    @unknown default: return 0\n    }\n}"
+ },
+ {
+  "index": 37,
+  "id": ".63065",
+  "language": "bash",
+  "section": "Step 9. Build, Run and Test the App on macOS",
+  "code": "cd macos\nxcodegen generate\nxcodebuild -project PCBInspector.xcodeproj -scheme PCBInspector -configuration Release \\\n    -destination 'platform=macOS,arch=arm64' -derivedDataPath build build\ncd .."
+ },
+ {
+  "index": 38,
+  "id": ".63333",
+  "language": "bash",
+  "section": "Step 9. Build, Run and Test the App on macOS",
+  "code": "codesign -dvv macos/build/Build/Products/Release/PCBInspector.app\ncodesign -d --entitlements - --xml macos/build/Build/Products/Release/PCBInspector.app | plutil -p -"
+ },
+ {
+  "index": 39,
+  "id": ".53082",
+  "language": "text",
+  "section": "Step 9. Build, Run and Test the App on macOS",
+  "code": "Identifier=com.roboflow.examples.PCBInspector\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20500 size=2307 flags=0x10002(adhoc,runtime) hashes=61+7 location=embedded\nSignature=adhoc\n{\n  \"com.apple.security.app-sandbox\" => true\n  \"com.apple.security.device.camera\" => true\n  \"com.apple.security.files.user-selected.read-write\" => true\n  \"com.apple.security.get-task-allow\" => true\n}"
+ },
+ {
+  "index": 40,
+  "id": ".63500",
+  "language": "bash",
+  "section": "Step 9. Build, Run and Test the App on macOS",
+  "code": "macos/build/Build/Products/Release/PCBInspector.app/Contents/MacOS/PCBInspector \\\n    -selftest YES -computeUnits cpuAndGPU -NSTreatUnknownArgumentsAsOpen NO\npython python/compare_selftest.py \\\n    --swift ~/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector/ci/selftest.json \\\n    --images macos/PCBInspector/SelfTest --package output/rfdetr-small_fp32.mlpackage \\\n    --weights roboflow-assets/weights.pt --class-map ci-assets/test_images/class_map.json --output ci-output/selftest"
+ },
+ {
+  "index": 41,
+  "id": ".55281",
+  "language": "html",
+  "section": "Step 9. Build, Run and Test the App on macOS",
+  "code": "<table>\n  <thead>\n    <tr><th>Reference</th><th>Reference boxes</th><th>App boxes</th><th>Matched</th><th>Lowest IoU</th><th>Max score diff</th><th>Max box diff (px)</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Core ML in Python, same package</td><td>16</td><td>16</td><td>16</td><td>0.999994</td><td>0.0000011</td><td>0.00006</td></tr>\n    <tr><td>PyTorch</td><td>16</td><td>16</td><td>16</td><td>0.99996</td><td>0.0000069</td><td>0.0006</td></tr>\n  </tbody>\n</table>"
+ },
+ {
+  "index": 42,
+  "id": ".64038",
+  "language": "bash",
+  "section": "Step 9. Build, Run and Test the App on macOS",
+  "code": "open macos/build/Build/Products/Release/PCBInspector.app"
+ }
+]

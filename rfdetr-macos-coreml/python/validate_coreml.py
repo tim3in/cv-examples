@@ -93,7 +93,7 @@ def side_by_side(panels: list[Image.Image]) -> Image.Image:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--images", type=Path, required=True, help="Folder with test PNGs and ground_truth.json")
-    parser.add_argument("--weights", type=Path, default=None, help="Leave empty for the COCO-pretrained model")
+    parser.add_argument("--weights", type=Path, required=True, help="weights.pt downloaded from Roboflow")
     parser.add_argument("--packages", type=Path, default=Path("output"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--examples", type=int, default=4, help="How many annotated comparison images to save")

@@ -5,9 +5,9 @@ region of the frame (the square inspection area). This script rebuilds those loo
 line for line, and compares them with the helpers rfdetr uses for exported models
 (preprocess_to_nchw and decode_detections).
 
-Usage:
-    python check_swift_logic.py --package ../output/rfdetr-small_fp32.mlpackage \
-        --class-map ../ci-assets/test_images/class_map.json
+Usage (from the rfdetr-macos-coreml folder):
+    python python/check_swift_logic.py --package output/rfdetr-small_fp32.mlpackage \
+        --class-map ci-assets/test_images/class_map.json
 """
 
 import argparse

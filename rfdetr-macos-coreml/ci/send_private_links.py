@@ -1,12 +1,13 @@
-"""Encrypt private download links for a waiting workflow run and push them to the channel branch.
+"""Encrypt the Roboflow access for a waiting workflow run and push it to the channel branch.
 
-The counterpart of receive_private_links.py. Start the workflow by hand with weights_from_link set to true,
-then run this on your own machine while the workflow waits. Only the runner that made the public key can
-decrypt the reply.
+The counterpart of receive_private_links.py. Start the workflow by hand, then run this on your own machine
+while the workflow waits. Only the runner that made the public key can decrypt the reply. Send either a
+short-lived API key (revoke it after the run) or one-time download links for the weights and the dataset.
 
 Usage:
-    WEIGHTS_URL=... DATASET_URL=... python ci/send_private_links.py \
+    ROBOFLOW_API_KEY=... python ci/send_private_links.py \
         --repo tim3in/cv-examples --branch rfdetr-macos-coreml-channel --run-id 123456789
+    WEIGHTS_URL=... DATASET_URL=... python ci/send_private_links.py ...
 """
 
 from __future__ import annotations
@@ -35,7 +36,10 @@ def main() -> None:
     parser.add_argument("--run-id", required=True)
     args = parser.parse_args()
 
-    links = {"weights_url": os.environ["WEIGHTS_URL"], "dataset_url": os.environ["DATASET_URL"]}
+    names = {"ROBOFLOW_API_KEY": "roboflow_api_key", "WEIGHTS_URL": "weights_url", "DATASET_URL": "dataset_url"}
+    links = {key: os.environ[variable] for variable, key in names.items() if os.environ.get(variable)}
+    if not links:
+        raise SystemExit("set ROBOFLOW_API_KEY, or WEIGHTS_URL and DATASET_URL")
     work = Path(tempfile.mkdtemp())
     remote = f"https://github.com/{args.repo}.git"
     git("clone", "-q", "--depth", "1", "--branch", args.branch, remote, str(work), cwd=Path("/"))
@@ -57,7 +61,7 @@ def main() -> None:
     (work / f"reply-{args.run_id}.json").write_text(json.dumps(reply, indent=2))
     git("add", f"reply-{args.run_id}.json", cwd=work)
     git("-c", "user.name=tim3in", "-c", "user.email=tim3in@users.noreply.github.com",
-        "commit", "-q", "-m", f"Encrypted links for run {args.run_id}", cwd=work)
+        "commit", "-q", "-m", f"Encrypted reply for run {args.run_id}", cwd=work)
     git("push", "-q", "origin", f"HEAD:{args.branch}", cwd=work)
     print(f"encrypted reply for run {args.run_id} pushed to {args.branch}")
 

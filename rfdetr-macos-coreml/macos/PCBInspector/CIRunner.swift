@@ -1,4 +1,5 @@
 import AppKit
+import CoreMedia
 import CoreML
 import Foundation
 import Metal
@@ -10,11 +11,13 @@ import SwiftUI
 /// 1. Runs RF-DETR on each bundled board-*.png and writes selftest.json, with the input tensor of the
 ///    first image, so CI can compare the Swift results with Python.
 /// 2. Reads the Core ML compute plan for every compute unit choice and writes computeplan.json.
-/// 3. Inspects the same images through the normal folder path, one at a time, and waits after each one
-///    so the CI script can take a screenshot of the window.
-/// 4. Scrolls the sidebar to the Model and Inspection log sections for one more screenshot.
-/// 5. Checks InspectionRules at the edges of the two thresholds and writes rules-check.json.
+/// 3. Inspects the same images through the normal folder path, one at a time.
+/// 4. Sends the simulated camera frames (camera-*.png) through CameraSource and the camera path of the
+///    pipeline, logs each one with Inspect Board, and writes camera.json. The test Mac has no camera.
+/// 5. Scrolls the sidebar to the Model and Inspection log sections.
+/// 6. Checks InspectionRules at the edges of the two thresholds and writes rules-check.json.
 ///
+/// With `-screenshots YES`, the app waits after each view until the CI script has taken a screenshot.
 /// Files go to Documents/PCBInspector/ci. The CI script finds that folder in the app's stdout.
 @MainActor
 final class CIRunner {
@@ -27,6 +30,9 @@ final class CIRunner {
     private var folder: URL = FileManager.default.temporaryDirectory
     private var pending: CheckedContinuation<Void, Never>?
     private var fallbackWindow: NSWindow?
+    private var screenshots = false
+    private var step = 0
+    private let cameraQueue = DispatchQueue(label: "ci.simulated-camera", qos: .userInitiated)
 
     func run(with model: InspectionViewModel) {
         Task { await runAll(model) }
@@ -37,6 +43,7 @@ final class CIRunner {
         try? FileManager.default.removeItem(at: folder)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         say("ci-folder \(folder.path)")
+        screenshots = Self.argument(after: "-screenshots") == "YES"
 
         // Load the model with the compute units CI asked for.
         let requested = Self.argument(after: "-computeUnits").flatMap(ComputeChoice.init(rawValue:)) ?? .cpuAndGPU
@@ -65,10 +72,17 @@ final class CIRunner {
                 continuation.resume(returning: report)
             }
         }
+        // The cameras the Mac can see, through the same call the window uses.
+        model.refreshCameras()
+        say("cameras: \(model.cameras.isEmpty ? "none" : model.cameras.map(\.name).joined(separator: ", "))")
         if var report {
             report.environment = Self.environment(info: info)
+            report.environment["cameras"] = model.cameras.isEmpty ? "none" : model.cameras.map(\.name).joined(separator: ", ")
             writeEncodable(report, to: "selftest.json")
             say("selftest.json written for \(report.images.count) images")
+            if let zero = report.thresholdZero {
+                say("threshold 0 on \(zero.image): \(zero.scores.count) detections kept, num_select \(zero.numSelect)")
+            }
         }
 
         // 2. Where Core ML plans to run the model for each choice of compute units.
@@ -128,25 +142,61 @@ final class CIRunner {
                 }
             }
             try? await Task.sleep(for: .milliseconds(900))  // let SwiftUI draw the new board
-            let step = String(format: "step-%02d", index + 1)
-            if let snapshot = Self.snapshot(of: window) {
-                ImageFiles.writePNG(snapshot, to: folder.appendingPathComponent("app-\(step).png"))
-            }
-            write(["board": images[index].lastPathComponent, "verdict": model.verdict?.rawValue ?? ""], to: "\(step).ready")
-            _ = await waitForFile(folder.appendingPathComponent("\(step).captured"), seconds: 20)
+            await capture(window, ["board": images[index].lastPathComponent, "verdict": model.verdict?.rawValue ?? ""])
         }
 
-        // 5. The Model and Inspection log sections of the sidebar, for one more screenshot.
+        // 5. Simulated camera frames through CameraSource and the camera path of the pipeline.
+        let frames = (Bundle.main.urls(forResourcesWithExtension: "png", subdirectory: nil) ?? [])
+            .filter { $0.lastPathComponent.hasPrefix("camera-") }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        if !frames.isEmpty {
+            let camera = CameraSource(deviceID: "simulated-camera")
+            model.connect(camera, info: CameraInfo(id: "simulated-camera", name: "Simulated camera"))
+            var records: [CameraFrameRecord] = []
+            for url in frames {
+                guard let image = ImageFiles.loadImage(at: url),
+                      let pixelBuffer = ImageFiles.makePixelBuffer(from: image),
+                      let sample = Self.sampleBuffer(from: pixelBuffer) else {
+                    say("could not make a camera frame from \(url.lastPathComponent)")
+                    continue
+                }
+                let before = model.lastResult?.processedAt ?? 0
+                nonisolated(unsafe) let frame = sample
+                cameraQueue.async { camera.deliver(frame) }
+                guard let result = await waitForCameraResult(model, after: before) else {
+                    say("no result for the camera frame \(url.lastPathComponent)")
+                    continue
+                }
+                try? await Task.sleep(for: .milliseconds(900))  // let SwiftUI draw the frame
+                let boardID = String(format: "CAM-%05d", model.cameraBoards + 1)
+                model.inspectNow()  // the Inspect Board command
+                let region = result.region
+                records.append(CameraFrameRecord(
+                    file: url.lastPathComponent,
+                    boardID: boardID,
+                    width: image.width,
+                    height: image.height,
+                    region: [Int(region.minX), Int(region.minY), Int(region.width), Int(region.height)],
+                    threshold: Float(model.reviewThreshold),
+                    verdict: model.verdict?.rawValue ?? "",
+                    detections: result.detections.map(SelfTestDetection.init)))
+                say("camera frame \(url.lastPathComponent): region \(records.last!.region), "
+                    + "\(result.detections.count) defects, \(model.verdict?.rawValue ?? ""), logged as \(boardID)")
+                await capture(window, ["board": url.lastPathComponent, "camera": boardID, "verdict": model.verdict?.rawValue ?? ""])
+            }
+            writeEncodable(CameraReport(source: "simulated", frames: records), to: "camera.json")
+        }
+
+        // The device slots of the compute plan readout, for every device Core ML lists on this Mac.
+        let slots = MLModel.availableComputeDevices.map { "\(Self.describe($0)): \(ComputePlanReader.slot(of: $0))" }
+        say("compute device slots: \(slots.joined(separator: ", "))")
+
+        // 6. The Model and Inspection log sections of the sidebar.
         model.sidebarTarget = "model"
         try? await Task.sleep(for: .milliseconds(900))
-        let sidebarStep = String(format: "step-%02d", images.count + 1)
-        if let snapshot = Self.snapshot(of: window) {
-            ImageFiles.writePNG(snapshot, to: folder.appendingPathComponent("app-\(sidebarStep).png"))
-        }
-        write(["view": "Model and Inspection log sections"], to: "\(sidebarStep).ready")
-        _ = await waitForFile(folder.appendingPathComponent("\(sidebarStep).captured"), seconds: 20)
+        await capture(window, ["view": "Model and Inspection log sections"])
 
-        // 6. The inspection rules at the edges of the two thresholds, with the app's own InspectionRules.
+        // 7. The inspection rules at the edges of the two thresholds, with the app's own InspectionRules.
         let rules = model.rules
         let scores: [Float?] = [nil, 0.25, 0.30, 0.31, 0.49, 0.50, 0.89]
         let checks = scores.map { score -> [String: String] in
@@ -175,6 +225,41 @@ final class CIRunner {
     }
 
     // MARK: - Helpers
+
+    /// Saves an AppKit snapshot of the window and, with `-screenshots YES`, waits for the CI script's screenshot.
+    private func capture(_ window: NSWindow, _ info: [String: String]) async {
+        step += 1
+        let name = String(format: "step-%02d", step)
+        if let snapshot = Self.snapshot(of: window) {
+            ImageFiles.writePNG(snapshot, to: folder.appendingPathComponent("app-\(name).png"))
+        }
+        write(info, to: "\(name).ready")
+        if screenshots {
+            _ = await waitForFile(folder.appendingPathComponent("\(name).captured"), seconds: 20)
+        }
+    }
+
+    private func waitForCameraResult(_ model: InspectionViewModel, after time: CFTimeInterval) async -> FrameResult? {
+        for _ in 0..<150 {
+            if let result = model.lastResult, result.origin == .camera, result.processedAt > time { return result }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return nil
+    }
+
+    /// A sample buffer around a pixel buffer, as AVCaptureVideoDataOutput delivers it.
+    private static func sampleBuffer(from pixelBuffer: CVPixelBuffer) -> CMSampleBuffer? {
+        var format: CMVideoFormatDescription?
+        CMVideoFormatDescriptionCreateForImageBuffer(
+            allocator: kCFAllocatorDefault, imageBuffer: pixelBuffer, formatDescriptionOut: &format)
+        guard let format else { return nil }
+        var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: .zero, decodeTimeStamp: .invalid)
+        var sample: CMSampleBuffer?
+        CMSampleBufferCreateReadyWithImageBuffer(
+            allocator: kCFAllocatorDefault, imageBuffer: pixelBuffer, formatDescription: format,
+            sampleTiming: &timing, sampleBufferOut: &sample)
+        return sample
+    }
 
     private func waitForModel(_ model: InspectionViewModel) async -> ModelInfo? {
         for _ in 0..<1500 {
@@ -316,13 +401,38 @@ nonisolated struct SelfTestTensor: Codable, Sendable {
     let shape: [Int]
 }
 
+/// Every pair scores above threshold 0, so the num_select cap alone decides how many detections are kept.
+nonisolated struct SelfTestThresholdZero: Codable, Sendable {
+    let image: String
+    let numSelect: Int
+    let scores: [Float]
+}
+
 nonisolated struct SelfTestReport: Codable, Sendable {
     let computeUnits: String
     let threshold: Float
     let images: [SelfTestImage]
     let timing: SelfTestTiming?
     let inputTensor: SelfTestTensor?
+    let thresholdZero: SelfTestThresholdZero?
     var environment: [String: String] = [:]
+}
+
+nonisolated struct CameraFrameRecord: Codable, Sendable {
+    let file: String
+    let boardID: String
+    let width: Int
+    let height: Int
+    /// x, y, width, height of the inspection area in frame pixels.
+    let region: [Int]
+    let threshold: Float
+    let verdict: String
+    let detections: [SelfTestDetection]
+}
+
+nonisolated struct CameraReport: Codable, Sendable {
+    let source: String
+    let frames: [CameraFrameRecord]
 }
 
 nonisolated extension InspectionPipeline {
@@ -342,6 +452,7 @@ nonisolated extension InspectionPipeline {
             var entries: [SelfTestImage] = []
             var timing: SelfTestTiming?
             var tensor: SelfTestTensor?
+            var zero: SelfTestThresholdZero?
 
             for (index, url) in images.enumerated() {
                 guard let image = ImageFiles.loadImage(at: url),
@@ -389,11 +500,19 @@ nonisolated extension InspectionPipeline {
                             medianPreprocessMs: Self.median(pre), medianInferenceMs: Self.median(model),
                             medianPostprocessMs: Self.median(post))
                     }
+
+                    // Threshold 0 keeps every pair, so the decoder has to apply the num_select cap.
+                    if let all = try? detector.detect(pixelBuffer, region: region, threshold: 0) {
+                        zero = SelfTestThresholdZero(
+                            image: url.lastPathComponent, numSelect: detector.numSelect,
+                            scores: all.detections.map(\.score))
+                    }
                 }
             }
 
             let report = SelfTestReport(
-                computeUnits: choice.rawValue, threshold: threshold, images: entries, timing: timing, inputTensor: tensor)
+                computeUnits: choice.rawValue, threshold: threshold, images: entries, timing: timing,
+                inputTensor: tensor, thresholdZero: zero)
             DispatchQueue.main.async { MainActor.assumeIsolated { completion(report) } }
         }
     }

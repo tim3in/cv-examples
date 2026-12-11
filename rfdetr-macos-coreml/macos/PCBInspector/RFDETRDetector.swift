@@ -43,7 +43,7 @@ nonisolated final class RFDETRDetector {
     let computeUnits: MLComputeUnits
 
     private let model: MLModel
-    private let numSelect: Int
+    let numSelect: Int
     private let mean: [Float]
     private let std: [Float]
     private let input: MLMultiArray

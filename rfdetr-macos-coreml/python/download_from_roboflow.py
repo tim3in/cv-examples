@@ -6,8 +6,8 @@ Uses the Roboflow Python SDK, as in the Roboflow docs:
 
 Set ROBOFLOW_API_KEY in the environment first.
 
-Usage:
-    python download_from_roboflow.py --project pcb-defect-detection-kfj7u --version 3 --output ../roboflow-assets
+Usage (from the rfdetr-macos-coreml folder):
+    python python/download_from_roboflow.py --project pcb-defect-detection-kfj7u --version 3 --output roboflow-assets
 """
 
 import argparse

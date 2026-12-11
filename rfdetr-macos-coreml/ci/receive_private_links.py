@@ -1,17 +1,17 @@
-"""Receive short-lived private download links for this workflow run.
+"""Receive the Roboflow access for this workflow run: a short-lived API key or one-time download links.
 
-This repository is public, so its Actions logs and branches are public too. The trained weights
-come from a private Roboflow workspace through a signed URL that is valid for 15 minutes, and that
-URL must not appear in a log or a commit. Nothing is stored as a secret: the workflow uses this
-script only in a manual run started with weights_from_link set to true.
+This repository is public, so its Actions logs and branches are public too. The trained weights come
+from a private Roboflow workspace, and neither the API key nor a signed download URL may appear in a
+log or a commit. Nothing is stored as a secret.
 
 1. The runner makes an RSA key pair. The private key never leaves the runner.
 2. It pushes the public key to the channel branch, tagged with the run ID.
-3. The operator encrypts the links with that public key (send_private_links.py) and pushes the reply.
-4. The runner decrypts the reply, masks every value in the log, and writes the links to --output.
+3. The operator encrypts the values with that public key (send_private_links.py) and pushes the reply.
+4. The runner decrypts the reply, masks every value in the log, and writes the values to --output.
+   ci/run_tutorial.py reads that file, deletes it, and keeps the key only in its own environment.
 
 Usage (in the workflow):
-    python ci/receive_private_links.py --branch rfdetr-macos-coreml-channel --output "$RUNNER_TEMP/links.json"
+    python ci/receive_private_links.py --branch rfdetr-macos-coreml-channel --output "$RUNNER_TEMP/secrets.json"
 """
 
 from __future__ import annotations
@@ -79,7 +79,7 @@ def main() -> None:
                     print(f"::add-mask::{value}", flush=True)
                 args.output.write_text(json.dumps(links))
                 os.chmod(args.output, 0o600)
-                print(f"received {len(links)} private links: {', '.join(sorted(links))}")
+                print(f"received {len(links)} private value(s): {', '.join(sorted(links))}")
                 return
         if time.time() - last_note > 60:
             print(f"still waiting for {reply_name}", flush=True)

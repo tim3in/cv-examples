@@ -103,7 +103,8 @@ The workflow runs on a GitHub-hosted Mac (`macos-26`) and tests the post itself.
    and which `project.yml` values ended up in the built app.
 
 That Mac has no camera. The self-test plays `inspection-line.mp4`, a 1280 x 720 video of three sample boards on a
-conveyor, through `VideoSource` and the same path as camera frames. It pauses on each board, logs it with Inspect
+conveyor, through `VideoSource` and the same path as camera frames. The boards move at 30 frames per second and stand
+still at 2, so the test covers both a frame that arrives late and one that arrives early. It pauses on each board, logs it with Inspect
 Board and saves the analyzed frame for `compare_selftest.py`. The third board runs with the square inspection area
 turned off. The lines that open a physical camera cannot run there. All results go to the
 `rfdetr-macos-coreml-results` branch.

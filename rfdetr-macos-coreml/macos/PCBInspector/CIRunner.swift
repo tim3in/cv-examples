@@ -216,7 +216,12 @@ final class CIRunner {
                     + "\(result.detections.count) defects, \(model.verdict?.rawValue ?? ""), logged as \(boardID)")
                 await capture(window, ["board": board.board, "video": boardID, "verdict": model.verdict?.rawValue ?? ""])
                 if index == plan.boards.count - 1 {
-                    captureSourceMenu(window)
+                    // The Model and Inspection log sections of the sidebar, with this board still on screen,
+                    // then the toolbar's source menu.
+                    model.sidebarTarget = "model"
+                    try? await Task.sleep(for: .milliseconds(900))
+                    await capture(window, ["view": "Model and Inspection log sections"])
+                    await captureSourceMenu(window)
                 }
                 model.togglePause()
             }
@@ -235,10 +240,12 @@ final class CIRunner {
         let slots = MLModel.availableComputeDevices.map { "\(Self.describe($0)): \(ComputePlanReader.slot(of: $0))" }
         say("compute device slots: \(slots.joined(separator: ", "))")
 
-        // 7. The Model and Inspection log sections of the sidebar.
-        model.sidebarTarget = "model"
-        try? await Task.sleep(for: .milliseconds(900))
-        await capture(window, ["view": "Model and Inspection log sections"])
+        // 7. Without the test video, the Model and Inspection log sections of the sidebar after the boards.
+        if model.sidebarTarget == nil {
+            model.sidebarTarget = "model"
+            try? await Task.sleep(for: .milliseconds(900))
+            await capture(window, ["view": "Model and Inspection log sections"])
+        }
 
         // 8. The inspection rules at the edges of the two thresholds, with the app's own InspectionRules.
         let rules = model.rules
@@ -294,42 +301,78 @@ final class CIRunner {
         }
     }
 
-    /// Opens the toolbar's source menu for one screenshot of the screen, when AppKit shows that menu as a
-    /// menu toolbar item or a pop-up button. The menu closes when the CI script has taken the screenshot.
-    private func captureSourceMenu(_ window: NSWindow) {
-        var views: [String] = []
-        var popUps: [NSPopUpButton] = []
-        func visit(_ view: NSView, depth: Int) {
-            if depth <= 9 { views.append(String(repeating: " ", count: depth) + "\(type(of: view))") }
-            if let button = view as? NSPopUpButton { popUps.append(button) }
-            view.subviews.forEach { visit($0, depth: depth + 1) }
+    /// Opens the toolbar's source menu with a click on its pop-up button, for one screenshot of the screen.
+    /// The menu is a separate window, so only the screenshot of the whole screen shows it. It closes when the
+    /// CI script has taken that screenshot, or after 60 seconds.
+    private func captureSourceMenu(_ window: NSWindow) async {
+        guard screenshots else { return }
+        func find(_ view: NSView) -> NSView? {
+            if "\(type(of: view))" == "SwiftUIPopupButton" { return view }
+            for child in view.subviews {
+                if let found = find(child) { return found }
+            }
+            return nil
         }
-        let items = window.toolbar?.items ?? []
-        say("toolbar items: " + items.map { "\(type(of: $0)) '\($0.label)'" }.joined(separator: "; "))
-        items.compactMap(\.view).forEach { visit($0, depth: 0) }
-        if let frameView = window.contentView?.superview { visit(frameView, depth: 0) }
-        write(["views": views.joined(separator: "\n")], to: "toolbar-views.json")
-        let menu = items.compactMap { ($0 as? NSMenuToolbarItem)?.menu }.first
-            ?? popUps.compactMap(\.menu).first { $0.items.contains { $0.title.hasPrefix("Open Video") } }
-        guard let menu else {
-            say("source menu: not found as a menu toolbar item or a pop-up button")
+        guard let itemView = window.toolbar?.items.first?.view, let button = find(itemView) else {
+            say("source menu: no pop-up button in the toolbar")
             return
         }
+        var classes: [String] = []
+        var current: AnyClass? = type(of: button)
+        while let cls = current {
+            classes.append(NSStringFromClass(cls))
+            current = class_getSuperclass(cls)
+        }
+        say("source menu button: " + classes.joined(separator: " < "))
+        guard let control = button as? NSControl else {
+            say("source menu: the pop-up button is not an NSControl")
+            return
+        }
+
+        let box = MenuBox()
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
+        ) { note in
+            box.menu = note.object as? NSMenu
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
         step += 1
         let name = String(format: "step-%02d", step)
         write(["view": "Source menu"], to: "\(name).ready")
         let captured = folder.appendingPathComponent("\(name).captured")
-        let deadline = Date().addingTimeInterval(screenshots ? 60 : 1)
+        let deadline = Date().addingTimeInterval(60)
+        let windowNumber = window.windowNumber
+        // Fires during menu tracking too, because it runs in the common run loop modes.
         let timer = Timer(timeInterval: 0.25, repeats: true) { timer in
             guard FileManager.default.fileExists(atPath: captured.path) || Date() > deadline else { return }
             timer.invalidate()
-            MainActor.assumeIsolated { menu.cancelTracking() }
+            MainActor.assumeIsolated { Self.closeMenu(box, windowNumber: windowNumber) }
         }
         RunLoop.main.add(timer, forMode: .common)
-        // The menu tracks events until the timer closes it.
-        let frame = window.frame
-        _ = menu.popUp(positioning: nil, at: NSPoint(x: frame.maxX - 520, y: frame.maxY - 56), in: nil)
-        say("source menu items: " + menu.items.map { $0.isSeparatorItem ? "|" : $0.title }.joined(separator: ", "))
+        control.performClick(nil)
+        // When the click returns while the menu is still open, wait here for the screenshot.
+        while !FileManager.default.fileExists(atPath: captured.path), Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        timer.invalidate()
+        Self.closeMenu(box, windowNumber: windowNumber)
+        try? await Task.sleep(for: .milliseconds(500))
+        say("source menu items: " + (box.menu.map { menu in
+            menu.items.map { $0.isSeparatorItem ? "|" : $0.title }.joined(separator: ", ")
+        } ?? "no menu was tracked"))
+    }
+
+    /// Closes the menu that is open, or sends Escape when no tracked menu is known.
+    private static func closeMenu(_ box: MenuBox, windowNumber: Int) {
+        if let menu = box.menu {
+            menu.cancelTracking()
+        } else if let escape = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
+            isARepeat: false, keyCode: 53) {
+            NSApp.postEvent(escape, atStart: true)
+        }
     }
 
     private func waitForModel(_ model: InspectionViewModel) async -> ModelInfo? {
@@ -487,6 +530,11 @@ nonisolated struct SelfTestReport: Codable, Sendable {
     let inputTensor: SelfTestTensor?
     let thresholdZero: SelfTestThresholdZero?
     var environment: [String: String] = [:]
+}
+
+/// The menu that AppKit tracks while the source menu is open.
+nonisolated final class MenuBox: @unchecked Sendable {
+    var menu: NSMenu?
 }
 
 /// The boards of the test video, from prepare_test_images.py: when each board stands still, in seconds.

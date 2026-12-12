@@ -1,0 +1,102 @@
+[PCBInspector] launched, 1 windows
+[PCBInspector] ci-folder /Users/runner/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector/ci
+[PCBInspector] RF-DETR loaded with cpuAndGPU in 741 ms
+[PCBInspector] self-test images: board-01.png, board-02.png, board-03.png, board-04.png, board-05.png, board-06.png, board-07.png, board-08.png
+[PCBInspector] cameras: none
+[PCBInspector] selftest.json written for 8 images
+[PCBInspector] threshold 0 on board-01.png: 299 detections kept, num_select 300
+[PCBInspector] compute plan cpuOnly: 655 on CPU
+[PCBInspector] compute plan cpuAndGPU: 655 on CPU
+[PCBInspector] compute plan cpuAndNeuralEngine: 655 on CPU
+[PCBInspector] compute plan all: 655 on CPU
+[PCBInspector] windows: 31 visible=true
+[PCBInspector] window 31 at 1000 x 653
+[PCBInspector] board-01.png: preprocess 1.7 ms, model 196.0 ms, decode 0.1 ms, defects 1
+[PCBInspector] board-02.png: preprocess 1.5 ms, model 219.2 ms, decode 0.0 ms, defects 1
+[PCBInspector] board-03.png: preprocess 1.2 ms, model 127.6 ms, decode 0.0 ms, defects 2
+[PCBInspector] board-04.png: preprocess 1.1 ms, model 124.5 ms, decode 0.0 ms, defects 1
+[PCBInspector] board-05.png: preprocess 1.1 ms, model 123.2 ms, decode 0.0 ms, defects 1
+[PCBInspector] board-06.png: preprocess 1.1 ms, model 138.9 ms, decode 0.0 ms, defects 1
+[PCBInspector] board-07.png: preprocess 2.1 ms, model 272.3 ms, decode 0.1 ms, defects 4
+[PCBInspector] board-08.png: preprocess 1.9 ms, model 312.5 ms, decode 0.1 ms, defects 5
+[PCBInspector] board-02.png: preprocess 2.7 ms, model 213.8 ms, decode 0.0 ms, defects 1
+[PCBInspector] image files board-02.png: input board-02.png, board 1 of 1 board-02.png
+[PCBInspector] board-03.png: preprocess 1.2 ms, model 205.4 ms, decode 0.1 ms, defects 2
+[PCBInspector] board-05.png: preprocess 1.3 ms, model 194.7 ms, decode 0.1 ms, defects 1
+[PCBInspector] image files board-05.png, board-03.png: input 2 image files, board 2 of 2 board-05.png
+[PCBInspector] empty folder: No images in empty-folder
+[PCBInspector] not a video: board-01.png has no video track that macOS can read.
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[PCBInspector] video board-01.png at 0:04.0: region [280, 0, 720, 720], 1 defects, FAIL, logged as VID-00001
+[PCBInspector] 0:06.5: preprocess 1.9 ms, model 212.2 ms, decode 0.0 ms, defects 1
+[PCBInspector] video board-05.png at 0:11.0: region [280, 0, 720, 720], 1 defects, FAIL, logged as VID-00002
+[PCBInspector] 0:15.0: preprocess 1.3 ms, model 145.0 ms, decode 0.1 ms, defects 4
+[PCBInspector] video board-08.png at 0:18.0: region [0, 0, 1280, 720], 4 defects, FAIL, logged as VID-00003
+[PCBInspector] video: Ended, last frame 0:21.9
+[PCBInspector] compute device slots: GPU (Apple Paravirtual device): 1, CPU: 0
+[PCBInspector] rules (fail 0.5, review 0.3): no defect PASS, 0.25 PASS, 0.30 PASS, 0.31 REVIEW, 0.49 REVIEW, 0.50 FAIL, 0.89 FAIL
+[PCBInspector] done
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/.venv/lib/python3.12/site-packages/torch/mps/__init__.py:27: UserWarning: Skipping device Apple Paravirtual device that does not support Metal 2.0 (Triggered internally at /Users/runner/work/pytorch/pytorch/aten/src/ATen/mps/MPSDevice.mm:28.)
+  return int(torch._C._has_mps and torch._C._mps_is_available())
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+class map from the export: {0: 'missing_hole', 1: 'mouse_bite', 2: 'open_circuit'}
+class map from the dataset: {1: 'missing_hole', 2: 'mouse_bite', 3: 'open_circuit'} (different, using the dataset's)
+Torch version 2.15.0 has not been tested with coremltools. You may run into unexpected errors. Torch 2.7.0 is the most recent version that has been tested.
+input tensor for board-01.png: shape [1, 3, 512, 512], max difference to rfdetr 7.15e-07
+[2026-12-12 04:56:58] [WARNING] rf-detr - predict() encountered unmapped class_id(s): [np.int64(3)] — mapping to empty string
+[2026-12-12 04:56:58] [WARNING] rf-detr - Model is not optimized for inference. Latency may be higher than expected. Create predictor = native_model.inference(...) and use predictor.predict(...). For a checkpoint, first load native_model = RFDETR.from_checkpoint(...).
+Swift results come from the macOS app (cpuAndGPU).
+
+| Threshold | Reference | Reference boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.5 | Python Core ML (same package) | 16 | 16 | 16 | 1.0000 | 0.0000 | 0.00 |
+| 0.5 | PyTorch eager | 16 | 16 | 16 | 1.0000 | 0.0000 | 0.00 |
+| 0.3 | Python Core ML (same package) | 16 | 16 | 16 | 1.0000 | 0.0000 | 0.00 |
+| 0.3 | PyTorch eager | 16 | 16 | 16 | 1.0000 | 0.0000 | 0.00 |
+
+
+Threshold 0 on board-01.png: num_select 300. Python kept 300 pairs, 299 of them with a class name. Swift kept 299 pairs with a class name. Max score difference 0.0000.
+
+Video inspection-line.mp4 (30 frames/s):
+
+| Video frame | Board | Time | Inspection area | Python boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| video-01.png | board-01.png | 0:04.0 | 280, 0, 720 x 720 | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| video-02.png | board-05.png | 0:11.0 | 280, 0, 720 x 720 | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| video-03.png | board-08.png | 0:18.0 | 0, 0, 1280 x 720 | 4 | 4 | 4 | 1.0000 | 0.0000 | 0.00 |
+
+| Image | Threshold | Reference | Reference boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| board-01.png | 0.5 | Python Core ML (same package) | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-01.png | 0.5 | PyTorch eager | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-02.png | 0.5 | Python Core ML (same package) | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-02.png | 0.5 | PyTorch eager | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-03.png | 0.5 | Python Core ML (same package) | 2 | 2 | 2 | 1.0000 | 0.0000 | 0.00 |
+| board-03.png | 0.5 | PyTorch eager | 2 | 2 | 2 | 1.0000 | 0.0000 | 0.00 |
+| board-04.png | 0.5 | Python Core ML (same package) | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-04.png | 0.5 | PyTorch eager | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-05.png | 0.5 | Python Core ML (same package) | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-05.png | 0.5 | PyTorch eager | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-06.png | 0.5 | Python Core ML (same package) | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-06.png | 0.5 | PyTorch eager | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-07.png | 0.5 | Python Core ML (same package) | 4 | 4 | 4 | 1.0000 | 0.0000 | 0.00 |
+| board-07.png | 0.5 | PyTorch eager | 4 | 4 | 4 | 1.0000 | 0.0000 | 0.00 |
+| board-08.png | 0.5 | Python Core ML (same package) | 5 | 5 | 5 | 1.0000 | 0.0000 | 0.00 |
+| board-08.png | 0.5 | PyTorch eager | 5 | 5 | 5 | 1.0000 | 0.0000 | 0.00 |
+| board-01.png | 0.3 | Python Core ML (same package) | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-01.png | 0.3 | PyTorch eager | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-02.png | 0.3 | Python Core ML (same package) | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-02.png | 0.3 | PyTorch eager | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-03.png | 0.3 | Python Core ML (same package) | 2 | 2 | 2 | 1.0000 | 0.0000 | 0.00 |
+| board-03.png | 0.3 | PyTorch eager | 2 | 2 | 2 | 1.0000 | 0.0000 | 0.00 |
+| board-04.png | 0.3 | Python Core ML (same package) | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-04.png | 0.3 | PyTorch eager | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-05.png | 0.3 | Python Core ML (same package) | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-05.png | 0.3 | PyTorch eager | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-06.png | 0.3 | Python Core ML (same package) | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-06.png | 0.3 | PyTorch eager | 1 | 1 | 1 | 1.0000 | 0.0000 | 0.00 |
+| board-07.png | 0.3 | Python Core ML (same package) | 4 | 4 | 4 | 1.0000 | 0.0000 | 0.00 |
+| board-07.png | 0.3 | PyTorch eager | 4 | 4 | 4 | 1.0000 | 0.0000 | 0.00 |
+| board-08.png | 0.3 | Python Core ML (same package) | 5 | 5 | 5 | 1.0000 | 0.0000 | 0.00 |
+| board-08.png | 0.3 | PyTorch eager | 5 | 5 | 5 | 1.0000 | 0.0000 | 0.00 |

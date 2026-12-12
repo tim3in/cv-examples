@@ -1,0 +1,39 @@
+[PCBInspector] launched, 1 windows
+[PCBInspector] ci-folder /Users/runner/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector/ci
+[PCBInspector] RF-DETR loaded with cpuAndGPU in 270 ms
+[PCBInspector] self-test images: board-01.png, board-02.png, board-03.png, board-04.png, board-05.png, board-06.png, board-07.png, board-08.png
+[PCBInspector] cameras: none
+[PCBInspector] selftest.json written for 8 images
+[PCBInspector] threshold 0 on board-01.png: 299 detections kept, num_select 300
+[PCBInspector] compute plan cpuOnly: 655 on CPU
+[PCBInspector] compute plan cpuAndGPU: 655 on CPU
+[PCBInspector] compute plan cpuAndNeuralEngine: 655 on CPU
+[PCBInspector] compute plan all: 655 on CPU
+[PCBInspector] windows: 88 visible=true
+[PCBInspector] window 88 at 1000 x 653
+[PCBInspector] board-01.png: preprocess 116.6 ms, model 243.0 ms, decode 0.5 ms, defects 1
+[PCBInspector] board-02.png: preprocess 121.8 ms, model 305.0 ms, decode 0.3 ms, defects 1
+[PCBInspector] board-03.png: preprocess 180.1 ms, model 358.9 ms, decode 1.0 ms, defects 2
+[PCBInspector] board-04.png: preprocess 129.0 ms, model 228.1 ms, decode 0.4 ms, defects 1
+[PCBInspector] board-05.png: preprocess 71.7 ms, model 144.0 ms, decode 0.3 ms, defects 1
+[PCBInspector] board-06.png: preprocess 69.3 ms, model 291.8 ms, decode 0.5 ms, defects 1
+[PCBInspector] board-07.png: preprocess 90.0 ms, model 142.1 ms, decode 0.4 ms, defects 4
+[PCBInspector] board-08.png: preprocess 107.9 ms, model 323.6 ms, decode 0.5 ms, defects 5
+[PCBInspector] board-02.png: preprocess 91.5 ms, model 170.0 ms, decode 0.4 ms, defects 1
+[PCBInspector] image files board-02.png: input board-02.png, board 1 of 1 board-02.png
+[PCBInspector] board-03.png: preprocess 80.5 ms, model 198.3 ms, decode 0.3 ms, defects 2
+[PCBInspector] board-05.png: preprocess 95.6 ms, model 215.5 ms, decode 0.4 ms, defects 1
+[PCBInspector] image files board-05.png, board-03.png: input 2 image files, board 2 of 2 board-05.png
+[PCBInspector] empty folder: No images in empty-folder
+[PCBInspector] not a video: board-01.png has no video track that macOS can read.
+[PCBInspector] video board-01.png at 0:04.0: region [280, 0, 720, 720], 1 defects, FAIL, logged as VID-00001
+[PCBInspector] 0:07.3: preprocess 86.7 ms, model 149.7 ms, decode 0.3 ms, defects 0
+[PCBInspector] video board-05.png at 0:11.0: region [280, 0, 720, 720], 1 defects, FAIL, logged as VID-00002
+[PCBInspector] 0:18.0: preprocess 76.3 ms, model 122.4 ms, decode 0.3 ms, defects 4
+[PCBInspector] video board-08.png at 0:18.0: region [0, 0, 1280, 720], 4 defects, FAIL, logged as VID-00003
+[PCBInspector] source menu button: _TtGCVV7SwiftUIP10$1c03a6e0418AppKitPopUpAdaptor12PlatformView18SwiftUIPopupButtonVVS_22MenuStyleConfiguration5Label___ < NSPopUpButton < NSButton < NSControl < NSView < NSResponder < NSObject
+[PCBInspector] source menu items: |, No camera found, |, Open Image Files…, Open Image Folder…, Open Video…, |, Refresh Cameras
+[PCBInspector] video: Ended, last frame 0:21.9
+[PCBInspector] compute device slots: GPU (Apple Paravirtual device): 1, CPU: 0
+[PCBInspector] rules (fail 0.5, review 0.3): no defect PASS, 0.25 PASS, 0.30 PASS, 0.31 REVIEW, 0.49 REVIEW, 0.50 FAIL, 0.89 FAIL
+[PCBInspector] done

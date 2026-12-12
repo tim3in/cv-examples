@@ -1,0 +1,15 @@
+timestamp,board_id,source,verdict,defects,missing_hole,mouse_bite,open_circuit,max_score,model_ms,evidence_image
+2026-12-12T04:57:29Z,board-01.png,Sample boards,FAIL,1,1,0,0,0.887,265.8,evidence/20261212-045729-board-01-png-fail.jpg
+2026-12-12T04:57:31Z,board-02.png,Sample boards,FAIL,1,1,0,0,0.864,239.6,evidence/20261212-045731-board-02-png-fail.jpg
+2026-12-12T04:57:33Z,board-03.png,Sample boards,FAIL,2,0,2,0,0.890,193.6,evidence/20261212-045733-board-03-png-fail.jpg
+2026-12-12T04:57:36Z,board-04.png,Sample boards,FAIL,1,0,1,0,0.869,167.9,evidence/20261212-045736-board-04-png-fail.jpg
+2026-12-12T04:57:38Z,board-05.png,Sample boards,FAIL,1,0,0,1,0.866,108.7,evidence/20261212-045738-board-05-png-fail.jpg
+2026-12-12T04:57:41Z,board-06.png,Sample boards,FAIL,1,0,0,1,0.865,140.8,evidence/20261212-045741-board-06-png-fail.jpg
+2026-12-12T04:57:43Z,board-07.png,Sample boards,FAIL,4,0,4,0,0.880,157.3,evidence/20261212-045743-board-07-png-fail.jpg
+2026-12-12T04:57:45Z,board-08.png,Sample boards,FAIL,5,0,5,0,0.869,162.8,evidence/20261212-045745-board-08-png-fail.jpg
+2026-12-12T04:57:48Z,board-02.png,board-02.png,FAIL,1,1,0,0,0.864,178.0,evidence/20261212-045748-board-02-png-fail.jpg
+2026-12-12T04:57:48Z,board-03.png,2 image files,FAIL,2,0,2,0,0.890,121.8,evidence/20261212-045748-board-03-png-fail.jpg
+2026-12-12T04:57:49Z,board-05.png,2 image files,FAIL,1,0,0,1,0.866,140.5,evidence/20261212-045749-board-05-png-fail.jpg
+2026-12-12T04:57:54Z,VID-00001,inspection-line.mp4 at 0:04.0,FAIL,1,1,0,0,0.881,134.4,evidence/20261212-045754-VID-00001-fail.jpg
+2026-12-12T04:58:03Z,VID-00002,inspection-line.mp4 at 0:11.0,FAIL,1,0,0,1,0.866,135.2,evidence/20261212-045803-VID-00002-fail.jpg
+2026-12-12T04:58:12Z,VID-00003,inspection-line.mp4 at 0:18.0,FAIL,4,0,4,0,0.873,118.4,evidence/20261212-045812-VID-00003-fail.jpg

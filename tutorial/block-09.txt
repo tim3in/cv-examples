@@ -1,0 +1,6 @@
+rfdetr-small_fp16.mlpackage
+rfdetr-small_fp16.mlpackage.rfdetr.json
+rfdetr-small_fp32.mlpackage
+rfdetr-small_fp32.mlpackage.rfdetr.json
+ 55M	output/rfdetr-small_fp16.mlpackage
+109M	output/rfdetr-small_fp32.mlpackage

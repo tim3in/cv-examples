@@ -1,0 +1,17 @@
+Executable=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build/Build/Products/Release/PCBInspector.app/Contents/MacOS/PCBInspector
+Identifier=com.roboflow.examples.PCBInspector
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20500 size=2883 flags=0x10002(adhoc,runtime) hashes=79+7 location=embedded
+Signature=adhoc
+Info.plist entries=23
+TeamIdentifier=not set
+Runtime Version=26.5.0
+Sealed Resources version=2 rules=13 files=15
+Internal requirements count=0 size=12
+Executable=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build/Build/Products/Release/PCBInspector.app/Contents/MacOS/PCBInspector
+{
+  "com.apple.security.app-sandbox" => true
+  "com.apple.security.device.camera" => true
+  "com.apple.security.files.user-selected.read-write" => true
+  "com.apple.security.get-task-allow" => true
+}

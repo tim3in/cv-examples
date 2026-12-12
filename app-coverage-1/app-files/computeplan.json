@@ -1,0 +1,42 @@
+[
+  {
+    "computeUnits" : "cpuOnly",
+    "cpu" : 655,
+    "cpuShare" : 1,
+    "gpu" : 0,
+    "gpuShare" : 0,
+    "neuralEngine" : 0,
+    "neuralEngineShare" : 0,
+    "operations" : 655
+  },
+  {
+    "computeUnits" : "cpuAndGPU",
+    "cpu" : 655,
+    "cpuShare" : 1,
+    "gpu" : 0,
+    "gpuShare" : 0,
+    "neuralEngine" : 0,
+    "neuralEngineShare" : 0,
+    "operations" : 655
+  },
+  {
+    "computeUnits" : "cpuAndNeuralEngine",
+    "cpu" : 655,
+    "cpuShare" : 1,
+    "gpu" : 0,
+    "gpuShare" : 0,
+    "neuralEngine" : 0,
+    "neuralEngineShare" : 0,
+    "operations" : 655
+  },
+  {
+    "computeUnits" : "all",
+    "cpu" : 655,
+    "cpuShare" : 1,
+    "gpu" : 0,
+    "gpuShare" : 0,
+    "neuralEngine" : 0,
+    "neuralEngineShare" : 0,
+    "operations" : 655
+  }
+]

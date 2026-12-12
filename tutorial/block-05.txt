@@ -1,0 +1,51 @@
+
+loading Roboflow workspace...
+
+loading Roboflow project...
+weights: roboflow-assets/weights.pt
+
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::   0%|          | 0/137353 [00:00<?, ?it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::   2%|▏         | 3201/137353 [00:00<00:04, 31963.70it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::   5%|▌         | 7085/137353 [00:00<00:03, 36004.27it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::   8%|▊         | 10686/137353 [00:00<00:07, 17338.26it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  10%|▉         | 13133/137353 [00:00<00:08, 14754.67it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  11%|█         | 15415/137353 [00:00<00:07, 16440.73it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  13%|█▎        | 18137/137353 [00:00<00:06, 18913.85it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  16%|█▌        | 22249/137353 [00:01<00:04, 23895.38it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  18%|█▊        | 25019/137353 [00:01<00:04, 23931.66it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  22%|██▏       | 30596/137353 [00:01<00:03, 32240.36it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  25%|██▍       | 34293/137353 [00:01<00:03, 33524.54it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  29%|██▉       | 40260/137353 [00:01<00:02, 40832.02it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  33%|███▎      | 44784/137353 [00:01<00:02, 42086.80it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  36%|███▌      | 49172/137353 [00:01<00:02, 40987.21it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  41%|████      | 56468/137353 [00:01<00:01, 50087.99it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  46%|████▌     | 63258/137353 [00:01<00:01, 55236.78it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  51%|█████▏    | 70397/137353 [00:01<00:01, 59952.93it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  56%|█████▌    | 76493/137353 [00:02<00:01, 59957.83it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  60%|██████    | 82560/137353 [00:02<00:00, 59440.45it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  64%|██████▍   | 88554/137353 [00:02<00:00, 53377.15it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  68%|██████▊   | 94038/137353 [00:02<00:00, 46053.63it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  72%|███████▏  | 98896/137353 [00:02<00:00, 46538.95it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  77%|███████▋  | 105476/137353 [00:02<00:00, 51605.15it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  81%|████████  | 110838/137353 [00:02<00:00, 52031.52it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  85%|████████▍ | 116186/137353 [00:02<00:00, 52143.67it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  88%|████████▊ | 121503/137353 [00:03<00:00, 49983.87it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  92%|█████████▏| 126735/137353 [00:03<00:00, 50634.45it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco::  96%|█████████▌| 131862/137353 [00:03<00:00, 50447.21it/s]
+Downloading Dataset Version Zip in roboflow-assets/dataset to coco:: 100%|██████████| 137353/137353 [00:03<00:00, 41544.57it/s]
+
+
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::   0%|          | 0/2363 [00:00<?, ?it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::   5%|▍         | 117/2363 [00:00<00:01, 1161.29it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::  12%|█▏        | 294/2363 [00:00<00:01, 1517.20it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::  21%|██▏       | 506/2363 [00:00<00:01, 1791.15it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::  32%|███▏      | 767/2363 [00:00<00:00, 2090.29it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::  41%|████▏     | 976/2363 [00:00<00:00, 2066.44it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::  50%|█████     | 1183/2363 [00:00<00:00, 1951.89it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::  58%|█████▊    | 1380/2363 [00:00<00:00, 1885.34it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::  67%|██████▋   | 1584/2363 [00:00<00:00, 1885.25it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::  76%|███████▌  | 1790/2363 [00:00<00:00, 1934.22it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::  84%|████████▍ | 1985/2363 [00:01<00:00, 1856.99it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco::  94%|█████████▎| 2212/2363 [00:01<00:00, 1973.19it/s]
+Extracting Dataset Version Zip to roboflow-assets/dataset in coco:: 100%|██████████| 2363/2363 [00:01<00:00, 1933.86it/s]
+dataset: /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/roboflow-assets/dataset

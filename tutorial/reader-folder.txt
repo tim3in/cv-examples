@@ -1,0 +1,1 @@
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml

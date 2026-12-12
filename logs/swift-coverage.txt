@@ -1,0 +1,2873 @@
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/CIRunner.swift:
+    1|       |import AppKit
+    2|       |import CoreML
+    3|       |import Foundation
+    4|       |import Metal
+    5|       |import QuartzCore
+    6|       |import SwiftUI
+    7|       |
+    8|       |/// CI mode, started with the `-selftest` launch argument (and optionally `-computeUnits <choice>`).
+    9|       |///
+   10|       |/// 1. Runs RF-DETR on each bundled board-*.png and writes selftest.json, with the input tensor of the
+   11|       |///    first image, so CI can compare the Swift results with Python.
+   12|       |/// 2. Reads the Core ML compute plan for every compute unit choice and writes computeplan.json.
+   13|       |/// 3. Inspects the same images through the normal folder path, one at a time.
+   14|       |/// 4. Opens picked image files, one file and then two files.
+   15|       |/// 5. Opens a file that is not a video, then plays the test video (inspection-line.mp4) through VideoSource
+   16|       |///    and the camera path of the pipeline. It pauses on each board, logs it with Inspect Board, saves the
+   17|       |///    analyzed frame and writes video.json.
+   18|       |/// 6. Scrolls the sidebar to the Model and Inspection log sections.
+   19|       |/// 7. Checks InspectionRules at the edges of the two thresholds and writes rules-check.json.
+   20|       |///
+   21|       |/// With `-screenshots YES`, the app waits after each view until the CI script has taken a screenshot.
+   22|       |/// Files go to Documents/PCBInspector/ci. The CI script finds that folder in the app's stdout.
+   23|       |@MainActor
+   24|       |final class CIRunner {
+   25|       |    static let shared = CIRunner()
+   26|       |
+   27|      4|    static var isActive: Bool {
+   28|      4|        ProcessInfo.processInfo.arguments.contains("-selftest")
+   29|      4|    }
+   30|       |
+   31|      2|    private var folder: URL = FileManager.default.temporaryDirectory
+   32|       |    private var pending: CheckedContinuation<Void, Never>?
+   33|       |    private var fallbackWindow: NSWindow?
+   34|      2|    private var screenshots = false
+   35|      2|    private var step = 0
+   36|       |
+   37|      2|    func run(with model: InspectionViewModel) {
+   38|      2|        Task { await runAll(model) }
+   39|      2|    }
+   40|       |
+   41|      2|    private func runAll(_ model: InspectionViewModel) async {
+   42|      2|        folder = model.log.folder.appendingPathComponent("ci", isDirectory: true)
+   43|      2|        try? FileManager.default.removeItem(at: folder)
+   44|      2|        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+   45|      2|        say("ci-folder \(folder.path)")
+   46|      2|        screenshots = Self.argument(after: "-screenshots") == "YES"
+   47|      2|
+   48|      2|        // Load the model with the compute units CI asked for.
+   49|      2|        let requested = Self.argument(after: "-computeUnits").flatMap(ComputeChoice.init(rawValue:)) ?? .cpuAndGPU
+   50|      2|        if requested != model.computeChoice {
+   51|      0|            model.computeChoice = requested  // didSet loads the model
+   52|      2|        } else {
+   53|      2|            model.loadModel()
+   54|      2|        }
+   55|      2|        guard let info = await waitForModel(model) else {
+   56|      0|            say("model did not load: \(model.status)")
+   57|      0|            write(["error": model.status], to: "done.json")
+   58|      0|            NSApp.terminate(nil)
+   59|      0|            return
+   60|      2|        }
+   61|      2|
+   62|      2|        let images = (Bundle.main.urls(forResourcesWithExtension: "png", subdirectory: nil) ?? [])
+   63|     16|            .filter { $0.lastPathComponent.hasPrefix("board-") }
+   64|     44|            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+   65|     16|        say("self-test images: \(images.map(\.lastPathComponent).joined(separator: ", "))")
+   66|      2|
+   67|      2|        // 1. Detections and timing for the Swift vs Python comparison.
+   68|      2|        let report = await withCheckedContinuation { continuation in
+   69|      2|            model.pipeline.runSelfTest(
+   70|      2|                images: images, threshold: Float(model.reviewThreshold), choice: requested, folder: folder
+   71|      2|            ) { report in
+   72|      2|                continuation.resume(returning: report)
+   73|      2|            }
+   74|      2|        }
+   75|      2|        // The cameras the Mac can see, through the same call the window uses.
+   76|      2|        model.refreshCameras()
+   77|      2|        say("cameras: \(model.cameras.isEmpty ? "none" : model.cameras.map(\.name).joined(separator: ", "))")
+   78|      2|        if var report {
+   79|      2|            report.environment = Self.environment(info: info)
+   80|      2|            report.environment["cameras"] = model.cameras.isEmpty ? "none" : model.cameras.map(\.name).joined(separator: ", ")
+   81|      2|            writeEncodable(report, to: "selftest.json")
+   82|      2|            say("selftest.json written for \(report.images.count) images")
+   83|      2|            if let zero = report.thresholdZero {
+   84|      2|                say("threshold 0 on \(zero.image): \(zero.scores.count) detections kept, num_select \(zero.numSelect)")
+   85|      2|            }
+   86|      2|        }
+   87|      2|
+   88|      2|        // 2. Where Core ML plans to run the model for each choice of compute units.
+   89|      2|        var plans: [ComputePlanSummary] = []
+   90|      8|        for choice in ComputeChoice.allCases {
+   91|      8|            do {
+   92|      8|                if let plan = try await ComputePlanReader.summary(modelURL: info.modelURL, choice: choice) {
+   93|      8|                    plans.append(plan)
+   94|      8|                    say("compute plan \(choice.rawValue): \(plan.text)")
+   95|      8|                }
+   96|      8|            } catch {
+   97|      0|                say("compute plan \(choice.rawValue) failed: \(error.localizedDescription)")
+   98|      8|            }
+   99|      8|        }
+  100|      2|        writeEncodable(plans, to: "computeplan.json")
+  101|      2|
+  102|      2|        // 3. The window, sized to fit the screen and in front.
+  103|      2|        var waits = 0
+  104|      2|        while !NSApp.windows.contains(where: { $0.isVisible }), waits < 75 {
+  105|      0|            try? await Task.sleep(for: .milliseconds(200))
+  106|      0|            waits += 1
+  107|      2|        }
+  108|      2|        say("windows: " + NSApp.windows.map { "\($0.windowNumber) visible=\($0.isVisible)" }.joined(separator: ", "))
+  109|      2|        if !NSApp.windows.contains(where: { $0.isVisible }) {
+  110|      0|            // SwiftUI opens the window at a normal launch. If it has not, host the same view in an AppKit window.
+  111|      0|            let window = NSWindow(
+  112|      0|                contentRect: NSRect(x: 0, y: 0, width: 1000, height: 660),
+  113|      0|                styleMask: [.titled, .closable, .miniaturizable, .resizable],
+  114|      0|                backing: .buffered,
+  115|      0|                defer: false)
+  116|      0|            window.title = "PCB Inspector"
+  117|      0|            window.contentView = NSHostingView(rootView: ContentView(model: model))
+  118|      0|            window.makeKeyAndOrderFront(nil)
+  119|      0|            fallbackWindow = window
+  120|      0|            say("opened a fallback window")
+  121|      0|        }
+  122|      2|        guard let window = NSApp.windows.first(where: { $0.isVisible }) ?? NSApp.windows.first else {
+  123|      0|            say("no window")
+  124|      0|            write(["error": "no window"], to: "done.json")
+  125|      0|            return
+  126|      2|        }
+  127|      2|        prepare(window)
+  128|      2|        try? await Task.sleep(for: .seconds(1))
+  129|      2|
+  130|      2|        // 4. The demo: the same images through the normal folder path, one board at a time.
+  131|     22|        model.onFileInspected = { [weak self] _, _ in
+  132|     22|            self?.pending?.resume()
+  133|     22|            self?.pending = nil
+  134|     22|        }
+  135|     16|        for index in images.indices {
+  136|     16|            await withCheckedContinuation { continuation in
+  137|     16|                pending = continuation
+  138|     16|                if index == 0 {
+  139|      2|                    model.useFolder(Bundle.main.resourceURL ?? folder, images: images, title: "Sample boards")
+  140|     14|                } else {
+  141|     14|                    model.inspectImage(at: index)
+  142|     14|                }
+  143|     16|            }
+  144|     16|            try? await Task.sleep(for: .milliseconds(900))  // let SwiftUI draw the new board
+  145|     16|            await capture(window, ["board": images[index].lastPathComponent, "verdict": model.verdict?.rawValue ?? ""])
+  146|     16|        }
+  147|      2|
+  148|      2|        // 5. Picked image files, one file and then two files, as Open Image Files gives them.
+  149|      4|        for files in [[images[1]], [images[4], images[2]]] {
+  150|      6|            for index in files.indices {
+  151|      6|                await withCheckedContinuation { continuation in
+  152|      6|                    pending = continuation
+  153|      6|                    if index == 0 {
+  154|      4|                        model.useImageFiles(files)
+  155|      4|                    } else {
+  156|      2|                        model.nextImage()
+  157|      2|                    }
+  158|      6|                }
+  159|      6|            }
+  160|      6|            say("image files \(files.map(\.lastPathComponent).joined(separator: ", ")): input \(model.sourceTitle), "
+  161|      4|                + "board \(model.imageIndex + 1) of \(model.imageList.count) \(model.boardName)")
+  162|      4|        }
+  163|      2|        // A folder with no images in it.
+  164|      2|        let emptyFolder = folder.appendingPathComponent("empty-folder", isDirectory: true)
+  165|      2|        try? FileManager.default.createDirectory(at: emptyFolder, withIntermediateDirectories: true)
+  166|      2|        model.useFolder(emptyFolder)
+  167|      2|        say("empty folder: \(model.status)")
+  168|      2|
+  169|      2|        // 6. A file that is not a video, then a video of boards passing under a camera.
+  170|      2|        model.useVideo(images[0])
+  171|    200|        for _ in 0..<100 where model.videoState != .ended {
+  172|    200|            try? await Task.sleep(for: .milliseconds(200))
+  173|    200|        }
+  174|      2|        say("not a video: \(model.status)")
+  175|      2|
+  176|      2|        //    The video goes through VideoSource and the same path as camera frames. It pauses on each board,
+  177|      2|        //    Inspect Board logs the board, and the analyzed frame is saved, so Python can check the same pixels.
+  178|      2|        //    The third board runs with the square inspection area turned off, so the full-frame path runs too.
+  179|      2|        if let videoURL = Bundle.main.url(forResource: "inspection-line", withExtension: "mp4"),
+  180|      2|           let planURL = Bundle.main.url(forResource: "inspection-line", withExtension: "json"),
+  181|      2|           let plan = try? JSONDecoder().decode(VideoPlan.self, from: Data(contentsOf: planURL)) {
+  182|      2|            model.useVideo(videoURL)
+  183|      2|            var records: [StreamFrameRecord] = []
+  184|      6|            for (index, board) in plan.boards.enumerated() {
+  185|      6|                model.squareArea = index < 2
+  186|      6|                if index == 0 {
+  187|      2|                    // One view of the window while the video plays.
+  188|      2|                    await waitForVideo(model, at: board.still[0] + 0.5)
+  189|      2|                    await capture(window, ["view": "Video playing", "time": model.boardName])
+  190|      2|                }
+  191|      6|                await waitForVideo(model, at: board.still[0] + 2)
+  192|      6|                model.togglePause()
+  193|      6|                try? await Task.sleep(for: .milliseconds(1500))  // the last frame finishes and SwiftUI draws it
+  194|      6|                guard let result = model.lastResult, result.origin == .stream else {
+  195|      0|                    model.togglePause()
+  196|      0|                    continue
+  197|      6|                }
+  198|      6|                let file = String(format: "video-%02d.png", index + 1)
+  199|      6|                ImageFiles.writePNG(result.image, to: folder.appendingPathComponent(file))
+  200|      6|                let boardID = "VID-" + String(format: "%05d", model.streamBoards + 1)
+  201|      6|                model.inspectNow()  // the Inspect Board command
+  202|      6|                let region = result.region
+  203|      6|                records.append(StreamFrameRecord(
+  204|      6|                    file: file,
+  205|      6|                    board: board.board,
+  206|      6|                    boardID: boardID,
+  207|      6|                    time: result.name,
+  208|      6|                    still: board.still,
+  209|      6|                    width: result.image.width,
+  210|      6|                    height: result.image.height,
+  211|      6|                    region: [Int(region.minX), Int(region.minY), Int(region.width), Int(region.height)],
+  212|      6|                    threshold: Float(model.reviewThreshold),
+  213|      6|                    verdict: model.verdict?.rawValue ?? "",
+  214|     12|                    detections: result.detections.map(SelfTestDetection.init)))
+  215|      6|                say("video \(board.board) at \(result.name): region \(records.last!.region), "
+  216|      6|                    + "\(result.detections.count) defects, \(model.verdict?.rawValue ?? ""), logged as \(boardID)")
+  217|      6|                await capture(window, ["board": board.board, "video": boardID, "verdict": model.verdict?.rawValue ?? ""])
+  218|      6|                if index == plan.boards.count - 1 {
+  219|      2|                    // The Model and Inspection log sections of the sidebar, with this board still on screen,
+  220|      2|                    // then the toolbar's source menu.
+  221|      2|                    model.sidebarTarget = "model"
+  222|      2|                    try? await Task.sleep(for: .milliseconds(900))
+  223|      2|                    await capture(window, ["view": "Model and Inspection log sections"])
+  224|      2|                    await captureSourceMenu(window)
+  225|      2|                }
+  226|      6|                model.togglePause()
+  227|      6|            }
+  228|    600|            for _ in 0..<300 where model.videoState != .ended {
+  229|    600|                try? await Task.sleep(for: .milliseconds(200))
+  230|    600|            }
+  231|      2|            model.togglePause()  // does nothing once the video has ended
+  232|      2|            say("video: \(model.videoState.rawValue), last frame \(model.boardName)")
+  233|      2|            model.squareArea = true
+  234|      2|            writeEncodable(StreamReport(source: videoURL.lastPathComponent, fps: plan.fps, frames: records), to: "video.json")
+  235|      2|        } else {
+  236|      0|            say("no test video in the app bundle")
+  237|      0|        }
+  238|      2|
+  239|      2|        // The device slots of the compute plan readout, for every device Core ML lists on this Mac.
+  240|      4|        let slots = MLModel.availableComputeDevices.map { "\(Self.describe($0)): \(ComputePlanReader.slot(of: $0))" }
+  241|      2|        say("compute device slots: \(slots.joined(separator: ", "))")
+  242|      2|
+  243|      2|        // 7. Without the test video, the Model and Inspection log sections of the sidebar after the boards.
+  244|      2|        if model.sidebarTarget == nil {
+  245|      0|            model.sidebarTarget = "model"
+  246|      0|            try? await Task.sleep(for: .milliseconds(900))
+  247|      0|            await capture(window, ["view": "Model and Inspection log sections"])
+  248|      0|        }
+  249|      2|
+  250|      2|        // 8. The inspection rules at the edges of the two thresholds, with the app's own InspectionRules.
+  251|      2|        let rules = model.rules
+  252|      2|        let scores: [Float?] = [nil, 0.25, 0.30, 0.31, 0.49, 0.50, 0.89]
+  253|     14|        let checks = scores.map { score -> [String: String] in
+  254|     14|            let detections = score.map { [Detection(classId: 1, label: "missing_hole", score: $0, rect: .zero)] } ?? []
+  255|     14|            return [
+  256|     14|                "highestScore": score.map { String(format: "%.2f", $0) } ?? "no defect",
+  257|     14|                "verdict": rules.verdict(for: detections).rawValue,
+  258|     14|            ]
+  259|     14|        }
+  260|      2|        writeEncodable(checks, to: "rules-check.json")
+  261|      2|        say("rules (fail \(rules.failThreshold), review \(rules.reviewThreshold)): "
+  262|     14|            + checks.map { "\($0["highestScore"] ?? "") \($0["verdict"] ?? "")" }.joined(separator: ", "))
+  263|      2|
+  264|      2|        write([
+  265|      2|            "inspected": "\(model.inspected)",
+  266|      2|            "passed": "\(model.passed)",
+  267|      2|            "reviewed": "\(model.reviewed)",
+  268|      2|            "failed": "\(model.failed)",
+  269|      2|            "csv": model.log.csvURL.path,
+  270|      2|        ], to: "summary.json")
+  271|      2|        try? await Task.sleep(for: .seconds(1))
+  272|      2|        write(["status": "done"], to: "done.json")
+  273|      2|        say("done")
+  274|      2|        try? await Task.sleep(for: .seconds(3))
+  275|      2|        NSApp.terminate(nil)
+  276|      2|    }
+  277|       |
+  278|       |    // MARK: - Helpers
+  279|       |
+  280|       |    /// Saves an AppKit snapshot of the window and, with `-screenshots YES`, waits for the CI script's screenshot.
+  281|     26|    private func capture(_ window: NSWindow, _ info: [String: String]) async {
+  282|     26|        step += 1
+  283|     26|        let name = String(format: "step-%02d", step)
+  284|     26|        if let snapshot = Self.snapshot(of: window) {
+  285|     26|            ImageFiles.writePNG(snapshot, to: folder.appendingPathComponent("app-\(name).png"))
+  286|     26|        }
+  287|     26|        write(info, to: "\(name).ready")
+  288|     26|        if screenshots {
+  289|     26|            _ = await waitForFile(folder.appendingPathComponent("\(name).captured"), seconds: 20)
+  290|     26|        }
+  291|     26|    }
+  292|       |
+  293|       |    /// Waits until the video frame on screen is at `seconds` or later. Frame names are video times, such as 0:07.4.
+  294|      8|    private func waitForVideo(_ model: InspectionViewModel, at seconds: Double) async {
+  295|    259|        for _ in 0..<1200 where model.videoState != .ended {
+  296|    259|            if let result = model.lastResult, result.origin == .stream {
+  297|    506|                let parts = result.name.split(separator: ":").compactMap { Double($0) }
+  298|    253|                if parts.count == 2, parts[0] * 60 + parts[1] >= seconds { return }
+  299|    251|            }
+  300|    251|            try? await Task.sleep(for: .milliseconds(50))
+  301|    251|        }
+  302|      0|    }
+  303|       |
+  304|       |    /// Opens the toolbar's source menu with a click on its pop-up button, for one screenshot of the screen.
+  305|       |    /// The menu is a separate window, so only the screenshot of the whole screen shows it. It closes when the
+  306|       |    /// CI script has taken that screenshot, or after 60 seconds.
+  307|      2|    private func captureSourceMenu(_ window: NSWindow) async {
+  308|      2|        guard screenshots else { return }
+  309|      6|        func find(_ view: NSView) -> NSView? {
+  310|      6|            if "\(type(of: view))" == "SwiftUIPopupButton" { return view }
+  311|      4|            for child in view.subviews {
+  312|      4|                if let found = find(child) { return found }
+  313|      0|            }
+  314|      0|            return nil
+  315|      6|        }
+  316|      2|        guard let itemView = window.toolbar?.items.first?.view, let button = find(itemView) else {
+  317|      0|            say("source menu: no pop-up button in the toolbar")
+  318|      0|            return
+  319|      2|        }
+  320|      2|        var classes: [String] = []
+  321|      2|        var current: AnyClass? = type(of: button)
+  322|     14|        while let cls = current {
+  323|     14|            classes.append(NSStringFromClass(cls))
+  324|     14|            current = class_getSuperclass(cls)
+  325|     14|        }
+  326|      2|        say("source menu button: " + classes.joined(separator: " < "))
+  327|      2|        guard let control = button as? NSControl else {
+  328|      0|            say("source menu: the pop-up button is not an NSControl")
+  329|      0|            return
+  330|      2|        }
+  331|      2|
+  332|      2|        let box = MenuBox()
+  333|      2|        let observer = NotificationCenter.default.addObserver(
+  334|      2|            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
+  335|      2|        ) { note in
+  336|      2|            box.menu = note.object as? NSMenu
+  337|      2|        }
+  338|      2|        defer { NotificationCenter.default.removeObserver(observer) }
+  339|      2|
+  340|      2|        step += 1
+  341|      2|        let name = String(format: "step-%02d", step)
+  342|      2|        write(["view": "Source menu"], to: "\(name).ready")
+  343|      2|        let captured = folder.appendingPathComponent("\(name).captured")
+  344|      2|        let deadline = Date().addingTimeInterval(60)
+  345|      2|        let windowNumber = window.windowNumber
+  346|      2|        // Fires during menu tracking too, because it runs in the common run loop modes.
+  347|     10|        let timer = Timer(timeInterval: 0.25, repeats: true) { timer in
+  348|     10|            guard FileManager.default.fileExists(atPath: captured.path) || Date() > deadline else { return }
+  349|      2|            timer.invalidate()
+  350|      2|            MainActor.assumeIsolated { Self.closeMenu(box, windowNumber: windowNumber) }
+  351|      2|        }
+  352|      2|        RunLoop.main.add(timer, forMode: .common)
+  353|      2|        control.performClick(nil)
+  354|      2|        // When the click returns while the menu is still open, wait here for the screenshot.
+  355|      2|        while !FileManager.default.fileExists(atPath: captured.path), Date() < deadline {
+  356|      0|            try? await Task.sleep(for: .milliseconds(200))
+  357|      2|        }
+  358|      2|        timer.invalidate()
+  359|      2|        Self.closeMenu(box, windowNumber: windowNumber)
+  360|      2|        try? await Task.sleep(for: .milliseconds(500))
+  361|      2|        say("source menu items: " + (box.menu.map { menu in
+  362|     16|            menu.items.map { $0.isSeparatorItem ? "|" : $0.title }.joined(separator: ", ")
+  363|      2|        } ?? "no menu was tracked"))
+  364|      2|    }
+  365|       |
+  366|       |    /// Closes the menu that is open, or sends Escape when no tracked menu is known.
+  367|      4|    private static func closeMenu(_ box: MenuBox, windowNumber: Int) {
+  368|      4|        if let menu = box.menu {
+  369|      4|            menu.cancelTracking()
+  370|      4|        } else if let escape = NSEvent.keyEvent(
+  371|      4|            with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+  372|      4|            windowNumber: windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
+  373|      4|            isARepeat: false, keyCode: 53) {
+  374|      0|            NSApp.postEvent(escape, atStart: true)
+  375|      0|        }
+  376|      4|    }
+  377|       |
+  378|      2|    private func waitForModel(_ model: InspectionViewModel) async -> ModelInfo? {
+  379|      8|        for _ in 0..<1500 {
+  380|      8|            if let info = model.modelInfo { return info }
+  381|      6|            if model.status.hasPrefix("Could not") { return nil }
+  382|      6|            try? await Task.sleep(for: .milliseconds(200))
+  383|      6|        }
+  384|      0|        return nil
+  385|      2|    }
+  386|       |
+  387|     26|    private func waitForFile(_ url: URL, seconds: Double) async -> Bool {
+  388|     26|        let deadline = Date().addingTimeInterval(seconds)
+  389|    127|        while Date() < deadline {
+  390|    127|            if FileManager.default.fileExists(atPath: url.path) { return true }
+  391|    101|            try? await Task.sleep(for: .milliseconds(200))
+  392|    101|        }
+  393|      0|        return false
+  394|     26|    }
+  395|       |
+  396|      2|    private func prepare(_ window: NSWindow) {
+  397|      2|        let screen = window.screen ?? NSScreen.main
+  398|      2|        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+  399|      2|        let width = min(1360, visible.width - 24), height = min(860, visible.height - 24)
+  400|      2|        window.setFrame(
+  401|      2|            NSRect(x: visible.midX - width / 2, y: visible.midY - height / 2, width: width, height: height),
+  402|      2|            display: true)
+  403|      2|        NSApp.activate()
+  404|      2|        window.makeKeyAndOrderFront(nil)
+  405|      2|        window.orderFrontRegardless()
+  406|      2|        let frame = window.frame
+  407|      2|        write([
+  408|      2|            "windowNumber": "\(window.windowNumber)",
+  409|      2|            "frame": "\(Int(frame.minX)) \(Int(frame.minY)) \(Int(frame.width)) \(Int(frame.height))",
+  410|      2|            "screen": "\(Int(screen?.frame.width ?? 0)) \(Int(screen?.frame.height ?? 0))",
+  411|      2|            "backingScale": "\(window.backingScaleFactor)",
+  412|      2|        ], to: "window.json")
+  413|      2|        say("window \(window.windowNumber) at \(Int(frame.width)) x \(Int(frame.height))")
+  414|      2|    }
+  415|       |
+  416|       |    /// The window's content drawn by AppKit, a fallback when the CI script cannot take a screenshot.
+  417|     26|    private static func snapshot(of window: NSWindow) -> CGImage? {
+  418|     26|        guard let view = window.contentView else { return nil }
+  419|     26|        let bounds = view.bounds
+  420|     26|        guard let rep = NSBitmapImageRep(
+  421|     26|            bitmapDataPlanes: nil,
+  422|     26|            pixelsWide: Int(bounds.width * 2), pixelsHigh: Int(bounds.height * 2),
+  423|     26|            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+  424|     26|            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+  425|     26|        rep.size = bounds.size
+  426|     26|        view.cacheDisplay(in: bounds, to: rep)
+  427|     26|        return rep.cgImage
+  428|     26|    }
+  429|       |
+  430|      2|    private static func environment(info: ModelInfo) -> [String: String] {
+  431|      2|        var values = [
+  432|      2|            "os": ProcessInfo.processInfo.operatingSystemVersionString,
+  433|      2|            "model": "\(info.variant) \(info.precision)",
+  434|      2|            "input": "\(info.inputWidth)x\(info.inputHeight)",
+  435|      2|            "loadMs": String(format: "%.0f", info.loadMs),
+  436|      2|        ]
+  437|      2|        var size = 0
+  438|      2|        sysctlbyname("hw.model", nil, &size, nil, 0)
+  439|      2|        var machine = [CChar](repeating: 0, count: max(size, 1))
+  440|      2|        sysctlbyname("hw.model", &machine, &size, nil, 0)
+  441|      2|        values["hardware"] = String(cString: machine)
+  442|      4|        values["computeDevices"] = MLModel.availableComputeDevices.map(Self.describe).joined(separator: ", ")
+  443|      2|        return values
+  444|      2|    }
+  445|       |
+  446|      8|    private static func describe(_ device: MLComputeDevice) -> String {
+  447|      8|        switch device {
+  448|      8|        case .cpu: return "CPU"
+  449|      8|        case .gpu(let gpu): return "GPU (\(gpu.metalDevice.name))"
+  450|      8|        case .neuralEngine(let engine): return "Neural Engine (\(engine.totalCoreCount) cores)"
+  451|      8|        @unknown default: return "unknown"
+  452|      8|        }
+  453|      8|    }
+  454|       |
+  455|      4|    private static func argument(after flag: String) -> String? {
+  456|      4|        let arguments = ProcessInfo.processInfo.arguments
+  457|      4|        guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
+  458|      4|        return arguments[index + 1]
+  459|      4|    }
+  460|       |
+  461|     34|    private func write(_ values: [String: String], to name: String) {
+  462|     34|        writeEncodable(values, to: name)
+  463|     34|    }
+  464|       |
+  465|     42|    private func writeEncodable<T: Encodable>(_ value: T, to name: String) {
+  466|     42|        let encoder = JSONEncoder()
+  467|     42|        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+  468|     42|        guard let data = try? encoder.encode(value) else { return }
+  469|     42|        try? data.write(to: folder.appendingPathComponent(name), options: .atomic)
+  470|     42|    }
+  471|       |
+  472|     48|    private func say(_ message: String) {
+  473|     48|        FileHandle.standardOutput.write(Data("[PCBInspector] \(message)\n".utf8))
+  474|     48|    }
+  475|       |}
+  476|       |
+  477|       |// MARK: - Self-test on the pipeline queue
+  478|       |
+  479|       |nonisolated struct SelfTestDetection: Codable, Sendable {
+  480|       |    let classId: Int
+  481|       |    let label: String
+  482|       |    let score: Float
+  483|       |    /// x1, y1, x2, y2 in image pixels.
+  484|       |    let box: [Double]
+  485|       |
+  486|     44|    init(_ detection: Detection) {
+  487|     44|        classId = detection.classId
+  488|     44|        label = detection.label
+  489|     44|        score = detection.score
+  490|    176|        box = [detection.rect.minX, detection.rect.minY, detection.rect.maxX, detection.rect.maxY].map { Double($0) }
+  491|     44|    }
+  492|       |}
+  493|       |
+  494|       |nonisolated struct SelfTestImage: Codable, Sendable {
+  495|       |    let file: String
+  496|       |    let width: Int
+  497|       |    let height: Int
+  498|       |    let preprocessMs: Double
+  499|       |    let inferenceMs: Double
+  500|       |    let postprocessMs: Double
+  501|       |    let detections: [SelfTestDetection]
+  502|       |}
+  503|       |
+  504|       |nonisolated struct SelfTestTiming: Codable, Sendable {
+  505|       |    let image: String
+  506|       |    let runs: Int
+  507|       |    let medianPreprocessMs: Double
+  508|       |    let medianInferenceMs: Double
+  509|       |    let medianPostprocessMs: Double
+  510|       |}
+  511|       |
+  512|       |nonisolated struct SelfTestTensor: Codable, Sendable {
+  513|       |    let image: String
+  514|       |    let file: String
+  515|       |    let shape: [Int]
+  516|       |}
+  517|       |
+  518|       |/// Every pair scores above threshold 0, so the num_select cap alone decides how many detections are kept.
+  519|       |nonisolated struct SelfTestThresholdZero: Codable, Sendable {
+  520|       |    let image: String
+  521|       |    let numSelect: Int
+  522|       |    let scores: [Float]
+  523|       |}
+  524|       |
+  525|       |nonisolated struct SelfTestReport: Codable, Sendable {
+  526|       |    let computeUnits: String
+  527|       |    let threshold: Float
+  528|       |    let images: [SelfTestImage]
+  529|       |    let timing: SelfTestTiming?
+  530|       |    let inputTensor: SelfTestTensor?
+  531|       |    let thresholdZero: SelfTestThresholdZero?
+  532|      2|    var environment: [String: String] = [:]
+  533|       |}
+  534|       |
+  535|       |/// The menu that AppKit tracks while the source menu is open.
+  536|       |nonisolated final class MenuBox: @unchecked Sendable {
+  537|       |    var menu: NSMenu?
+  538|       |}
+  539|       |
+  540|       |/// The boards of the test video, from prepare_test_images.py: when each board stands still, in seconds.
+  541|       |nonisolated struct VideoPlan: Codable, Sendable {
+  542|       |    nonisolated struct Board: Codable, Sendable {
+  543|       |        let board: String
+  544|       |        let still: [Double]
+  545|       |    }
+  546|       |    let fps: Double
+  547|       |    let boards: [Board]
+  548|       |}
+  549|       |
+  550|       |nonisolated struct StreamFrameRecord: Codable, Sendable {
+  551|       |    let file: String
+  552|       |    /// The board image the video shows, and when that board stands still in the video.
+  553|       |    let board: String
+  554|       |    let boardID: String
+  555|       |    /// The time of the analyzed frame in the video, such as 0:07.4.
+  556|       |    let time: String
+  557|       |    let still: [Double]
+  558|       |    let width: Int
+  559|       |    let height: Int
+  560|       |    /// x, y, width, height of the inspection area in frame pixels.
+  561|       |    let region: [Int]
+  562|       |    let threshold: Float
+  563|       |    let verdict: String
+  564|       |    let detections: [SelfTestDetection]
+  565|       |}
+  566|       |
+  567|       |nonisolated struct StreamReport: Codable, Sendable {
+  568|       |    let source: String
+  569|       |    let fps: Double
+  570|       |    let frames: [StreamFrameRecord]
+  571|       |}
+  572|       |
+  573|       |nonisolated extension InspectionPipeline {
+  574|       |    /// Runs RF-DETR on each image, times repeated runs on the first one and saves its input tensor.
+  575|       |    func runSelfTest(
+  576|       |        images: [URL],
+  577|       |        threshold: Float,
+  578|       |        choice: ComputeChoice,
+  579|       |        folder: URL,
+  580|       |        completion: @escaping @MainActor (SelfTestReport?) -> Void
+  581|      2|    ) {
+  582|      2|        queue.async {
+  583|      2|            guard let detector = self.detector else {
+  584|      0|                DispatchQueue.main.async { MainActor.assumeIsolated { completion(nil) } }
+  585|      0|                return
+  586|      2|            }
+  587|      2|            var entries: [SelfTestImage] = []
+  588|      2|            var timing: SelfTestTiming?
+  589|      2|            var tensor: SelfTestTensor?
+  590|      2|            var zero: SelfTestThresholdZero?
+  591|      2|
+  592|     16|            for (index, url) in images.enumerated() {
+  593|     16|                guard let image = ImageFiles.loadImage(at: url),
+  594|     16|                      let pixelBuffer = ImageFiles.makePixelBuffer(from: image) else {
+  595|      0|                    self.log("self-test could not read \(url.lastPathComponent)")
+  596|      0|                    continue
+  597|     16|                }
+  598|     16|                let region = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+  599|     16|                guard let output = try? detector.detect(pixelBuffer, region: region, threshold: threshold) else {
+  600|      0|                    self.log("self-test prediction failed on \(url.lastPathComponent)")
+  601|      0|                    continue
+  602|     16|                }
+  603|     16|                entries.append(SelfTestImage(
+  604|     16|                    file: url.lastPathComponent,
+  605|     16|                    width: image.width,
+  606|     16|                    height: image.height,
+  607|     16|                    preprocessMs: output.preprocessMs,
+  608|     16|                    inferenceMs: output.inferenceMs,
+  609|     16|                    postprocessMs: output.postprocessMs,
+  610|     32|                    detections: output.detections.map(SelfTestDetection.init)))
+  611|     16|
+  612|     16|                if index == 0 {
+  613|      2|                    // The exact model input, for the comparison with rfdetr's own preprocessing.
+  614|      2|                    let values = detector.inputTensor(for: pixelBuffer, region: region)
+  615|      2|                    let file = "input-\(url.deletingPathExtension().lastPathComponent).f32"
+  616|      2|                    let data = values.withUnsafeBufferPointer { Data(buffer: $0) }
+  617|      2|                    try? data.write(to: folder.appendingPathComponent(file))
+  618|      2|                    tensor = SelfTestTensor(
+  619|      2|                        image: url.lastPathComponent, file: file,
+  620|      2|                        shape: [1, 3, detector.inputHeight, detector.inputWidth])
+  621|      2|
+  622|      2|                    // Repeated runs on one image, after two warm-up runs.
+  623|      2|                    var pre: [Double] = [], model: [Double] = [], post: [Double] = []
+  624|     24|                    for run in 0..<12 {
+  625|     24|                        guard let timed = try? detector.detect(pixelBuffer, region: region, threshold: threshold) else { break }
+  626|     24|                        if run >= 2 {
+  627|     20|                            pre.append(timed.preprocessMs)
+  628|     20|                            model.append(timed.inferenceMs)
+  629|     20|                            post.append(timed.postprocessMs)
+  630|     20|                        }
+  631|     24|                    }
+  632|      2|                    if !model.isEmpty {
+  633|      2|                        timing = SelfTestTiming(
+  634|      2|                            image: url.lastPathComponent, runs: model.count,
+  635|      2|                            medianPreprocessMs: Self.median(pre), medianInferenceMs: Self.median(model),
+  636|      2|                            medianPostprocessMs: Self.median(post))
+  637|      2|                    }
+  638|      2|
+  639|      2|                    // Threshold 0 keeps every pair, so the decoder has to apply the num_select cap.
+  640|      2|                    if let all = try? detector.detect(pixelBuffer, region: region, threshold: 0) {
+  641|      2|                        zero = SelfTestThresholdZero(
+  642|      2|                            image: url.lastPathComponent, numSelect: detector.numSelect,
+  643|    598|                            scores: all.detections.map(\.score))
+  644|      2|                    }
+  645|      2|                }
+  646|     16|            }
+  647|      2|
+  648|      2|            let report = SelfTestReport(
+  649|      2|                computeUnits: choice.rawValue, threshold: threshold, images: entries, timing: timing,
+  650|      2|                inputTensor: tensor, thresholdZero: zero)
+  651|      2|            DispatchQueue.main.async { MainActor.assumeIsolated { completion(report) } }
+  652|      2|        }
+  653|      2|    }
+  654|       |
+  655|      6|    private static func median(_ values: [Double]) -> Double {
+  656|      6|        let sorted = values.sorted()
+  657|      6|        guard !sorted.isEmpty else { return 0 }
+  658|      6|        return sorted.count % 2 == 1
+  659|      6|            ? sorted[sorted.count / 2]
+  660|      6|            : (sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2
+  661|      6|    }
+  662|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/CameraSource.swift:
+    1|       |import AVFoundation
+    2|       |
+    3|       |/// A camera the Mac can see: the built-in camera or a USB (UVC) camera.
+    4|       |nonisolated struct CameraInfo: Identifiable, Hashable, Sendable {
+    5|       |    let id: String
+    6|       |    let name: String
+    7|       |
+    8|      2|    static func available() -> [CameraInfo] {
+    9|      2|        AVCaptureDevice.DiscoverySession(
+   10|      2|            deviceTypes: [.builtInWideAngleCamera, .external],
+   11|      2|            mediaType: .video,
+   12|      2|            position: .unspecified
+   13|      2|        ).devices.map { CameraInfo(id: $0.uniqueID, name: $0.localizedName) }
+   14|      2|    }
+   15|       |}
+   16|       |
+   17|       |/// Reads BGRA frames from one camera with AVCaptureSession.
+   18|       |///
+   19|       |/// Frames arrive on a private serial queue through `onFrame`. The handler blocks that queue while a frame
+   20|       |/// is analyzed, and `alwaysDiscardsLateVideoFrames` drops the frames that arrive in the meantime.
+   21|       |nonisolated final class CameraSource: NSObject, @unchecked Sendable, AVCaptureVideoDataOutputSampleBufferDelegate {
+   22|       |    var onFrame: (@Sendable (CVPixelBuffer) -> Void)?
+   23|       |    var onError: (@Sendable (String) -> Void)?
+   24|       |
+   25|       |    private let deviceID: String
+   26|      0|    private let session = AVCaptureSession()
+   27|      0|    private let sessionQueue = DispatchQueue(label: "camera.session")
+   28|      0|    private let frameQueue = DispatchQueue(label: "camera.frames", qos: .userInitiated)
+   29|      0|    private var isConfigured = false
+   30|       |
+   31|      0|    init(deviceID: String) {
+   32|      0|        self.deviceID = deviceID
+   33|      0|    }
+   34|       |
+   35|      0|    func start() {
+   36|      0|        switch AVCaptureDevice.authorizationStatus(for: .video) {
+   37|      0|        case .authorized:
+   38|      0|            startSession()
+   39|      0|        case .notDetermined:
+   40|      0|            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
+   41|      0|                if granted {
+   42|      0|                    self?.startSession()
+   43|      0|                } else {
+   44|      0|                    self?.onError?("Camera access was not allowed. Turn it on in System Settings, Privacy and Security, Camera.")
+   45|      0|                }
+   46|      0|            }
+   47|      0|        default:
+   48|      0|            onError?("Camera access is off. Turn it on in System Settings, Privacy and Security, Camera.")
+   49|      0|        }
+   50|      0|    }
+   51|       |
+   52|      0|    func stop() {
+   53|      0|        sessionQueue.async { [weak self] in
+   54|      0|            self?.session.stopRunning()
+   55|      0|        }
+   56|      0|    }
+   57|       |
+   58|      0|    private func startSession() {
+   59|      0|        sessionQueue.async {
+   60|      0|            if !self.isConfigured { self.configure() }
+   61|      0|            if self.isConfigured { self.session.startRunning() }
+   62|      0|        }
+   63|      0|    }
+   64|       |
+   65|      0|    private func configure() {
+   66|      0|        session.beginConfiguration()
+   67|      0|        defer { session.commitConfiguration() }
+   68|      0|        if session.canSetSessionPreset(.hd1280x720) {
+   69|      0|            session.sessionPreset = .hd1280x720
+   70|      0|        }
+   71|      0|
+   72|      0|        guard let camera = AVCaptureDevice(uniqueID: deviceID),
+   73|      0|              let cameraInput = try? AVCaptureDeviceInput(device: camera),
+   74|      0|              session.canAddInput(cameraInput) else {
+   75|      0|            onError?("The camera could not be opened.")
+   76|      0|            return
+   77|      0|        }
+   78|      0|        session.addInput(cameraInput)
+   79|      0|
+   80|      0|        let videoOutput = AVCaptureVideoDataOutput()
+   81|      0|        videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+   82|      0|        // Drop frames that arrive while the previous one is still being analyzed.
+   83|      0|        videoOutput.alwaysDiscardsLateVideoFrames = true
+   84|      0|        videoOutput.setSampleBufferDelegate(self, queue: frameQueue)
+   85|      0|        guard session.canAddOutput(videoOutput) else {
+   86|      0|            onError?("The camera output could not be added.")
+   87|      0|            return
+   88|      0|        }
+   89|      0|        session.addOutput(videoOutput)
+   90|      0|        isConfigured = true
+   91|      0|    }
+   92|       |
+   93|       |    func captureOutput(
+   94|       |        _ output: AVCaptureOutput,
+   95|       |        didOutput sampleBuffer: CMSampleBuffer,
+   96|       |        from connection: AVCaptureConnection
+   97|      0|    ) {
+   98|      0|        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+   99|      0|        onFrame?(pixelBuffer)
+  100|      0|    }
+  101|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/ComputePlan.swift:
+    1|       |import CoreML
+    2|       |import Foundation
+    3|       |
+    4|       |/// The compute units a user can pick for Core ML.
+    5|       |nonisolated enum ComputeChoice: String, CaseIterable, Identifiable, Codable, Sendable {
+    6|       |    case cpuOnly
+    7|       |    case cpuAndGPU
+    8|       |    case cpuAndNeuralEngine
+    9|       |    case all
+   10|       |
+   11|    456|    var id: String { rawValue }
+   12|       |
+   13|    237|    var title: String {
+   14|    237|        switch self {
+   15|    237|        case .cpuOnly: return "CPU only"
+   16|    237|        case .cpuAndGPU: return "CPU and GPU"
+   17|    237|        case .cpuAndNeuralEngine: return "CPU and Neural Engine"
+   18|    237|        case .all: return "All (CPU, GPU, Neural Engine)"
+   19|    237|        }
+   20|    237|    }
+   21|       |
+   22|     12|    var computeUnits: MLComputeUnits {
+   23|     12|        switch self {
+   24|     12|        case .cpuOnly: return .cpuOnly
+   25|     12|        case .cpuAndGPU: return .cpuAndGPU
+   26|     12|        case .cpuAndNeuralEngine: return .cpuAndNeuralEngine
+   27|     12|        case .all: return .all
+   28|     12|        }
+   29|     12|    }
+   30|       |}
+   31|       |
+   32|       |/// Where Core ML plans to run the model's operations, read with MLComputePlan (macOS 14.4 or later).
+   33|       |nonisolated struct ComputePlanSummary: Codable, Sendable {
+   34|       |    let computeUnits: String
+   35|       |    let operations: Int
+   36|       |    let cpu: Int
+   37|       |    let gpu: Int
+   38|       |    let neuralEngine: Int
+   39|       |    /// Share of Core ML's estimated work on each device, from 0 to 1.
+   40|       |    let cpuShare: Double
+   41|       |    let gpuShare: Double
+   42|       |    let neuralEngineShare: Double
+   43|       |
+   44|    215|    var text: String {
+   45|    215|        var parts: [String] = []
+   46|    215|        if gpu > 0 { parts.append("\(gpu) on GPU") }
+   47|    215|        if neuralEngine > 0 { parts.append("\(neuralEngine) on Neural Engine") }
+   48|    215|        if cpu > 0 { parts.append("\(cpu) on CPU") }
+   49|    215|        return parts.isEmpty ? "No operations" : parts.joined(separator: ", ")
+   50|    215|    }
+   51|       |}
+   52|       |
+   53|       |nonisolated enum ComputePlanReader {
+   54|       |    /// Returns nil before macOS 14.4, where MLComputePlan is not available.
+   55|     10|    static func summary(modelURL: URL, choice: ComputeChoice) async throws -> ComputePlanSummary? {
+   56|     10|        guard #available(macOS 14.4, *) else { return nil }
+   57|     10|        let configuration = MLModelConfiguration()
+   58|     10|        configuration.computeUnits = choice.computeUnits
+   59|     10|        let plan = try await MLComputePlan.load(contentsOf: modelURL, configuration: configuration)
+   60|     10|        return summarize(plan, choice: choice)
+   61|     10|    }
+   62|       |
+   63|       |    /// The position of a compute device in the counts: 0 CPU, 1 GPU, 2 Neural Engine.
+   64|  6.55k|    static func slot(of device: MLComputeDevice) -> Int {
+   65|  6.55k|        switch device {
+   66|  6.55k|        case .cpu: return 0
+   67|  6.55k|        case .gpu: return 1
+   68|  6.55k|        case .neuralEngine: return 2
+   69|  6.55k|        @unknown default: return 0
+   70|  6.55k|        }
+   71|  6.55k|    }
+   72|       |
+   73|       |    @available(macOS 14.4, *)
+   74|     10|    private static func summarize(_ plan: MLComputePlan, choice: ComputeChoice) -> ComputePlanSummary? {
+   75|     10|        guard case let .program(program) = plan.modelStructure,
+   76|     10|              let main = program.functions["main"] else { return nil }
+   77|     10|
+   78|     10|        var counts = [0, 0, 0]  // CPU, GPU, Neural Engine
+   79|     10|        var weights = [0.0, 0.0, 0.0]
+   80|     10|        var operations = 0
+   81|     10|
+   82|     10|        // The operations of the main function, as in the MLComputePlan documentation.
+   83|  16.6k|        for operation in main.block.operations {
+   84|  16.6k|            guard let usage = plan.deviceUsage(for: operation) else { continue }
+   85|  6.55k|            operations += 1
+   86|  6.55k|            let index = slot(of: usage.preferred)
+   87|  6.55k|            counts[index] += 1
+   88|  6.55k|            weights[index] += plan.estimatedCost(of: operation)?.weight ?? 0
+   89|  6.55k|        }
+   90|     10|
+   91|     30|        let total = max(weights.reduce(0, +), .leastNonzeroMagnitude)
+   92|     10|        return ComputePlanSummary(
+   93|     10|            computeUnits: choice.rawValue,
+   94|     10|            operations: operations,
+   95|     10|            cpu: counts[0],
+   96|     10|            gpu: counts[1],
+   97|     10|            neuralEngine: counts[2],
+   98|     10|            cpuShare: weights[0] / total,
+   99|     10|            gpuShare: weights[1] / total,
+  100|     10|            neuralEngineShare: weights[2] / total)
+  101|     10|    }
+  102|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/ContentView.swift:
+    1|       |import SwiftUI
+    2|       |
+    3|       |struct ContentView: View {
+    4|       |    @ObservedObject var model: InspectionViewModel
+    5|       |
+    6|    213|    var body: some View {
+    7|    213|        HStack(spacing: 0) {
+    8|    213|            BoardView(model: model)
+    9|    213|            Divider()
+   10|    213|            InspectorPanel(model: model)
+   11|    213|                .frame(width: 330)
+   12|    213|        }
+   13|    213|        .toolbar {
+   14|    213|            ToolbarItemGroup(placement: .primaryAction) {
+   15|    213|                Menu {
+   16|    213|                    ForEach(model.cameras) { camera in
+   17|      0|                        Button(camera.name) { model.selectCamera(camera) }
+   18|      0|                    }
+   19|    213|                    if model.cameras.isEmpty {
+   20|    213|                        Text("No camera found")
+   21|    426|                    }
+   22|    426|                    Divider()
+   23|    426|                    Button("Open Image Files…") { model.chooseImageFiles() }
+   24|    426|                    Button("Open Image Folder…") { model.chooseFolder() }
+   25|    426|                    Button("Open Video…") { model.chooseVideo() }
+   26|    426|                    Divider()
+   27|    426|                    Button("Refresh Cameras") { model.refreshCameras() }
+   28|    426|                } label: {
+   29|    213|                    Label(model.sourceTitle, systemImage: model.sourceIcon)
+   30|    213|                }
+   31|    213|                if model.isVideo {
+   32|    159|                    Button {
+   33|      0|                        model.togglePause()
+   34|    159|                    } label: {
+   35|    159|                        Label(model.videoState == .paused ? "Play" : "Pause",
+   36|    159|                              systemImage: model.videoState == .paused ? "play.fill" : "pause.fill")
+   37|    159|                    }
+   38|    159|                    .disabled(model.videoState == .ended)
+   39|    318|                }
+   40|    318|                Button {
+   41|      0|                    model.nextImage()
+   42|    213|                } label: {
+   43|    213|                    Label("Next Board", systemImage: "forward.frame")
+   44|    213|                }
+   45|    318|                .disabled(!model.isImageList)
+   46|    318|                Button {
+   47|      0|                    model.inspectNow()
+   48|    213|                } label: {
+   49|    213|                    Label("Inspect Board", systemImage: "checkmark.seal")
+   50|    213|                }
+   51|    318|                .disabled(!model.isStream)
+   52|    318|            }
+   53|    213|        }
+   54|    213|        .task { model.start() }
+   55|    213|    }
+   56|       |}
+   57|       |
+   58|       |/// The board image with its defects, the verdict banner and a status bar.
+   59|       |struct BoardView: View {
+   60|       |    @ObservedObject var model: InspectionViewModel
+   61|       |
+   62|    213|    var body: some View {
+   63|    213|        VStack(spacing: 0) {
+   64|    213|            GeometryReader { geometry in
+   65|    213|                ZStack {
+   66|    213|                    Color(white: 0.11)
+   67|    213|                    if let frame = model.frame {
+   68|    201|                        let layout = FitLayout(
+   69|    201|                            imageSize: CGSize(width: frame.width, height: frame.height),
+   70|    201|                            viewSize: geometry.size)
+   71|    201|                        Image(decorative: frame, scale: 1)
+   72|    201|                            .resizable()
+   73|    201|                            .aspectRatio(contentMode: .fit)
+   74|    201|                            .frame(width: geometry.size.width, height: geometry.size.height)
+   75|    201|                        DetectionOverlay(detections: model.detections, region: model.region, layout: layout)
+   76|    201|                    } else {
+   77|     12|                        VStack(spacing: 10) {
+   78|     12|                            if model.status.hasPrefix("Loading") { ProgressView() }
+   79|      8|                            Text(model.status.isEmpty ? "Waiting for the first frame" : model.status)
+   80|      8|                                .foregroundStyle(.secondary)
+   81|      8|                        }
+   82|     12|                        .environment(\.colorScheme, .dark)  // light text on the dark image area
+   83|     12|                    }
+   84|    213|                }
+   85|    213|                .overlay(alignment: .topLeading) {
+   86|    213|                    if let verdict = model.verdict, model.frame != nil {
+   87|    201|                        VerdictBanner(verdict: verdict, defects: model.detections.count)
+   88|    201|                            .padding(14)
+   89|    402|                    }
+   90|    402|                }
+   91|    213|            }
+   92|    213|            Divider()
+   93|    213|            StatusBar(model: model)
+   94|    213|        }
+   95|    213|    }
+   96|       |}
+   97|       |
+   98|       |struct VerdictBanner: View {
+   99|       |    let verdict: Verdict
+  100|       |    let defects: Int
+  101|       |
+  102|     50|    var body: some View {
+  103|     50|        HStack(spacing: 10) {
+  104|     50|            Text(verdict.rawValue)
+  105|     50|                .font(.system(size: 22, weight: .heavy, design: .rounded))
+  106|     50|            Text(defects == 1 ? "1 defect" : "\(defects) defects")
+  107|     50|                .font(.system(size: 14, weight: .semibold))
+  108|     50|                .opacity(0.9)
+  109|     50|        }
+  110|     50|        .foregroundStyle(.white)
+  111|     50|        .padding(.horizontal, 14)
+  112|     50|        .padding(.vertical, 8)
+  113|     50|        .background(Style.color(for: verdict), in: RoundedRectangle(cornerRadius: 8))
+  114|     50|        .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+  115|     50|    }
+  116|       |}
+  117|       |
+  118|       |struct StatusBar: View {
+  119|       |    @ObservedObject var model: InspectionViewModel
+  120|       |
+  121|    213|    var body: some View {
+  122|    213|        HStack(spacing: 14) {
+  123|    213|            Label(model.sourceTitle, systemImage: model.sourceIcon)
+  124|    213|            if !model.boardName.isEmpty {
+  125|    201|                Text(model.boardName).foregroundStyle(.secondary)
+  126|    402|            }
+  127|    402|            if model.isImageList, !model.imageList.isEmpty {
+  128|     44|                Text("Board \(model.imageIndex + 1) of \(model.imageList.count)").foregroundStyle(.secondary)
+  129|     88|            }
+  130|     88|            Spacer()
+  131|     88|            if !model.status.isEmpty, model.frame != nil {
+  132|      2|                Text(model.status).foregroundStyle(.orange).lineLimit(1)
+  133|      4|            }
+  134|    201|            if model.modelMs > 0 {
+  135|    201|                Text(String(format: "Model %.1f ms", model.modelMs)).monospacedDigit()
+  136|    402|            }
+  137|    402|            if model.isStream, model.fps > 0 {
+  138|    153|                Text(String(format: "%.1f frames/s", model.fps)).monospacedDigit()
+  139|    306|            }
+  140|    306|            Text(model.computeChoice.title).foregroundStyle(.secondary)
+  141|    306|        }
+  142|    213|        .font(.system(size: 12))
+  143|    213|        .padding(.horizontal, 12)
+  144|    213|        .padding(.vertical, 7)
+  145|    213|        .background(.bar)
+  146|    213|    }
+  147|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Detection.swift:
+    1|       |import CoreGraphics
+    2|       |import Foundation
+    3|       |
+    4|       |/// One defect found by RF-DETR. `rect` is in pixels of the analyzed frame, origin at the top left.
+    5|       |nonisolated struct Detection: Identifiable, Sendable {
+    6|      0|    let id = UUID()
+    7|       |    let classId: Int
+    8|       |    let label: String
+    9|       |    let score: Float
+   10|       |    let rect: CGRect
+   11|       |}
+   12|       |
+   13|       |/// The result of one inspection.
+   14|       |nonisolated enum Verdict: String, Codable, Sendable {
+   15|       |    case pass = "PASS"
+   16|       |    case review = "REVIEW"
+   17|       |    case fail = "FAIL"
+   18|       |}
+   19|       |
+   20|       |/// Turns detections into a verdict with two thresholds.
+   21|       |///
+   22|       |/// The detector keeps every defect that scores above the review threshold.
+   23|       |/// A board fails when any defect scores at or above the fail threshold.
+   24|       |/// A board goes to review when its highest score sits between the two thresholds.
+   25|       |nonisolated struct InspectionRules: Sendable {
+   26|      4|    var failThreshold: Float = 0.5
+   27|      4|    var reviewThreshold: Float = 0.3
+   28|       |
+   29|    165|    func verdict(for detections: [Detection]) -> Verdict {
+   30|    239|        let highest = detections.map(\.score).max() ?? 0
+   31|    165|        if highest >= failThreshold { return .fail }
+   32|     50|        if highest > reviewThreshold { return .review }
+   33|     42|        return .pass
+   34|    165|    }
+   35|       |}
+   36|       |
+   37|       |/// Number of defects of one class on the current board.
+   38|       |nonisolated struct ClassCount: Identifiable, Sendable {
+   39|       |    let classId: Int
+   40|       |    let label: String
+   41|       |    let count: Int
+   42|  3.33k|    var id: Int { classId }
+   43|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/DetectionOverlay.swift:
+    1|       |import SwiftUI
+    2|       |
+    3|       |/// Maps frame pixels to view points for a frame drawn with aspect fit, so the whole board stays visible.
+    4|       |nonisolated struct FitLayout {
+    5|       |    let scale: CGFloat
+    6|       |    let offset: CGPoint
+    7|       |    let drawnSize: CGSize
+    8|       |
+    9|    229|    init(imageSize: CGSize, viewSize: CGSize) {
+   10|    229|        scale = min(viewSize.width / max(imageSize.width, 1), viewSize.height / max(imageSize.height, 1))
+   11|    229|        drawnSize = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)
+   12|    229|        offset = CGPoint(x: (viewSize.width - drawnSize.width) / 2, y: (viewSize.height - drawnSize.height) / 2)
+   13|    229|    }
+   14|       |
+   15|    386|    func convert(_ rect: CGRect) -> CGRect {
+   16|    386|        CGRect(
+   17|    386|            x: rect.minX * scale + offset.x,
+   18|    386|            y: rect.minY * scale + offset.y,
+   19|    386|            width: rect.width * scale,
+   20|    386|            height: rect.height * scale)
+   21|    386|    }
+   22|       |}
+   23|       |
+   24|       |/// Colors for the defect classes and the verdicts.
+   25|       |nonisolated enum Style {
+   26|       |    /// The class colors of the PCB Defect Detection project on Roboflow.
+   27|       |    static let classColors: [String: Color] = [
+   28|       |        "missing_hole": Color(red: 0.78, green: 0.99, blue: 0.00),
+   29|       |        "mouse_bite": Color(red: 0.53, green: 0.13, blue: 1.00),
+   30|       |        "open_circuit": Color(red: 1.00, green: 0.00, blue: 0.34),
+   31|       |    ]
+   32|       |
+   33|       |    static let fallbackColors: [Color] = [
+   34|       |        Color(red: 0.00, green: 0.72, blue: 0.92),
+   35|       |        Color(red: 1.00, green: 0.50, blue: 0.00),
+   36|       |        Color(red: 0.00, green: 0.85, blue: 0.64),
+   37|       |    ]
+   38|       |
+   39|    912|    static func color(for label: String, classId: Int) -> Color {
+   40|    912|        classColors[label] ?? fallbackColors[classId % fallbackColors.count]
+   41|    912|    }
+   42|       |
+   43|       |    /// Light label text on the purple class, dark text on the bright ones.
+   44|    279|    static func textColor(for label: String) -> Color {
+   45|    279|        label == "mouse_bite" ? .white : .black
+   46|    279|    }
+   47|       |
+   48|    445|    static func color(for verdict: Verdict) -> Color {
+   49|    445|        switch verdict {
+   50|    445|        case .pass: return Color(red: 0.13, green: 0.70, blue: 0.33)
+   51|    445|        case .review: return Color(red: 0.98, green: 0.65, blue: 0.05)
+   52|    445|        case .fail: return Color(red: 0.90, green: 0.12, blue: 0.20)
+   53|    445|        }
+   54|    445|    }
+   55|       |
+   56|       |    /// "missing_hole" becomes "missing hole".
+   57|    912|    static func displayName(_ label: String) -> String {
+   58|    912|        label.replacingOccurrences(of: "_", with: " ")
+   59|    912|    }
+   60|       |}
+   61|       |
+   62|       |/// Draws the inspection area and a box with a "label score%" tag for every defect.
+   63|       |struct DetectionOverlay: View {
+   64|       |    let detections: [Detection]
+   65|       |    let region: CGRect?
+   66|       |    let layout: FitLayout
+   67|    201|    var lineWidth: CGFloat = 2.5
+   68|    201|    var fontSize: CGFloat = 11
+   69|       |
+   70|    151|    var body: some View {
+   71|    151|        Canvas { context, size in
+   72|    151|            if let region {
+   73|    107|                let area = layout.convert(region)
+   74|    107|                context.stroke(
+   75|    107|                    Path(area),
+   76|    107|                    with: .color(.white.opacity(0.85)),
+   77|    107|                    style: StrokeStyle(lineWidth: 1.5, dash: [8, 6]))
+   78|    107|            }
+   79|    279|            for detection in detections {
+   80|    279|                let box = layout.convert(detection.rect)
+   81|    279|                let color = Style.color(for: detection.label, classId: detection.classId)
+   82|    279|                context.stroke(Path(roundedRect: box, cornerRadius: 2), with: .color(color), lineWidth: lineWidth)
+   83|    279|
+   84|    279|                let tagText = context.resolve(
+   85|    279|                    Text("\(Style.displayName(detection.label)) \(Int((detection.score * 100).rounded()))%")
+   86|    279|                        .font(.system(size: fontSize, weight: .semibold))
+   87|    279|                        .foregroundStyle(Style.textColor(for: detection.label)))
+   88|    279|                let textSize = tagText.measure(in: CGSize(width: 400, height: 60))
+   89|    279|                let tagWidth = textSize.width + 10, tagHeight = textSize.height + 4
+   90|    279|                // The tag sits above the box and never leaves the view.
+   91|    279|                let tag = CGRect(
+   92|    279|                    x: min(max(box.minX - lineWidth / 2, 0), size.width - tagWidth),
+   93|    279|                    y: min(max(box.minY - tagHeight, 0), size.height - tagHeight),
+   94|    279|                    width: tagWidth,
+   95|    279|                    height: tagHeight)
+   96|    279|                context.fill(Path(roundedRect: tag, cornerRadius: 3), with: .color(color))
+   97|    279|                context.draw(tagText, at: CGPoint(x: tag.midX, y: tag.midY))
+   98|    279|            }
+   99|    151|        }
+  100|    151|        .allowsHitTesting(false)
+  101|    151|    }
+  102|       |}
+  103|       |
+  104|       |/// A board image with its defects drawn on top, at the image's own pixel size.
+  105|       |/// Rendered with ImageRenderer to save evidence images for boards that do not pass.
+  106|       |struct EvidenceView: View {
+  107|       |    let image: CGImage
+  108|       |    let detections: [Detection]
+  109|       |    let region: CGRect?
+  110|       |    let verdict: Verdict
+  111|       |    let title: String
+  112|       |
+  113|     28|    var body: some View {
+  114|     28|        let size = CGSize(width: image.width, height: image.height)
+  115|     28|        let layout = FitLayout(imageSize: size, viewSize: size)
+  116|     28|        let scale = max(size.width, size.height) / 640
+  117|     28|        ZStack(alignment: .topLeading) {
+  118|     28|            Image(decorative: image, scale: 1)
+  119|     28|                .resizable()
+  120|     28|                .frame(width: size.width, height: size.height)
+  121|     28|            DetectionOverlay(
+  122|     28|                detections: detections, region: region, layout: layout,
+  123|     28|                lineWidth: 2.5 * scale, fontSize: 11 * scale)
+  124|     28|            Text("\(verdict.rawValue)  \(title)")
+  125|     28|                .font(.system(size: 13 * scale, weight: .bold))
+  126|     28|                .foregroundStyle(.white)
+  127|     28|                .padding(.horizontal, 8 * scale)
+  128|     28|                .padding(.vertical, 4 * scale)
+  129|     28|                .background(Style.color(for: verdict), in: RoundedRectangle(cornerRadius: 4 * scale))
+  130|     28|                .padding(8 * scale)
+  131|     28|        }
+  132|     28|        .frame(width: size.width, height: size.height)
+  133|     28|    }
+  134|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/ImageFiles.swift:
+    1|       |import CoreGraphics
+    2|       |import CoreVideo
+    3|       |import Foundation
+    4|       |import ImageIO
+    5|       |import UniformTypeIdentifiers
+    6|       |
+    7|       |/// Reading board images from disk and turning them into the BGRA frames the detector reads.
+    8|       |nonisolated enum ImageFiles {
+    9|       |    static let extensions: Set<String> = ["png", "jpg", "jpeg", "tif", "tiff", "bmp", "heic"]
+   10|       |
+   11|       |    /// Image files in a folder, sorted by name.
+   12|      2|    static func images(in folder: URL) -> [URL] {
+   13|      2|        let files = (try? FileManager.default.contentsOfDirectory(
+   14|      2|            at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+   15|      2|        return files
+   16|      2|            .filter { extensions.contains($0.pathExtension.lowercased()) }
+   17|      2|            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+   18|      2|    }
+   19|       |
+   20|     38|    static func loadImage(at url: URL) -> CGImage? {
+   21|     38|        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+   22|     38|        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+   23|     38|    }
+   24|       |
+   25|       |    /// Draws a CGImage into a new BGRA pixel buffer, the same format the camera delivers.
+   26|       |    /// The context uses the image's own RGB color space, so the pixel values are not color converted.
+   27|     38|    static func makePixelBuffer(from image: CGImage) -> CVPixelBuffer? {
+   28|     38|        let attributes = [
+   29|     38|            kCVPixelBufferCGImageCompatibilityKey: true,
+   30|     38|            kCVPixelBufferCGBitmapContextCompatibilityKey: true,
+   31|     38|        ] as CFDictionary
+   32|     38|        var buffer: CVPixelBuffer?
+   33|     38|        CVPixelBufferCreate(kCFAllocatorDefault, image.width, image.height, kCVPixelFormatType_32BGRA, attributes, &buffer)
+   34|     38|        guard let buffer else { return nil }
+   35|     38|
+   36|     38|        CVPixelBufferLockBaseAddress(buffer, [])
+   37|     38|        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+   38|     38|        let space = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
+   39|     38|            ?? CGColorSpace(name: CGColorSpace.sRGB)!
+   40|     38|        guard let context = CGContext(
+   41|     38|            data: CVPixelBufferGetBaseAddress(buffer),
+   42|     38|            width: image.width,
+   43|     38|            height: image.height,
+   44|     38|            bitsPerComponent: 8,
+   45|     38|            bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
+   46|     38|            space: space,
+   47|     38|            bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+   48|     38|        else { return nil }
+   49|     38|        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+   50|     38|        return buffer
+   51|     38|    }
+   52|       |
+   53|       |    /// Writes a JPEG file, used for the evidence image of a board that did not pass.
+   54|       |    @discardableResult
+   55|     28|    static func writeJPEG(_ image: CGImage, to url: URL, quality: Double = 0.88) -> Bool {
+   56|     28|        guard let destination = CGImageDestinationCreateWithURL(
+   57|     28|            url as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else { return false }
+   58|     28|        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+   59|     28|        return CGImageDestinationFinalize(destination)
+   60|     28|    }
+   61|       |
+   62|       |    /// Writes a PNG file, used for the CI snapshots.
+   63|       |    @discardableResult
+   64|     32|    static func writePNG(_ image: CGImage, to url: URL) -> Bool {
+   65|     32|        guard let destination = CGImageDestinationCreateWithURL(
+   66|     32|            url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return false }
+   67|     32|        CGImageDestinationAddImage(destination, image, nil)
+   68|     32|        return CGImageDestinationFinalize(destination)
+   69|     32|    }
+   70|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectionLog.swift:
+    1|       |import AppKit
+    2|       |import Foundation
+    3|       |import SwiftUI
+    4|       |
+    5|       |/// One inspected board, as written to the CSV log.
+    6|       |nonisolated struct InspectionRecord: Identifiable, Sendable {
+    7|      0|    let id = UUID()
+    8|       |    let time: Date
+    9|       |    let boardID: String
+   10|       |    let source: String
+   11|       |    let verdict: Verdict
+   12|       |    let counts: [Int: Int]
+   13|       |    let maxScore: Float
+   14|       |    let modelMs: Double
+   15|       |    let evidenceFile: String?
+   16|       |
+   17|    252|    var defects: Int { counts.values.reduce(0, +) }
+   18|       |}
+   19|       |
+   20|       |/// Appends every inspection to a CSV file and saves an evidence image for each board that does not pass.
+   21|       |///
+   22|       |/// Files live in the app's Documents folder. With the App Sandbox on, that is
+   23|       |/// ~/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector.
+   24|       |@MainActor
+   25|       |final class InspectionLog {
+   26|       |    let folder: URL
+   27|       |    let csvURL: URL
+   28|       |    let evidenceFolder: URL
+   29|       |
+   30|      2|    private var classes: [(id: Int, name: String)] = []
+   31|      2|    private let io = DispatchQueue(label: "pcb.log", qos: .utility)
+   32|      2|    private let timestamp: ISO8601DateFormatter = {
+   33|      2|        let formatter = ISO8601DateFormatter()
+   34|      2|        formatter.formatOptions = [.withInternetDateTime]
+   35|      2|        formatter.timeZone = .current
+   36|      2|        return formatter
+   37|      2|    }()
+   38|       |
+   39|      2|    init() {
+   40|      2|        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+   41|      2|        folder = documents.appendingPathComponent("PCBInspector", isDirectory: true)
+   42|      2|        csvURL = folder.appendingPathComponent("inspection-log.csv")
+   43|      2|        evidenceFolder = folder.appendingPathComponent("evidence", isDirectory: true)
+   44|      2|        try? FileManager.default.createDirectory(at: evidenceFolder, withIntermediateDirectories: true)
+   45|      2|    }
+   46|       |
+   47|       |    /// Sets the class columns and writes the header when the file is new.
+   48|      2|    func configure(classNames: [Int: String]) {
+   49|      6|        classes = classNames.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
+   50|      2|        guard !FileManager.default.fileExists(atPath: csvURL.path) else { return }
+   51|      1|        let header = ["timestamp", "board_id", "source", "verdict", "defects"]
+   52|      3|            + classes.map(\.name)
+   53|      1|            + ["max_score", "model_ms", "evidence_image"]
+   54|      1|        write(header.joined(separator: ",") + "\n", append: false)
+   55|      1|    }
+   56|       |
+   57|       |    /// Logs one board. `evidence` is rendered on the main actor, then written in the background.
+   58|     28|    func append(_ record: InspectionRecord, evidence: CGImage?) {
+   59|     28|        var fields = [
+   60|     28|            timestamp.string(from: record.time),
+   61|     28|            Self.escape(record.boardID),
+   62|     28|            Self.escape(record.source),
+   63|     28|            record.verdict.rawValue,
+   64|     28|            String(record.defects),
+   65|     28|        ]
+   66|     84|        fields += classes.map { String(record.counts[$0.id] ?? 0) }
+   67|     28|        fields += [
+   68|     28|            String(format: "%.3f", record.maxScore),
+   69|     28|            String(format: "%.1f", record.modelMs),
+   70|     28|            record.evidenceFile.map { "evidence/\($0)" } ?? "",
+   71|     28|        ]
+   72|     28|        write(fields.joined(separator: ",") + "\n", append: true)
+   73|     28|
+   74|     28|        if let evidence, let file = record.evidenceFile {
+   75|     28|            let url = evidenceFolder.appendingPathComponent(file)
+   76|     28|            io.async { ImageFiles.writeJPEG(evidence, to: url) }
+   77|     28|        }
+   78|     28|    }
+   79|       |
+   80|       |    /// Renders a board with its defects and the verdict, at the image's own size.
+   81|     28|    func renderEvidence(_ result: FrameResult, verdict: Verdict, title: String) -> CGImage? {
+   82|     28|        let renderer = ImageRenderer(content: EvidenceView(
+   83|     28|            image: result.image,
+   84|     28|            detections: result.detections,
+   85|     28|            region: result.origin == .stream ? result.region : nil,
+   86|     28|            verdict: verdict,
+   87|     28|            title: title))
+   88|     28|        renderer.scale = 1
+   89|     28|        return renderer.cgImage
+   90|     28|    }
+   91|       |
+   92|       |    /// A file name that is safe on every file system.
+   93|     28|    static func evidenceName(time: Date, boardID: String, verdict: Verdict) -> String {
+   94|     28|        let formatter = DateFormatter()
+   95|     28|        formatter.dateFormat = "yyyyMMdd-HHmmss"
+   96|     28|        let stem = boardID.replacingOccurrences(of: "[^A-Za-z0-9_-]+", with: "-", options: .regularExpression)
+   97|     28|        return "\(formatter.string(from: time))-\(stem)-\(verdict.rawValue.lowercased()).jpg"
+   98|     28|    }
+   99|       |
+  100|      0|    func exportCopy(to url: URL) throws {
+  101|      0|        io.sync {}  // let pending writes finish
+  102|      0|        if FileManager.default.fileExists(atPath: url.path) {
+  103|      0|            try FileManager.default.removeItem(at: url)
+  104|      0|        }
+  105|      0|        try FileManager.default.copyItem(at: csvURL, to: url)
+  106|      0|    }
+  107|       |
+  108|      0|    func revealInFinder() {
+  109|      0|        NSWorkspace.shared.activateFileViewerSelecting([csvURL])
+  110|      0|    }
+  111|       |
+  112|     29|    private func write(_ text: String, append: Bool) {
+  113|     29|        let url = csvURL
+  114|     29|        io.async {
+  115|     29|            let data = Data(text.utf8)
+  116|     29|            if append, let handle = try? FileHandle(forWritingTo: url) {
+  117|     28|                handle.seekToEndOfFile()
+  118|     28|                handle.write(data)
+  119|     28|                try? handle.close()
+  120|     28|            } else {
+  121|      1|                try? data.write(to: url, options: .atomic)
+  122|      1|            }
+  123|     29|        }
+  124|     29|    }
+  125|       |
+  126|     56|    private static func escape(_ field: String) -> String {
+  127|    776|        guard field.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" }) else { return field }
+  128|      0|        return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+  129|     56|    }
+  130|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectionPipeline.swift:
+    1|       |import CoreML
+    2|       |import CoreVideo
+    3|       |import Foundation
+    4|       |import QuartzCore
+    5|       |import VideoToolbox
+    6|       |
+    7|       |/// Everything the window needs for one analyzed frame. CGImage is immutable, so sharing it is safe.
+    8|       |nonisolated struct FrameResult: @unchecked Sendable {
+    9|       |    nonisolated enum Origin: Sendable {
+   10|       |        /// A camera or video frame, analyzed in the inspection area and logged with Inspect Board.
+   11|       |        case stream
+   12|       |        /// An image file, analyzed whole and logged right away.
+   13|       |        case file
+   14|       |    }
+   15|       |
+   16|       |    let image: CGImage
+   17|       |    let name: String
+   18|       |    let origin: Origin
+   19|       |    let detections: [Detection]
+   20|       |    /// The part of the frame the model analyzed, in frame pixels.
+   21|       |    let region: CGRect
+   22|       |    let preprocessMs: Double
+   23|       |    let inferenceMs: Double
+   24|       |    let postprocessMs: Double
+   25|       |    /// When the frame finished processing, used for the frame rate readout.
+   26|       |    let processedAt: CFTimeInterval
+   27|       |}
+   28|       |
+   29|       |/// Facts about the loaded model, shown in the window.
+   30|       |nonisolated struct ModelInfo: Sendable {
+   31|       |    let variant: String
+   32|       |    let precision: String
+   33|       |    let inputWidth: Int
+   34|       |    let inputHeight: Int
+   35|       |    let classNames: [Int: String]
+   36|       |    let modelURL: URL
+   37|       |    let loadMs: Double
+   38|       |}
+   39|       |
+   40|       |/// Loads RF-DETR and runs it on camera frames, video frames and image files, off the main thread.
+   41|       |/// Every call into the detector happens on `queue`. Results and messages are delivered on the main queue.
+   42|       |nonisolated final class InspectionPipeline: @unchecked Sendable {
+   43|       |    var onResult: (@MainActor (FrameResult) -> Void)?
+   44|       |    var onStatus: (@MainActor (String) -> Void)?
+   45|       |
+   46|      2|    let queue = DispatchQueue(label: "pcb.pipeline", qos: .userInitiated)
+   47|       |    private(set) var detector: RFDETRDetector?
+   48|       |
+   49|      2|    private let lock = NSLock()
+   50|      2|    private var currentThreshold: Float = 0.3
+   51|      2|    private var currentSquareRegion = true
+   52|      2|    private var frameCount = 0
+   53|      2|    private var lastLogTime = CACurrentMediaTime()
+   54|       |
+   55|       |    /// Detection threshold, read on the pipeline queue and written from the UI.
+   56|       |    var threshold: Float {
+   57|    151|        get { lock.withLock { currentThreshold } }
+   58|      2|        set { lock.withLock { currentThreshold = newValue } }
+   59|       |    }
+   60|       |
+   61|       |    /// Camera and video frames are analyzed in the centered square of the frame when this is on.
+   62|       |    var useSquareRegion: Bool {
+   63|    129|        get { lock.withLock { currentSquareRegion } }
+   64|     10|        set { lock.withLock { currentSquareRegion = newValue } }
+   65|       |    }
+   66|       |
+   67|       |    /// Loads the model with the chosen compute units and runs one warm-up prediction.
+   68|      2|    func load(_ choice: ComputeChoice, completion: @escaping @MainActor (Result<ModelInfo, Error>) -> Void) {
+   69|      2|        queue.async {
+   70|      2|            let result: Result<ModelInfo, Error>
+   71|      2|            do {
+   72|      2|                self.detector = nil
+   73|      2|                let started = CACurrentMediaTime()
+   74|      2|                let detector = try RFDETRDetector(computeUnits: choice.computeUnits)
+   75|      2|                try detector.warmUp()
+   76|      2|                let loadMs = (CACurrentMediaTime() - started) * 1000
+   77|      2|                self.detector = detector
+   78|      2|                self.log(String(format: "RF-DETR loaded with %@ in %.0f ms", choice.rawValue, loadMs))
+   79|      2|                result = .success(ModelInfo(
+   80|      2|                    variant: detector.variant,
+   81|      2|                    precision: detector.precision,
+   82|      2|                    inputWidth: detector.inputWidth,
+   83|      2|                    inputHeight: detector.inputHeight,
+   84|      2|                    classNames: detector.classNames,
+   85|      2|                    modelURL: detector.modelURL,
+   86|      2|                    loadMs: loadMs))
+   87|      2|            } catch {
+   88|      0|                self.log("RF-DETR failed to load: \(error.localizedDescription)")
+   89|      0|                result = .failure(error)
+   90|      2|            }
+   91|      2|            DispatchQueue.main.async {
+   92|      2|                MainActor.assumeIsolated { completion(result) }
+   93|      2|            }
+   94|      2|        }
+   95|      2|    }
+   96|       |
+   97|       |    /// Camera and video frames arrive on their source's own queue. This blocks that queue while the frame
+   98|       |    /// is analyzed, so the source drops the frames that arrive in the meantime.
+   99|    129|    func processStreamFrame(_ pixelBuffer: CVPixelBuffer, name: String) {
+  100|    129|        queue.sync {
+  101|    129|            let width = CVPixelBufferGetWidth(pixelBuffer), height = CVPixelBufferGetHeight(pixelBuffer)
+  102|    129|            let region = useSquareRegion
+  103|    129|                ? Self.squareRegion(width: width, height: height)
+  104|    129|                : CGRect(x: 0, y: 0, width: width, height: height)
+  105|    129|            var image: CGImage?
+  106|    129|            VTCreateCGImageFromCVPixelBuffer(pixelBuffer, options: nil, imageOut: &image)
+  107|    129|            guard let image else { return }
+  108|    129|            analyze(pixelBuffer, image: image, name: name, origin: .stream, region: region)
+  109|    129|        }
+  110|    129|    }
+  111|       |
+  112|       |    /// Decodes and analyzes one image file. The whole image is analyzed.
+  113|     22|    func processImage(at url: URL) {
+  114|     22|        queue.async {
+  115|     22|            guard let image = ImageFiles.loadImage(at: url),
+  116|     22|                  let pixelBuffer = ImageFiles.makePixelBuffer(from: image) else {
+  117|      0|                self.post(status: "Could not read \(url.lastPathComponent)")
+  118|      0|                return
+  119|     22|            }
+  120|     22|            let region = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+  121|     22|            self.analyze(pixelBuffer, image: image, name: url.lastPathComponent, origin: .file, region: region)
+  122|     22|        }
+  123|     22|    }
+  124|       |
+  125|       |    /// The centered square of a frame, the inspection area for camera and video frames.
+  126|     64|    static func squareRegion(width: Int, height: Int) -> CGRect {
+  127|     64|        let side = min(width, height)
+  128|     64|        return CGRect(x: (width - side) / 2, y: (height - side) / 2, width: side, height: side)
+  129|     64|    }
+  130|       |
+  131|       |    /// Runs on `queue`, one frame at a time.
+  132|    151|    private func analyze(_ pixelBuffer: CVPixelBuffer, image: CGImage, name: String, origin: FrameResult.Origin, region: CGRect) {
+  133|    151|        guard let detector else { return }
+  134|    151|        let output: RFDETRDetector.Output
+  135|    151|        do {
+  136|    151|            output = try detector.detect(pixelBuffer, region: region, threshold: threshold)
+  137|    151|        } catch {
+  138|      0|            log("prediction failed: \(error.localizedDescription)")
+  139|      0|            post(status: "Prediction failed. \(error.localizedDescription)")
+  140|      0|            return
+  141|    151|        }
+  142|    151|
+  143|    151|        frameCount += 1
+  144|    151|        if origin == .file || frameCount % 30 == 0 {
+  145|     26|            let now = CACurrentMediaTime()
+  146|     26|            log(String(
+  147|     26|                format: "%@: preprocess %.1f ms, model %.1f ms, decode %.1f ms, defects %d",
+  148|     26|                name, output.preprocessMs, output.inferenceMs, output.postprocessMs, output.detections.count))
+  149|     26|            lastLogTime = now
+  150|     26|        }
+  151|    151|        deliver(FrameResult(
+  152|    151|            image: image, name: name, origin: origin, detections: output.detections, region: region,
+  153|    151|            preprocessMs: output.preprocessMs, inferenceMs: output.inferenceMs, postprocessMs: output.postprocessMs,
+  154|    151|            processedAt: CACurrentMediaTime()))
+  155|    151|    }
+  156|       |
+  157|       |    /// Hands a result to the main actor, where the view model lives.
+  158|    151|    func deliver(_ result: FrameResult) {
+  159|    151|        DispatchQueue.main.async { [weak self] in
+  160|    151|            MainActor.assumeIsolated {
+  161|    151|                self?.onResult?(result)
+  162|    151|            }
+  163|    151|        }
+  164|    151|    }
+  165|       |
+  166|      0|    func post(status: String) {
+  167|      0|        DispatchQueue.main.async { [weak self] in
+  168|      0|            MainActor.assumeIsolated {
+  169|      0|                self?.onStatus?(status)
+  170|      0|            }
+  171|      0|        }
+  172|      0|    }
+  173|       |
+  174|     28|    func log(_ message: String) {
+  175|     28|        FileHandle.standardOutput.write(Data("[PCBInspector] \(message)\n".utf8))
+  176|     28|    }
+  177|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectionViewModel.swift:
+    1|       |import AppKit
+    2|       |import QuartzCore
+    3|       |import SwiftUI
+    4|       |import UniformTypeIdentifiers
+    5|       |
+    6|       |/// Window state: the board on screen, its defects and verdict, the settings and the inspection log.
+    7|       |@MainActor
+    8|       |final class InspectionViewModel: ObservableObject {
+    9|       |    /// One window, one model. The app delegate uses it to start CI mode.
+   10|       |    static let shared = InspectionViewModel()
+   11|       |
+   12|       |    nonisolated enum Source: Equatable {
+   13|       |        case none
+   14|       |        case camera(CameraInfo)
+   15|       |        case video(URL)
+   16|       |        case folder(URL)
+   17|       |        case files([URL])
+   18|       |    }
+   19|       |
+   20|       |    nonisolated enum VideoState: String {
+   21|       |        case playing = "Playing"
+   22|       |        case paused = "Paused"
+   23|       |        case ended = "Ended"
+   24|       |    }
+   25|       |
+   26|       |    // The board on screen.
+   27|       |    @Published private(set) var frame: CGImage?
+   28|      2|    @Published private(set) var detections: [Detection] = []
+   29|       |    @Published private(set) var region: CGRect?
+   30|      2|    @Published private(set) var boardName = ""
+   31|       |    @Published private(set) var verdict: Verdict?
+   32|      2|    @Published private(set) var status = "Loading RF-DETR"
+   33|       |
+   34|       |    // Speed.
+   35|      2|    @Published private(set) var fps: Double = 0
+   36|      2|    @Published private(set) var modelMs: Double = 0
+   37|       |
+   38|       |    // Model.
+   39|       |    @Published private(set) var modelInfo: ModelInfo?
+   40|       |    @Published private(set) var computePlan: ComputePlanSummary?
+   41|      2|    @Published var computeChoice: ComputeChoice = .cpuAndGPU {
+   42|      0|        didSet { if computeChoice != oldValue { loadModel() } }
+   43|       |    }
+   44|       |
+   45|       |    // Inspection rules. The sliders start at the defaults of InspectionRules.
+   46|      2|    @Published var failThreshold = Double(InspectionRules().failThreshold) {
+   47|      0|        didSet {
+   48|      0|            if reviewThreshold > failThreshold { reviewThreshold = failThreshold }
+   49|      0|            updateVerdict()
+   50|      0|        }
+   51|       |    }
+   52|      2|    @Published var reviewThreshold = Double(InspectionRules().reviewThreshold) {
+   53|      0|        didSet {
+   54|      0|            if reviewThreshold > failThreshold { failThreshold = reviewThreshold }
+   55|      0|            pipeline.threshold = Float(reviewThreshold)
+   56|      0|            updateVerdict()
+   57|      0|        }
+   58|       |    }
+   59|       |
+   60|       |    // Sources.
+   61|      2|    @Published private(set) var source: Source = .none
+   62|      2|    @Published private(set) var cameras: [CameraInfo] = []
+   63|      2|    @Published var squareArea = true {
+   64|      8|        didSet { pipeline.useSquareRegion = squareArea }
+   65|       |    }
+   66|      2|    @Published private(set) var videoState = VideoState.playing
+   67|       |    /// The image files of a folder or of a pick, inspected one at a time.
+   68|      2|    @Published private(set) var imageList: [URL] = []
+   69|      2|    @Published private(set) var imageIndex = 0
+   70|       |    @Published private(set) var folderTitle: String?
+   71|      2|    @Published var autoAdvance = false {
+   72|      0|        didSet { if autoAdvance, isImageList, let lastFileResult { scheduleNext(after: lastFileResult) } }
+   73|       |    }
+   74|       |
+   75|       |    // Inspection log.
+   76|      2|    @Published private(set) var recent: [InspectionRecord] = []
+   77|      2|    @Published private(set) var inspected = 0
+   78|      2|    @Published private(set) var passed = 0
+   79|      2|    @Published private(set) var reviewed = 0
+   80|      2|    @Published private(set) var failed = 0
+   81|       |    /// Camera and video boards logged with Inspect Board in this session, for their IDs
+   82|       |    /// (CAM-00001, CAM-00002, ... for a camera and VID-00001, VID-00002, ... for a video).
+   83|      2|    @Published private(set) var streamBoards = 0
+   84|       |
+   85|       |    /// A sidebar row to scroll to. CI mode uses it for its screenshot of the Model and Inspection log sections.
+   86|       |    @Published var sidebarTarget: String?
+   87|       |
+   88|      2|    let pipeline = InspectionPipeline()
+   89|      2|    let log = InspectionLog()
+   90|       |    private var camera: CameraSource?
+   91|       |    private var video: VideoSource?
+   92|       |    private(set) var lastResult: FrameResult?
+   93|       |    private var lastFileResult: FrameResult?
+   94|       |    private var lastResultTime: CFTimeInterval?
+   95|       |    private var advanceTask: Task<Void, Never>?
+   96|      2|    private var started = false
+   97|       |    /// Called after a file result is shown and logged. Used by the CI runner.
+   98|       |    var onFileInspected: ((FrameResult, Verdict) -> Void)?
+   99|       |
+  100|      2|    init() {
+  101|      2|        pipeline.threshold = Float(reviewThreshold)
+  102|      2|        pipeline.useSquareRegion = squareArea
+  103|    151|        pipeline.onResult = { [weak self] result in self?.show(result) }
+  104|      2|        pipeline.onStatus = { [weak self] text in self?.status = text }
+  105|      2|    }
+  106|       |
+  107|    153|    var rules: InspectionRules {
+  108|    153|        InspectionRules(failThreshold: Float(failThreshold), reviewThreshold: Float(reviewThreshold))
+  109|    153|    }
+  110|       |
+  111|    213|    var classCounts: [ClassCount] {
+  112|    213|        let names = modelInfo?.classNames ?? [:]
+  113|    315|        let grouped = Dictionary(grouping: detections, by: \.classId)
+  114|    627|        return names.keys.sorted().map { classId in
+  115|    627|            ClassCount(classId: classId, label: names[classId] ?? "class \(classId)", count: grouped[classId]?.count ?? 0)
+  116|    627|        }
+  117|    213|    }
+  118|       |
+  119|    673|    var sourceTitle: String {
+  120|    673|        switch source {
+  121|    673|        case .none: return "No source"
+  122|    673|        case .camera(let info): return info.name
+  123|    673|        case .video(let url): return url.lastPathComponent
+  124|    673|        case .folder(let url): return folderTitle ?? url.lastPathComponent
+  125|    673|        case .files(let urls): return urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) image files"
+  126|    673|        }
+  127|    673|    }
+  128|       |
+  129|    426|    var sourceIcon: String {
+  130|    426|        switch source {
+  131|    426|        case .camera: return "camera"
+  132|    426|        case .video: return "film"
+  133|    426|        case .files: return "photo.on.rectangle"
+  134|    426|        case .none, .folder: return "folder"
+  135|    426|        }
+  136|    426|    }
+  137|       |
+  138|       |    /// Camera and video frames are analyzed as a stream: in the inspection area, logged with Inspect Board.
+  139|    852|    var isStream: Bool {
+  140|    852|        switch source {
+  141|    852|        case .camera, .video: return true
+  142|    852|        case .none, .folder, .files: return false
+  143|    852|        }
+  144|    852|    }
+  145|       |
+  146|    673|    var isVideo: Bool {
+  147|    673|        if case .video = source { return true }
+  148|    184|        return false
+  149|    673|    }
+  150|       |
+  151|       |    /// Image files from a folder or a pick, logged as soon as each one is inspected.
+  152|    854|    var isImageList: Bool {
+  153|    854|        switch source {
+  154|    854|        case .folder, .files: return true
+  155|    854|        case .none, .camera, .video: return false
+  156|    854|        }
+  157|    854|    }
+  158|       |
+  159|       |    // MARK: - Start and model
+  160|       |
+  161|      4|    func start() {
+  162|      4|        guard !started else { return }
+  163|      2|        started = true
+  164|      2|        if CIRunner.isActive {
+  165|      2|            CIRunner.shared.run(with: self)
+  166|      2|            return
+  167|      2|        }
+  168|      0|        refreshCameras()
+  169|      0|        loadModel { [weak self] in
+  170|      0|            guard let self, let first = self.cameras.first else {
+  171|      0|                self?.status = "Open a folder of board images or connect a camera"
+  172|      0|                return
+  173|      0|            }
+  174|      0|            self.selectCamera(first)
+  175|      0|        }
+  176|      0|    }
+  177|       |
+  178|      2|    func loadModel(then next: (() -> Void)? = nil) {
+  179|      2|        status = "Loading RF-DETR"
+  180|      2|        computePlan = nil
+  181|      2|        let choice = computeChoice
+  182|      2|        pipeline.load(choice) { [weak self] result in
+  183|      2|            guard let self else { return }
+  184|      2|            switch result {
+  185|      2|            case .success(let info):
+  186|      2|                self.modelInfo = info
+  187|      2|                self.log.configure(classNames: info.classNames)
+  188|      2|                self.status = ""
+  189|      2|                Task { await self.readComputePlan(info: info, choice: choice) }
+  190|      2|                next?()
+  191|      2|            case .failure(let error):
+  192|      0|                self.status = "Could not load RF-DETR. \(error.localizedDescription)"
+  193|      2|            }
+  194|      2|        }
+  195|      2|    }
+  196|       |
+  197|      2|    private func readComputePlan(info: ModelInfo, choice: ComputeChoice) async {
+  198|      2|        let summary = try? await ComputePlanReader.summary(modelURL: info.modelURL, choice: choice)
+  199|      2|        if choice == computeChoice { computePlan = summary }
+  200|      2|    }
+  201|       |
+  202|       |    // MARK: - Sources
+  203|       |
+  204|      2|    func refreshCameras() {
+  205|      2|        cameras = CameraInfo.available()
+  206|      2|    }
+  207|       |
+  208|      0|    func selectCamera(_ info: CameraInfo) {
+  209|      0|        stopSources()
+  210|      0|        let source = CameraSource(deviceID: info.id)
+  211|      0|        source.onFrame = { [pipeline] pixelBuffer in pipeline.processStreamFrame(pixelBuffer, name: "Camera") }
+  212|      0|        source.onError = { [weak self] message in
+  213|      0|            DispatchQueue.main.async { MainActor.assumeIsolated { self?.status = message } }
+  214|      0|        }
+  215|      0|        camera = source
+  216|      0|        self.source = .camera(info)
+  217|      0|        status = ""
+  218|      0|        source.start()
+  219|      0|    }
+  220|       |
+  221|      0|    func chooseFolder() {
+  222|      0|        let panel = NSOpenPanel()
+  223|      0|        panel.title = "Choose a folder of board images"
+  224|      0|        panel.canChooseDirectories = true
+  225|      0|        panel.canChooseFiles = false
+  226|      0|        panel.allowsMultipleSelection = false
+  227|      0|        guard panel.runModal() == .OK, let url = panel.url else { return }
+  228|      0|        useFolder(url)
+  229|      0|    }
+  230|       |
+  231|      0|    func chooseImageFiles() {
+  232|      0|        let panel = NSOpenPanel()
+  233|      0|        panel.title = "Choose board images"
+  234|      0|        panel.canChooseFiles = true
+  235|      0|        panel.canChooseDirectories = false
+  236|      0|        panel.allowsMultipleSelection = true
+  237|      0|        panel.allowedContentTypes = [.image]
+  238|      0|        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+  239|      0|        useImageFiles(panel.urls)
+  240|      0|    }
+  241|       |
+  242|      0|    func chooseVideo() {
+  243|      0|        let panel = NSOpenPanel()
+  244|      0|        panel.title = "Choose a video of boards"
+  245|      0|        panel.canChooseFiles = true
+  246|      0|        panel.canChooseDirectories = false
+  247|      0|        panel.allowedContentTypes = [.movie]
+  248|      0|        guard panel.runModal() == .OK, let url = panel.url else { return }
+  249|      0|        useVideo(url)
+  250|      0|    }
+  251|       |
+  252|       |    /// Plays a video file and sends its frames down the same path as camera frames.
+  253|      4|    func useVideo(_ url: URL) {
+  254|      4|        stopSources()
+  255|      4|        let source = VideoSource(url: url)
+  256|    129|        source.onFrame = { [pipeline] pixelBuffer, seconds in
+  257|    129|            // The frame's time in the video, such as 0:07.4, names the frame.
+  258|    129|            let time = String(format: "%d:%04.1f", Int(seconds) / 60, seconds.truncatingRemainder(dividingBy: 60))
+  259|    129|            pipeline.processStreamFrame(pixelBuffer, name: time)
+  260|    129|        }
+  261|      4|        source.onError = { [weak self] message in
+  262|      2|            DispatchQueue.main.async {
+  263|      2|                MainActor.assumeIsolated {
+  264|      2|                    self?.status = message
+  265|      2|                    self?.videoState = .ended
+  266|      2|                }
+  267|      2|            }
+  268|      2|        }
+  269|      4|        source.onEnd = { [weak self] in
+  270|      2|            DispatchQueue.main.async { MainActor.assumeIsolated { self?.videoState = .ended } }
+  271|      2|        }
+  272|      4|        video = source
+  273|      4|        videoState = .playing
+  274|      4|        self.source = .video(url)
+  275|      4|        status = ""
+  276|      4|        source.start()
+  277|      4|    }
+  278|       |
+  279|       |    /// Pauses or plays the video. A paused video keeps its frame on the screen for Inspect Board.
+  280|     14|    func togglePause() {
+  281|     14|        guard let video, videoState != .ended else { return }
+  282|     12|        video.isPaused.toggle()
+  283|     12|        videoState = video.isPaused ? .paused : .playing
+  284|     12|    }
+  285|       |
+  286|      4|    func useFolder(_ url: URL, images: [URL]? = nil, title: String? = nil) {
+  287|      4|        folderTitle = title
+  288|      4|        useImages(images ?? ImageFiles.images(in: url), from: .folder(url))
+  289|      4|    }
+  290|       |
+  291|       |    /// Picked image files are inspected one after another, like the images of a folder.
+  292|      4|    func useImageFiles(_ urls: [URL]) {
+  293|      4|        let images = urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+  294|      4|        useImages(images, from: .files(images))
+  295|      4|    }
+  296|       |
+  297|      8|    private func useImages(_ images: [URL], from source: Source) {
+  298|      8|        stopSources()
+  299|      8|        imageList = images
+  300|      8|        imageIndex = 0
+  301|      8|        self.source = source
+  302|      8|        guard !images.isEmpty else {
+  303|      2|            status = "No images in \(sourceTitle)"
+  304|      2|            return
+  305|      6|        }
+  306|      6|        status = ""
+  307|      6|        inspectImage(at: 0)
+  308|      6|    }
+  309|       |
+  310|      2|    func nextImage() {
+  311|      2|        guard isImageList, !imageList.isEmpty else { return }
+  312|      2|        inspectImage(at: (imageIndex + 1) % imageList.count)
+  313|      2|    }
+  314|       |
+  315|     22|    func inspectImage(at index: Int) {
+  316|     22|        guard imageList.indices.contains(index) else { return }
+  317|     22|        imageIndex = index
+  318|     22|        pipeline.processImage(at: imageList[index])
+  319|     22|    }
+  320|       |
+  321|     12|    private func stopSources() {
+  322|     12|        advanceTask?.cancel()
+  323|     12|        camera?.stop()
+  324|     12|        camera = nil
+  325|     12|        video?.stop()
+  326|     12|        video = nil
+  327|     12|    }
+  328|       |
+  329|       |    // MARK: - Results
+  330|       |
+  331|    151|    private func show(_ result: FrameResult) {
+  332|    151|        // The frame rate uses the processing timestamps, so main-thread delays do not distort it.
+  333|    151|        if let lastResultTime, result.processedAt > lastResultTime, result.origin == .stream {
+  334|    129|            let current = 1 / (result.processedAt - lastResultTime)
+  335|    129|            fps = fps == 0 ? current : 0.9 * fps + 0.1 * current
+  336|    129|        }
+  337|    151|        lastResultTime = result.processedAt
+  338|    151|        modelMs = modelMs == 0 ? result.inferenceMs : 0.9 * modelMs + 0.1 * result.inferenceMs
+  339|    151|        lastResult = result
+  340|    151|        frame = result.image
+  341|    151|        detections = result.detections
+  342|    151|        region = result.origin == .stream ? result.region : nil
+  343|    151|        boardName = result.name
+  344|    151|        updateVerdict()
+  345|    151|
+  346|    151|        // Every image file is one board, so it is logged as soon as it is inspected.
+  347|    151|        if result.origin == .file, let verdict {
+  348|     22|            lastFileResult = result
+  349|     22|            record(result, verdict: verdict, boardID: result.name)
+  350|     22|            onFileInspected?(result, verdict)
+  351|     22|            scheduleNext(after: result)
+  352|     22|        }
+  353|    151|    }
+  354|       |
+  355|    151|    private func updateVerdict() {
+  356|    151|        guard lastResult != nil else { return }
+  357|    151|        verdict = rules.verdict(for: detections)
+  358|    151|    }
+  359|       |
+  360|       |    /// Logs the camera or video frame on screen as one inspected board.
+  361|      6|    func inspectNow() {
+  362|      6|        guard let result = lastResult, result.origin == .stream, let verdict else { return }
+  363|      6|        streamBoards += 1
+  364|      6|        let prefix = isVideo ? "VID" : "CAM"
+  365|      6|        record(result, verdict: verdict, boardID: "\(prefix)-" + String(format: "%05d", streamBoards))
+  366|      6|    }
+  367|       |
+  368|     28|    private func record(_ result: FrameResult, verdict: Verdict, boardID: String) {
+  369|     28|        let time = Date()
+  370|     28|        let evidenceFile = verdict == .pass ? nil
+  371|     28|            : InspectionLog.evidenceName(time: time, boardID: boardID, verdict: verdict)
+  372|     28|        let record = InspectionRecord(
+  373|     28|            time: time,
+  374|     28|            boardID: boardID,
+  375|     28|            // A video board also records where it is in the video, such as "line.mp4 at 0:07.4".
+  376|     28|            source: isVideo ? "\(sourceTitle) at \(result.name)" : sourceTitle,
+  377|     28|            verdict: verdict,
+  378|     52|            counts: Dictionary(grouping: result.detections, by: \.classId).mapValues(\.count),
+  379|     52|            maxScore: result.detections.map(\.score).max() ?? 0,
+  380|     28|            modelMs: result.inferenceMs,
+  381|     28|            evidenceFile: evidenceFile)
+  382|     28|        let evidence = evidenceFile == nil ? nil : log.renderEvidence(result, verdict: verdict, title: boardID)
+  383|     28|        log.append(record, evidence: evidence)
+  384|     28|
+  385|     28|        inspected += 1
+  386|     28|        switch verdict {
+  387|     28|        case .pass: passed += 1
+  388|     28|        case .review: reviewed += 1
+  389|     28|        case .fail: failed += 1
+  390|     28|        }
+  391|     28|        recent.insert(record, at: 0)
+  392|     28|        if recent.count > 6 { recent.removeLast() }
+  393|     28|    }
+  394|       |
+  395|     22|    private func scheduleNext(after result: FrameResult) {
+  396|     22|        guard autoAdvance, isImageList, imageList.count > 1 else { return }
+  397|      0|        advanceTask?.cancel()
+  398|      0|        advanceTask = Task { [weak self] in
+  399|      0|            try? await Task.sleep(for: .seconds(1.5))
+  400|      0|            guard !Task.isCancelled, let self, self.autoAdvance else { return }
+  401|      0|            self.nextImage()
+  402|      0|        }
+  403|      0|    }
+  404|       |
+  405|       |    // MARK: - Log files
+  406|       |
+  407|      0|    func exportLog() {
+  408|      0|        let panel = NSSavePanel()
+  409|      0|        panel.title = "Export the inspection log"
+  410|      0|        panel.nameFieldStringValue = "inspection-log.csv"
+  411|      0|        panel.allowedContentTypes = [.commaSeparatedText]
+  412|      0|        guard panel.runModal() == .OK, let url = panel.url else { return }
+  413|      0|        do {
+  414|      0|            try log.exportCopy(to: url)
+  415|      0|        } catch {
+  416|      0|            status = "Could not export the log. \(error.localizedDescription)"
+  417|      0|        }
+  418|      0|    }
+  419|       |
+  420|      0|    func revealLog() {
+  421|      0|        log.revealInFinder()
+  422|      0|    }
+  423|       |
+  424|    213|    var firstPassYield: Double? {
+  425|    213|        inspected == 0 ? nil : Double(passed) / Double(inspected)
+  426|    213|    }
+  427|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectorPanel.swift:
+    1|       |import SwiftUI
+    2|       |
+    3|       |/// The sidebar: result, source, rules, model and inspection log.
+    4|       |struct InspectorPanel: View {
+    5|       |    @ObservedObject var model: InspectionViewModel
+    6|       |
+    7|    213|    var body: some View {
+    8|    213|        ScrollViewReader { proxy in
+    9|    213|            form
+   10|    213|                .onChange(of: model.sidebarTarget) { _, target in
+   11|      2|                    guard let target else { return }
+   12|      2|                    proxy.scrollTo(target, anchor: UnitPoint(x: 0.5, y: 0.1))
+   13|      2|                }
+   14|    213|        }
+   15|    213|    }
+   16|       |
+   17|    213|    private var form: some View {
+   18|    213|        Form {
+   19|    213|            Section("Result") {
+   20|    213|                HStack {
+   21|    213|                    Text(model.verdict?.rawValue ?? "Waiting")
+   22|    213|                        .font(.system(size: 26, weight: .heavy, design: .rounded))
+   23|    213|                        .foregroundStyle(model.verdict.map { Style.color(for: $0) } ?? Color.secondary)
+   24|    213|                    Spacer()
+   25|    213|                    if !model.boardName.isEmpty {
+   26|    201|                        Text(model.boardName).foregroundStyle(.secondary).lineLimit(1)
+   27|    402|                    }
+   28|    402|                }
+   29|    633|                ForEach(model.classCounts) { item in
+   30|    633|                    HStack {
+   31|    633|                        Circle()
+   32|    633|                            .fill(Style.color(for: item.label, classId: item.classId))
+   33|    633|                            .frame(width: 10, height: 10)
+   34|    633|                        Text(Style.displayName(item.label))
+   35|    633|                        Spacer()
+   36|    633|                        Text("\(item.count)").monospacedDigit()
+   37|    633|                            .foregroundStyle(item.count > 0 ? Color.primary : Color.secondary)
+   38|    633|                    }
+   39|    633|                }
+   40|    315|                if let highest = model.detections.map(\.score).max() {
+   41|    161|                    LabeledContent("Highest score", value: String(format: "%.2f", highest))
+   42|    322|                }
+   43|    322|            }
+   44|    213|
+   45|    213|            Section("Source") {
+   46|    213|                LabeledContent("Input", value: model.sourceTitle)
+   47|    213|                if model.isStream {
+   48|    159|                    Toggle("Square inspection area", isOn: $model.squareArea)
+   49|    318|                }
+   50|    318|                if model.isVideo {
+   51|    159|                    LabeledContent("Video", value: model.videoState.rawValue)
+   52|    318|                }
+   53|    318|                if model.isImageList {
+   54|     44|                    LabeledContent("Board", value: "\(model.imageIndex + 1) of \(model.imageList.count)")
+   55|     44|                    Toggle("Advance automatically", isOn: $model.autoAdvance)
+   56|     88|                }
+   57|     88|            }
+   58|    213|
+   59|    213|            Section {
+   60|    213|                Slider(value: $model.failThreshold, in: 0.2...0.95, step: 0.05) {
+   61|    213|                    Text("Fail at \(model.failThreshold, specifier: "%.2f")").monospacedDigit()
+   62|    213|                }
+   63|    213|                Slider(value: $model.reviewThreshold, in: 0.1...0.9, step: 0.05) {
+   64|    213|                    Text("Review at \(model.reviewThreshold, specifier: "%.2f")").monospacedDigit()
+   65|    213|                }
+   66|    213|            } header: {
+   67|    213|                Text("Rules")
+   68|    213|            } footer: {
+   69|    213|                Text("A board fails when a defect scores at or above the fail threshold. "
+   70|    213|                     + "A defect between the two thresholds sends the board to review.")
+   71|    213|                    .font(.footnote)
+   72|    213|                    .foregroundStyle(.secondary)
+   73|    213|            }
+   74|    213|
+   75|    213|            Section("Model") {
+   76|    213|                if let info = model.modelInfo {
+   77|    209|                    LabeledContent("Model", value: "\(variantTitle(info.variant)), \(info.precision)")
+   78|    209|                        .id("model")
+   79|    209|                    LabeledContent("Input size", value: "\(info.inputWidth) x \(info.inputHeight)")
+   80|    418|                }
+   81|    418|                Picker("Compute units", selection: $model.computeChoice) {
+   82|    213|                    ForEach(ComputeChoice.allCases) { choice in
+   83|     24|                        Text(choice.title).tag(choice)
+   84|     24|                    }
+   85|    213|                }
+   86|    418|                if let plan = model.computePlan {
+   87|    207|                    LabeledContent("Compute plan", value: plan.text)
+   88|    414|                }
+   89|    414|                if model.modelMs > 0 {
+   90|    201|                    LabeledContent("Model time", value: String(format: "%.1f ms", model.modelMs))
+   91|    402|                }
+   92|    402|            }
+   93|    213|
+   94|    213|            Section("Inspection log") {
+   95|    213|                LabeledContent("Boards inspected", value: "\(model.inspected)")
+   96|    213|                LabeledContent("Pass, review, fail", value: "\(model.passed), \(model.reviewed), \(model.failed)")
+   97|    213|                if let yield = model.firstPassYield {
+   98|    201|                    LabeledContent("First-pass yield", value: String(format: "%.0f%%", yield * 100))
+   99|    402|                }
+  100|    402|                ForEach(model.recent) { record in
+  101|    166|                    HStack(spacing: 8) {
+  102|    166|                        Text(record.verdict.rawValue)
+  103|    166|                            .font(.system(size: 10, weight: .bold))
+  104|    166|                            .foregroundStyle(.white)
+  105|    166|                            .padding(.horizontal, 6)
+  106|    166|                            .padding(.vertical, 2)
+  107|    166|                            .background(Style.color(for: record.verdict), in: Capsule())
+  108|    166|                        Text(record.boardID).lineLimit(1)
+  109|    166|                        Spacer()
+  110|    166|                        Text(record.defects == 1 ? "1 defect" : "\(record.defects) defects")
+  111|    166|                            .foregroundStyle(.secondary)
+  112|    166|                    }
+  113|    166|                }
+  114|    402|                HStack {
+  115|    213|                    Button("Export CSV…") { model.exportLog() }
+  116|    213|                    Button("Show in Finder") { model.revealLog() }
+  117|    213|                }
+  118|    402|            }
+  119|    213|        }
+  120|    213|        .formStyle(.grouped)
+  121|    213|    }
+  122|       |
+  123|    209|    private func variantTitle(_ variant: String) -> String {
+  124|    209|        // "rfdetr-small" becomes "RF-DETR Small".
+  125|    209|        let size = variant.replacingOccurrences(of: "rfdetr-", with: "")
+  126|    209|        return "RF-DETR " + size.prefix(1).uppercased() + size.dropFirst()
+  127|    209|    }
+  128|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/PCBInspectorApp.swift:
+    1|       |import AppKit
+    2|       |import SwiftUI
+    3|       |
+    4|       |@main
+    5|       |struct PCBInspectorApp: App {
+    6|       |    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    7|      4|    @StateObject private var model = InspectionViewModel.shared
+    8|       |
+    9|    213|    var body: some Scene {
+   10|    213|        Window("PCB Inspector", id: "main") {
+   11|    213|            ContentView(model: model)
+   12|    213|                .frame(minWidth: 900, minHeight: 560)
+   13|    213|        }
+   14|    213|        .defaultSize(width: 1360, height: 860)
+   15|    213|        .commands {
+   16|    213|            CommandGroup(replacing: .newItem) {}
+   17|    213|            CommandMenu("Inspection") {
+   18|    213|                Button("Inspect Board") { model.inspectNow() }
+   19|    213|                    .keyboardShortcut("i", modifiers: [.command])
+   20|    213|                    .disabled(!model.isStream)
+   21|    213|                Button("Next Board") { model.nextImage() }
+   22|    213|                    .keyboardShortcut(.rightArrow, modifiers: [.command])
+   23|    213|                    .disabled(!model.isImageList)
+   24|    213|                Button(model.videoState == .paused ? "Play Video" : "Pause Video") { model.togglePause() }
+   25|    213|                    .keyboardShortcut("p", modifiers: [.command, .shift])
+   26|    213|                    .disabled(!model.isVideo || model.videoState == .ended)
+   27|    213|                Divider()
+   28|    213|                Button("Open Image Files…") { model.chooseImageFiles() }
+   29|    213|                    .keyboardShortcut("o", modifiers: [.command, .shift])
+   30|    213|                Button("Open Image Folder…") { model.chooseFolder() }
+   31|    213|                    .keyboardShortcut("o", modifiers: [.command])
+   32|    213|                Button("Open Video…") { model.chooseVideo() }
+   33|    213|                    .keyboardShortcut("o", modifiers: [.command, .option])
+   34|    213|                Button("Export Inspection Log…") { model.exportLog() }
+   35|    213|                    .keyboardShortcut("e", modifiers: [.command, .shift])
+   36|    213|                Button("Show Inspection Log in Finder") { model.revealLog() }
+   37|    213|            }
+   38|    213|        }
+   39|    213|    }
+   40|       |}
+   41|       |
+   42|       |final class AppDelegate: NSObject, NSApplicationDelegate {
+   43|      2|    func applicationDidFinishLaunching(_ notification: Notification) {
+   44|      2|        // CI mode starts here as well as from the window, so it runs even if the window appears late.
+   45|      2|        if CIRunner.isActive {
+   46|      2|            FileHandle.standardOutput.write(Data("[PCBInspector] launched, \(NSApp.windows.count) windows\n".utf8))
+   47|      2|            InspectionViewModel.shared.start()
+   48|      2|        }
+   49|      2|    }
+   50|       |
+   51|      0|    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+   52|      0|        true
+   53|      0|    }
+   54|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/RFDETRDetector.swift:
+    1|       |import CoreML
+    2|       |import CoreVideo
+    3|       |import Foundation
+    4|       |import QuartzCore
+    5|       |
+    6|       |/// Runs the RF-DETR Core ML package on BGRA frames.
+    7|       |///
+    8|       |/// The steps match RF-DETR's own Python pipeline:
+    9|       |/// 1. Bilinear resize with half-pixel centers and no antialiasing, then ImageNet normalization.
+   10|       |/// 2. One Core ML prediction that returns `dets` (cx, cy, w, h per query) and `labels` (class logits per query).
+   11|       |/// 3. A sigmoid per class, the top `num_select` query and class pairs, a confidence threshold,
+   12|       |///    and boxes scaled back to frame pixels.
+   13|       |///
+   14|       |/// The detector can work on a region of the frame, such as the square inspection area of a camera frame.
+   15|       |/// The class is not thread-safe. Call it from one queue at a time.
+   16|       |nonisolated final class RFDETRDetector {
+   17|       |    nonisolated struct Output {
+   18|       |        let detections: [Detection]
+   19|       |        let preprocessMs: Double
+   20|       |        let inferenceMs: Double
+   21|       |        let postprocessMs: Double
+   22|       |    }
+   23|       |
+   24|       |    nonisolated enum DetectorError: LocalizedError {
+   25|       |        case modelNotFound(String)
+   26|       |        case unexpectedModel(String)
+   27|       |
+   28|      0|        var errorDescription: String? {
+   29|      0|            switch self {
+   30|      0|            case .modelNotFound(let name): return "\(name).mlmodelc is not in the app bundle"
+   31|      0|            case .unexpectedModel(let detail): return detail
+   32|      0|            }
+   33|      0|        }
+   34|       |    }
+   35|       |
+   36|       |    let inputWidth: Int
+   37|       |    let inputHeight: Int
+   38|       |    let classNames: [Int: String]
+   39|       |    let variant: String
+   40|       |    let precision: String
+   41|       |    /// The compiled model in the app bundle, also used to read the compute plan.
+   42|       |    let modelURL: URL
+   43|       |    let computeUnits: MLComputeUnits
+   44|       |
+   45|       |    private let model: MLModel
+   46|       |    let numSelect: Int
+   47|       |    private let mean: [Float]
+   48|       |    private let std: [Float]
+   49|       |    private let input: MLMultiArray
+   50|       |
+   51|      2|    init(modelName: String = "PCBDefectDetector", computeUnits: MLComputeUnits = .cpuAndGPU) throws {
+   52|      2|        // Xcode compiles PCBDefectDetector.mlpackage into PCBDefectDetector.mlmodelc inside the app bundle.
+   53|      2|        guard let url = Bundle.main.url(forResource: modelName, withExtension: "mlmodelc") else {
+   54|      0|            throw DetectorError.modelNotFound(modelName)
+   55|      2|        }
+   56|      2|        let configuration = MLModelConfiguration()
+   57|      2|        configuration.computeUnits = computeUnits
+   58|      2|        model = try MLModel(contentsOf: url, configuration: configuration)
+   59|      2|        modelURL = url
+   60|      2|        self.computeUnits = computeUnits
+   61|      2|
+   62|      2|        guard let shape = model.modelDescription.inputDescriptionsByName["input"]?.multiArrayConstraint?.shape,
+   63|      2|              shape.count == 4 else {
+   64|      0|            throw DetectorError.unexpectedModel("The model needs a 1 x 3 x H x W input named \"input\"")
+   65|      2|        }
+   66|      2|        inputHeight = shape[2].intValue
+   67|      2|        inputWidth = shape[3].intValue
+   68|      2|
+   69|      2|        // Written into the package by prepare_for_xcode.py from the exporter's .rfdetr.json file.
+   70|      2|        let metadata = model.modelDescription.metadata[.creatorDefinedKey] as? [String: String] ?? [:]
+   71|      2|        classNames = Self.decodeClassNames(metadata["rfdetr.class_id_to_name"])
+   72|      2|        mean = Self.decodeFloats(metadata["rfdetr.means"]) ?? [0.485, 0.456, 0.406]
+   73|      2|        std = Self.decodeFloats(metadata["rfdetr.stds"]) ?? [0.229, 0.224, 0.225]
+   74|      2|        numSelect = Int(metadata["rfdetr.num_select"] ?? "") ?? 300
+   75|      2|        variant = metadata["rfdetr.variant"] ?? "rfdetr"
+   76|      2|        precision = metadata["rfdetr.precision"] ?? ""
+   77|      2|
+   78|      2|        input = try MLMultiArray(
+   79|      2|            shape: [1, 3, NSNumber(value: inputHeight), NSNumber(value: inputWidth)],
+   80|      2|            dataType: .float32)
+   81|      2|    }
+   82|       |
+   83|       |    /// One prediction on a blank input, so Core ML finishes loading before the first real frame.
+   84|      2|    func warmUp() throws {
+   85|      2|        input.withUnsafeMutableBufferPointer(ofType: Float.self) { tensor, _ in
+   86|      2|            tensor.update(repeating: 0)
+   87|      2|        }
+   88|      2|        let features = try MLDictionaryFeatureProvider(dictionary: ["input": MLFeatureValue(multiArray: input)])
+   89|      2|        _ = try model.prediction(from: features)
+   90|      2|    }
+   91|       |
+   92|       |    /// Detects defects in `region` of a BGRA frame. Boxes come back in the frame's own pixel coordinates.
+   93|    193|    func detect(_ pixelBuffer: CVPixelBuffer, region: CGRect, threshold: Float) throws -> Output {
+   94|    193|        let start = CACurrentMediaTime()
+   95|    193|        let area = Self.pixelRegion(region, in: pixelBuffer)
+   96|    193|        preprocess(pixelBuffer, region: area)
+   97|    193|        let preprocessed = CACurrentMediaTime()
+   98|    193|
+   99|    193|        let features = try MLDictionaryFeatureProvider(dictionary: ["input": MLFeatureValue(multiArray: input)])
+  100|    193|        let prediction = try model.prediction(from: features)
+  101|    193|        let predicted = CACurrentMediaTime()
+  102|    193|
+  103|    193|        guard let boxes = prediction.featureValue(for: "dets")?.multiArrayValue,
+  104|    193|              let logits = prediction.featureValue(for: "labels")?.multiArrayValue,
+  105|    193|              boxes.dataType == .float32, logits.dataType == .float32 else {
+  106|      0|            throw DetectorError.unexpectedModel("The model needs float32 outputs named \"dets\" and \"labels\"")
+  107|    193|        }
+  108|    193|        let detections = decode(boxes: boxes, logits: logits, region: area, threshold: threshold)
+  109|    193|        let decoded = CACurrentMediaTime()
+  110|    193|
+  111|    193|        return Output(
+  112|    193|            detections: detections,
+  113|    193|            preprocessMs: (preprocessed - start) * 1000,
+  114|    193|            inferenceMs: (predicted - preprocessed) * 1000,
+  115|    193|            postprocessMs: (decoded - predicted) * 1000)
+  116|    193|    }
+  117|       |
+  118|       |    /// The model input built for a frame, as a flat 1 x 3 x H x W array. Used by the CI self-test.
+  119|      2|    func inputTensor(for pixelBuffer: CVPixelBuffer, region: CGRect) -> [Float] {
+  120|      2|        preprocess(pixelBuffer, region: Self.pixelRegion(region, in: pixelBuffer))
+  121|      2|        return input.withUnsafeBufferPointer(ofType: Float.self) { tensor in
+  122|      2|            Array(tensor.prefix(3 * inputWidth * inputHeight))
+  123|      2|        }
+  124|      2|    }
+  125|       |
+  126|       |    // MARK: - Preprocessing
+  127|       |
+  128|       |    nonisolated struct PixelRegion {
+  129|       |        let x: Int
+  130|       |        let y: Int
+  131|       |        let width: Int
+  132|       |        let height: Int
+  133|       |    }
+  134|       |
+  135|       |    private typealias Sample = (low: Int, high: Int, weight: Float)
+  136|       |
+  137|       |    /// Whole pixels inside the frame.
+  138|    195|    private static func pixelRegion(_ region: CGRect, in pixelBuffer: CVPixelBuffer) -> PixelRegion {
+  139|    195|        let frameWidth = CVPixelBufferGetWidth(pixelBuffer), frameHeight = CVPixelBufferGetHeight(pixelBuffer)
+  140|    195|        let x = min(max(Int(region.minX.rounded()), 0), frameWidth - 1)
+  141|    195|        let y = min(max(Int(region.minY.rounded()), 0), frameHeight - 1)
+  142|    195|        let width = min(max(Int(region.width.rounded()), 1), frameWidth - x)
+  143|    195|        let height = min(max(Int(region.height.rounded()), 1), frameHeight - y)
+  144|    195|        return PixelRegion(x: x, y: y, width: width, height: height)
+  145|    195|    }
+  146|       |
+  147|       |    /// Source pixels and blend weight for each output pixel, offset into the region.
+  148|       |    /// Same rule as PyTorch bilinear interpolation with `align_corners=False`.
+  149|    390|    private static func samples(output: Int, input: Int, offset: Int) -> [Sample] {
+  150|    390|        let scale = Float(input) / Float(output)
+  151|   199k|        return (0..<output).map { index in
+  152|   199k|            let position = max((Float(index) + 0.5) * scale - 0.5, 0)
+  153|   199k|            let low = min(Int(position), input - 1)
+  154|   199k|            let high = min(low + 1, input - 1)
+  155|   199k|            return (offset + low, offset + high, position - Float(low))
+  156|   199k|        }
+  157|    390|    }
+  158|       |
+  159|       |    /// Writes the region into `input` as a 1 x 3 x H x W float tensor.
+  160|    195|    private func preprocess(_ pixelBuffer: CVPixelBuffer, region: PixelRegion) {
+  161|    195|        CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
+  162|    195|        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
+  163|    195|        guard let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) else { return }
+  164|    195|
+  165|    195|        let pixels = baseAddress.assumingMemoryBound(to: UInt8.self)
+  166|    195|        let rowBytes = CVPixelBufferGetBytesPerRow(pixelBuffer)
+  167|    195|        let xs = Self.samples(output: inputWidth, input: region.width, offset: region.x)
+  168|    195|        let ys = Self.samples(output: inputHeight, input: region.height, offset: region.y)
+  169|    195|
+  170|    195|        // (value / 255 - mean) / std, folded into one multiply and one add per channel.
+  171|    195|        let scaleR = 1 / (255 * std[0]), offsetR = -mean[0] / std[0]
+  172|    195|        let scaleG = 1 / (255 * std[1]), offsetG = -mean[1] / std[1]
+  173|    195|        let scaleB = 1 / (255 * std[2]), offsetB = -mean[2] / std[2]
+  174|    195|        let width = inputWidth, height = inputHeight
+  175|    195|
+  176|    195|        input.withUnsafeMutableBufferPointer(ofType: Float.self) { tensor, strides in
+  177|    195|            let channelStride = strides[1], rowStride = strides[2]
+  178|  99.8k|            for y in 0..<height {
+  179|  99.8k|                let (y0, y1, wy) = ys[y]
+  180|  99.8k|                let top = pixels + y0 * rowBytes
+  181|  99.8k|                let bottom = pixels + y1 * rowBytes
+  182|  51.1M|                for x in 0..<width {
+  183|  51.1M|                    let (x0, x1, wx) = xs[x]
+  184|  51.1M|                    let a = top + 4 * x0, b = top + 4 * x1
+  185|  51.1M|                    let c = bottom + 4 * x0, d = bottom + 4 * x1
+  186|  51.1M|
+  187|  51.1M|                    // BGRA byte order in memory: 0 blue, 1 green, 2 red.
+  188|   153M|                    func blend(_ channel: Int) -> Float {
+  189|   153M|                        let upper = (1 - wx) * Float(a[channel]) + wx * Float(b[channel])
+  190|   153M|                        let lower = (1 - wx) * Float(c[channel]) + wx * Float(d[channel])
+  191|   153M|                        return (1 - wy) * upper + wy * lower
+  192|   153M|                    }
+  193|  51.1M|
+  194|  51.1M|                    let index = y * rowStride + x
+  195|  51.1M|                    tensor[index] = blend(2) * scaleR + offsetR
+  196|  51.1M|                    tensor[channelStride + index] = blend(1) * scaleG + offsetG
+  197|  51.1M|                    tensor[2 * channelStride + index] = blend(0) * scaleB + offsetB
+  198|  51.1M|                }
+  199|  99.8k|            }
+  200|    195|        }
+  201|    195|    }
+  202|       |
+  203|       |    // MARK: - Decoding
+  204|       |
+  205|    193|    private func decode(boxes: MLMultiArray, logits: MLMultiArray, region: PixelRegion, threshold: Float) -> [Detection] {
+  206|    193|        let queries = logits.shape[1].intValue
+  207|    193|        let classes = logits.shape[2].intValue
+  208|    193|        let logitQueryStride = logits.strides[1].intValue, logitClassStride = logits.strides[2].intValue
+  209|    193|        let boxQueryStride = boxes.strides[1].intValue, boxValueStride = boxes.strides[2].intValue
+  210|    193|
+  211|    193|        // 1. A sigmoid score for every query and class pair. Pairs above the threshold are kept.
+  212|    193|        var pairs: [(score: Float, flatIndex: Int)] = []
+  213|    193|        logits.withUnsafeBufferPointer(ofType: Float.self) { values in
+  214|  57.9k|            for query in 0..<queries {
+  215|   289k|                for classId in 0..<classes {
+  216|   289k|                    let logit = values[query * logitQueryStride + classId * logitClassStride]
+  217|   289k|                    let score = 1 / (1 + expf(-logit))
+  218|   289k|                    if score > threshold {
+  219|  3.28k|                        pairs.append((score, query * classes + classId))
+  220|  3.28k|                    }
+  221|   289k|                }
+  222|  57.9k|            }
+  223|    193|        }
+  224|    193|
+  225|    193|        // 2. Highest scores first and at most num_select pairs, the same ranking RF-DETR uses.
+  226|  52.4k|        pairs.sort { $0.score != $1.score ? $0.score > $1.score : $0.flatIndex < $1.flatIndex }
+  227|    193|        if pairs.count > numSelect {
+  228|      2|            pairs.removeSubrange(numSelect...)
+  229|      2|        }
+  230|    193|
+  231|    193|        // 3. Normalized (cx, cy, w, h) inside the region to corner coordinates in frame pixels.
+  232|    193|        let width = Float(region.width), height = Float(region.height)
+  233|    193|        let originX = CGFloat(region.x), originY = CGFloat(region.y)
+  234|    193|        return boxes.withUnsafeBufferPointer(ofType: Float.self) { values in
+  235|    883|            pairs.compactMap { pair -> Detection? in
+  236|    883|                let query = pair.flatIndex / classes
+  237|    883|                let classId = pair.flatIndex % classes
+  238|    883|                // Class slots without a name (the dataset group name, the no-object slot) are dropped.
+  239|    883|                let label = classNames.isEmpty ? "class \(classId)" : classNames[classId]
+  240|    883|                guard let label else { return nil }
+  241|    881|
+  242|    881|                let row = query * boxQueryStride
+  243|    881|                let cx = values[row], cy = values[row + boxValueStride]
+  244|    881|                let w = values[row + 2 * boxValueStride], h = values[row + 3 * boxValueStride]
+  245|    881|                let x1 = min(max((cx - w / 2) * width, 0), width)
+  246|    881|                let y1 = min(max((cy - h / 2) * height, 0), height)
+  247|    881|                let x2 = min(max((cx + w / 2) * width, 0), width)
+  248|    881|                let y2 = min(max((cy + h / 2) * height, 0), height)
+  249|    881|                return Detection(
+  250|    881|                    classId: classId,
+  251|    881|                    label: label,
+  252|    881|                    score: pair.score,
+  253|    881|                    rect: CGRect(
+  254|    881|                        x: originX + CGFloat(x1), y: originY + CGFloat(y1),
+  255|    881|                        width: CGFloat(x2 - x1), height: CGFloat(y2 - y1)))
+  256|    883|            }
+  257|    193|        }
+  258|    193|    }
+  259|       |
+  260|       |    // MARK: - Metadata
+  261|       |
+  262|      2|    private static func decodeClassNames(_ json: String?) -> [Int: String] {
+  263|      2|        guard let data = json?.data(using: .utf8),
+  264|      2|              let raw = (try? JSONSerialization.jsonObject(with: data)) as? [String: String] else { return [:] }
+  265|      6|        return Dictionary(uniqueKeysWithValues: raw.compactMap { key, name in Int(key).map { ($0, name) } })
+  266|      2|    }
+  267|       |
+  268|      4|    private static func decodeFloats(_ json: String?) -> [Float]? {
+  269|      4|        guard let data = json?.data(using: .utf8),
+  270|      4|              let values = (try? JSONSerialization.jsonObject(with: data)) as? [Double],
+  271|      4|              values.count == 3 else { return nil }
+  272|     12|        return values.map { Float($0) }
+  273|      4|    }
+  274|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/VideoSource.swift:
+    1|       |import AVFoundation
+    2|       |import QuartzCore
+    3|       |
+    4|       |/// Plays a video file in real time and hands its BGRA frames to the pipeline, like a camera.
+    5|       |///
+    6|       |/// Frames arrive on a private serial queue through `onFrame`, with their time in the video in seconds.
+    7|       |/// The handler blocks that queue while a frame is analyzed, and the frames that are late by then are
+    8|       |/// skipped, so the video keeps its real speed.
+    9|       |nonisolated final class VideoSource: @unchecked Sendable {
+   10|       |    var onFrame: (@Sendable (CVPixelBuffer, Double) -> Void)?
+   11|       |    var onError: (@Sendable (String) -> Void)?
+   12|       |    var onEnd: (@Sendable () -> Void)?
+   13|       |
+   14|       |    let url: URL
+   15|      4|    private let frameQueue = DispatchQueue(label: "video.frames", qos: .userInitiated)
+   16|      4|    private let lock = NSLock()
+   17|      4|    private var stopped = false
+   18|      4|    private var paused = false
+   19|       |
+   20|      4|    init(url: URL) {
+   21|      4|        self.url = url
+   22|      4|    }
+   23|       |
+   24|       |    /// A paused video holds its current frame on the screen.
+   25|       |    var isPaused: Bool {
+   26|    702|        get { lock.withLock { paused } }
+   27|     12|        set { lock.withLock { paused = newValue } }
+   28|       |    }
+   29|       |
+   30|    676|    private var isStopped: Bool {
+   31|    676|        lock.withLock { stopped }
+   32|    676|    }
+   33|       |
+   34|      4|    func start() {
+   35|      4|        Task {
+   36|      4|            let asset = AVURLAsset(url: url)
+   37|      4|            guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+   38|      4|                  let reader = try? AVAssetReader(asset: asset) else {
+   39|      2|                onError?("\(url.lastPathComponent) has no video track that macOS can read.")
+   40|      2|                return
+   41|      2|            }
+   42|      2|            frameQueue.async { self.play(reader, track: track) }
+   43|      2|        }
+   44|      4|    }
+   45|       |
+   46|      2|    func stop() {
+   47|      2|        lock.withLock { stopped = true }
+   48|      2|    }
+   49|       |
+   50|      2|    private func play(_ reader: AVAssetReader, track: AVAssetTrack) {
+   51|      2|        // Decoded BGRA frames, the same pixel format the camera delivers.
+   52|      2|        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+   53|      2|            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+   54|      2|        ])
+   55|      2|        output.alwaysCopiesSampleData = false
+   56|      2|        reader.add(output)
+   57|      2|        reader.startReading()
+   58|      2|
+   59|      2|        // The clock time of video time 0. A pause moves it forward by the length of the pause.
+   60|      2|        var start = CACurrentMediaTime()
+   61|    482|        while !isStopped, let sample = output.copyNextSampleBuffer() {
+   62|    480|            if isPaused {
+   63|      6|                let pausedAt = CACurrentMediaTime()
+   64|    198|                while isPaused, !isStopped { Thread.sleep(forTimeInterval: 0.05) }
+   65|      6|                start += CACurrentMediaTime() - pausedAt
+   66|      6|            }
+   67|    480|            let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+   68|    480|            let wait = start + time - CACurrentMediaTime()
+   69|    480|            if wait > 0 { Thread.sleep(forTimeInterval: wait) }
+   70|    480|            // A frame that is more than 0.1 s late is skipped, as a camera drops late frames.
+   71|    480|            if wait < -0.1 { continue }
+   72|    129|            if let pixelBuffer = CMSampleBufferGetImageBuffer(sample) {
+   73|    129|                onFrame?(pixelBuffer, time)
+   74|    129|            }
+   75|    129|        }
+   76|      2|        reader.cancelReading()
+   77|      2|        if !isStopped { onEnd?() }
+   78|      2|    }
+   79|       |}
+
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/CoreMLGenerated/PCBDefectDetector/PCBDefectDetector.swift:
+    1|       |//
+    2|       |// PCBDefectDetector.swift
+    3|       |//
+    4|       |// This file was automatically generated and should not be edited.
+    5|       |//
+    6|       |
+    7|       |import CoreML
+    8|       |
+    9|       |
+   10|       |/// Model Prediction Input Type
+   11|       |@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, visionOS 1.0, *)
+   12|       |class PCBDefectDetectorInput : MLFeatureProvider {
+   13|       |
+   14|       |    /// RGB image, 1 x 3 x 512 x 512, bilinear resize without antialiasing, scaled to [0, 1], then normalized with the ImageNet mean and std as 1 × 3 × 512 × 512 4-dimensional array of floats
+   15|       |    var input: MLMultiArray
+   16|       |
+   17|      0|    var featureNames: Set<String> { ["input"] }
+   18|       |
+   19|      0|    func featureValue(for featureName: String) -> MLFeatureValue? {
+   20|      0|        if featureName == "input" {
+   21|      0|            return MLFeatureValue(multiArray: input)
+   22|      0|        }
+   23|      0|        return nil
+   24|      0|    }
+   25|       |
+   26|      0|    init(input: MLMultiArray) {
+   27|      0|        self.input = input
+   28|      0|    }
+   29|       |
+   30|      0|    convenience init(input: MLShapedArray<Float>) {
+   31|      0|        self.init(input: MLMultiArray(input))
+   32|      0|    }
+   33|       |
+   34|       |}
+   35|       |
+   36|       |
+   37|       |/// Model Prediction Output Type
+   38|       |@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, visionOS 1.0, *)
+   39|       |class PCBDefectDetectorOutput : MLFeatureProvider {
+   40|       |
+   41|       |    /// Source provided by CoreML
+   42|       |    private let provider : MLFeatureProvider
+   43|       |
+   44|       |    /// Boxes per query as (cx, cy, w, h), normalized to [0, 1] as 1 × 300 × 4 3-dimensional array of floats
+   45|      0|    var dets: MLMultiArray {
+   46|      0|        provider.featureValue(for: "dets")!.multiArrayValue!
+   47|      0|    }
+   48|       |
+   49|       |    /// Boxes per query as (cx, cy, w, h), normalized to [0, 1] as 1 × 300 × 4 3-dimensional array of floats
+   50|      0|    var detsShapedArray: MLShapedArray<Float> {
+   51|      0|        MLShapedArray<Float>(dets)
+   52|      0|    }
+   53|       |
+   54|       |    /// Class logits per query, 5 class slots, apply sigmoid as 1 × 300 × 5 3-dimensional array of floats
+   55|      0|    var labels: MLMultiArray {
+   56|      0|        provider.featureValue(for: "labels")!.multiArrayValue!
+   57|      0|    }
+   58|       |
+   59|       |    /// Class logits per query, 5 class slots, apply sigmoid as 1 × 300 × 5 3-dimensional array of floats
+   60|      0|    var labelsShapedArray: MLShapedArray<Float> {
+   61|      0|        MLShapedArray<Float>(labels)
+   62|      0|    }
+   63|       |
+   64|      0|    var featureNames: Set<String> {
+   65|      0|        provider.featureNames
+   66|      0|    }
+   67|       |
+   68|      0|    func featureValue(for featureName: String) -> MLFeatureValue? {
+   69|      0|        provider.featureValue(for: featureName)
+   70|      0|    }
+   71|       |
+   72|      0|    init(dets: MLMultiArray, labels: MLMultiArray) {
+   73|      0|        self.provider = try! MLDictionaryFeatureProvider(dictionary: ["dets" : MLFeatureValue(multiArray: dets), "labels" : MLFeatureValue(multiArray: labels)])
+   74|      0|    }
+   75|       |
+   76|      0|    init(features: MLFeatureProvider) {
+   77|      0|        self.provider = features
+   78|      0|    }
+   79|       |}
+   80|       |
+   81|       |
+   82|       |/// Class for model loading and prediction
+   83|       |@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, visionOS 1.0, *)
+   84|       |class PCBDefectDetector {
+   85|       |    let model: MLModel
+   86|       |
+   87|       |    /// URL of model assuming it was installed in the same bundle as this class
+   88|      0|    class var urlOfModelInThisBundle : URL {
+   89|      0|        let bundle = Bundle(for: self)
+   90|      0|        return bundle.url(forResource: "PCBDefectDetector", withExtension:"mlmodelc")!
+   91|      0|    }
+   92|       |
+   93|       |    /**
+   94|       |        Construct PCBDefectDetector instance with an existing MLModel object.
+   95|       |
+   96|       |        Usually the application does not use this initializer unless it makes a subclass of PCBDefectDetector.
+   97|       |        Such application may want to use `MLModel(contentsOfURL:configuration:)` and `PCBDefectDetector.urlOfModelInThisBundle` to create a MLModel object to pass-in.
+   98|       |
+   99|       |        - parameters:
+  100|       |          - model: MLModel object
+  101|       |    */
+  102|      0|    init(model: MLModel) {
+  103|      0|        self.model = model
+  104|      0|    }
+  105|       |
+  106|       |    /**
+  107|       |        Construct a model with configuration
+  108|       |
+  109|       |        - parameters:
+  110|       |           - configuration: the desired model configuration
+  111|       |
+  112|       |        - throws: an NSError object that describes the problem
+  113|       |    */
+  114|      0|    convenience init(configuration: MLModelConfiguration = MLModelConfiguration()) throws {
+  115|      0|        try self.init(contentsOf: type(of:self).urlOfModelInThisBundle, configuration: configuration)
+  116|      0|    }
+  117|       |
+  118|       |    /**
+  119|       |        Construct PCBDefectDetector instance with explicit path to mlmodelc file
+  120|       |        - parameters:
+  121|       |           - modelURL: the file url of the model
+  122|       |
+  123|       |        - throws: an NSError object that describes the problem
+  124|       |    */
+  125|      0|    convenience init(contentsOf modelURL: URL) throws {
+  126|      0|        try self.init(model: MLModel(contentsOf: modelURL))
+  127|      0|    }
+  128|       |
+  129|       |    /**
+  130|       |        Construct a model with URL of the .mlmodelc directory and configuration
+  131|       |
+  132|       |        - parameters:
+  133|       |           - modelURL: the file url of the model
+  134|       |           - configuration: the desired model configuration
+  135|       |
+  136|       |        - throws: an NSError object that describes the problem
+  137|       |    */
+  138|      0|    convenience init(contentsOf modelURL: URL, configuration: MLModelConfiguration) throws {
+  139|      0|        try self.init(model: MLModel(contentsOf: modelURL, configuration: configuration))
+  140|      0|    }
+  141|       |
+  142|       |    /**
+  143|       |        Construct PCBDefectDetector instance asynchronously with optional configuration.
+  144|       |
+  145|       |        Model loading may take time when the model content is not immediately available (e.g. encrypted model). Use this factory method especially when the caller is on the main thread.
+  146|       |
+  147|       |        - parameters:
+  148|       |          - configuration: the desired model configuration
+  149|       |          - handler: the completion handler to be called when the model loading completes successfully or unsuccessfully
+  150|       |    */
+  151|      0|    class func load(configuration: MLModelConfiguration = MLModelConfiguration(), completionHandler handler: @escaping (Swift.Result<PCBDefectDetector, Error>) -> Void) {
+  152|      0|        load(contentsOf: self.urlOfModelInThisBundle, configuration: configuration, completionHandler: handler)
+  153|      0|    }
+  154|       |
+  155|       |    /**
+  156|       |        Construct PCBDefectDetector instance asynchronously with optional configuration.
+  157|       |
+  158|       |        Model loading may take time when the model content is not immediately available (e.g. encrypted model). Use this factory method especially when the caller is on the main thread.
+  159|       |
+  160|       |        - parameters:
+  161|       |          - configuration: the desired model configuration
+  162|       |    */
+  163|      0|    class func load(configuration: MLModelConfiguration = MLModelConfiguration()) async throws -> PCBDefectDetector {
+  164|      0|        try await load(contentsOf: self.urlOfModelInThisBundle, configuration: configuration)
+  165|      0|    }
+  166|       |
+  167|       |    /**
+  168|       |        Construct PCBDefectDetector instance asynchronously with URL of the .mlmodelc directory with optional configuration.
+  169|       |
+  170|       |        Model loading may take time when the model content is not immediately available (e.g. encrypted model). Use this factory method especially when the caller is on the main thread.
+  171|       |
+  172|       |        - parameters:
+  173|       |          - modelURL: the URL to the model
+  174|       |          - configuration: the desired model configuration
+  175|       |          - handler: the completion handler to be called when the model loading completes successfully or unsuccessfully
+  176|       |    */
+  177|      0|    class func load(contentsOf modelURL: URL, configuration: MLModelConfiguration = MLModelConfiguration(), completionHandler handler: @escaping (Swift.Result<PCBDefectDetector, Error>) -> Void) {
+  178|      0|        MLModel.load(contentsOf: modelURL, configuration: configuration) { result in
+  179|      0|            switch result {
+  180|      0|            case .failure(let error):
+  181|      0|                handler(.failure(error))
+  182|      0|            case .success(let model):
+  183|      0|                handler(.success(PCBDefectDetector(model: model)))
+  184|      0|            }
+  185|      0|        }
+  186|      0|    }
+  187|       |
+  188|       |    /**
+  189|       |        Construct PCBDefectDetector instance asynchronously with URL of the .mlmodelc directory with optional configuration.
+  190|       |
+  191|       |        Model loading may take time when the model content is not immediately available (e.g. encrypted model). Use this factory method especially when the caller is on the main thread.
+  192|       |
+  193|       |        - parameters:
+  194|       |          - modelURL: the URL to the model
+  195|       |          - configuration: the desired model configuration
+  196|       |    */
+  197|      0|    class func load(contentsOf modelURL: URL, configuration: MLModelConfiguration = MLModelConfiguration()) async throws -> PCBDefectDetector {
+  198|      0|        let model = try await MLModel.load(contentsOf: modelURL, configuration: configuration)
+  199|      0|        return PCBDefectDetector(model: model)
+  200|      0|    }
+  201|       |
+  202|       |    /**
+  203|       |        Make a prediction using the structured interface
+  204|       |
+  205|       |        It uses the default function if the model has multiple functions.
+  206|       |
+  207|       |        - parameters:
+  208|       |           - input: the input to the prediction as PCBDefectDetectorInput
+  209|       |
+  210|       |        - throws: an NSError object that describes the problem
+  211|       |
+  212|       |        - returns: the result of the prediction as PCBDefectDetectorOutput
+  213|       |    */
+  214|      0|    func prediction(input: PCBDefectDetectorInput) throws -> PCBDefectDetectorOutput {
+  215|      0|        try prediction(input: input, options: MLPredictionOptions())
+  216|      0|    }
+  217|       |
+  218|       |    /**
+  219|       |        Make a prediction using the structured interface
+  220|       |
+  221|       |        It uses the default function if the model has multiple functions.
+  222|       |
+  223|       |        - parameters:
+  224|       |           - input: the input to the prediction as PCBDefectDetectorInput
+  225|       |           - options: prediction options
+  226|       |
+  227|       |        - throws: an NSError object that describes the problem
+  228|       |
+  229|       |        - returns: the result of the prediction as PCBDefectDetectorOutput
+  230|       |    */
+  231|      0|    func prediction(input: PCBDefectDetectorInput, options: MLPredictionOptions) throws -> PCBDefectDetectorOutput {
+  232|      0|        let outFeatures = try model.prediction(from: input, options: options)
+  233|      0|        return PCBDefectDetectorOutput(features: outFeatures)
+  234|      0|    }
+  235|       |
+  236|       |    /**
+  237|       |        Make an asynchronous prediction using the structured interface
+  238|       |
+  239|       |        It uses the default function if the model has multiple functions.
+  240|       |
+  241|       |        - parameters:
+  242|       |           - input: the input to the prediction as PCBDefectDetectorInput
+  243|       |           - options: prediction options
+  244|       |
+  245|       |        - throws: an NSError object that describes the problem
+  246|       |
+  247|       |        - returns: the result of the prediction as PCBDefectDetectorOutput
+  248|       |    */
+  249|       |    @available(macOS 14.0, iOS 17.0, tvOS 17.0, watchOS 10.0, visionOS 1.0, *)
+  250|      0|    func prediction(input: PCBDefectDetectorInput, options: MLPredictionOptions = MLPredictionOptions()) async throws -> PCBDefectDetectorOutput {
+  251|      0|        let outFeatures = try await model.prediction(from: input, options: options)
+  252|      0|        return PCBDefectDetectorOutput(features: outFeatures)
+  253|      0|    }
+  254|       |
+  255|       |    /**
+  256|       |        Make a prediction using the convenience interface
+  257|       |
+  258|       |        It uses the default function if the model has multiple functions.
+  259|       |
+  260|       |        - parameters:
+  261|       |            - input: RGB image, 1 x 3 x 512 x 512, bilinear resize without antialiasing, scaled to [0, 1], then normalized with the ImageNet mean and std as 1 × 3 × 512 × 512 4-dimensional array of floats
+  262|       |
+  263|       |        - throws: an NSError object that describes the problem
+  264|       |
+  265|       |        - returns: the result of the prediction as PCBDefectDetectorOutput
+  266|       |    */
+  267|      0|    func prediction(input: MLMultiArray) throws -> PCBDefectDetectorOutput {
+  268|      0|        let input_ = PCBDefectDetectorInput(input: input)
+  269|      0|        return try prediction(input: input_)
+  270|      0|    }
+  271|       |
+  272|       |    /**
+  273|       |        Make a prediction using the convenience interface
+  274|       |
+  275|       |        It uses the default function if the model has multiple functions.
+  276|       |
+  277|       |        - parameters:
+  278|       |            - input: RGB image, 1 x 3 x 512 x 512, bilinear resize without antialiasing, scaled to [0, 1], then normalized with the ImageNet mean and std as 1 × 3 × 512 × 512 4-dimensional array of floats
+  279|       |
+  280|       |        - throws: an NSError object that describes the problem
+  281|       |
+  282|       |        - returns: the result of the prediction as PCBDefectDetectorOutput
+  283|       |    */
+  284|       |
+  285|      0|    func prediction(input: MLShapedArray<Float>) throws -> PCBDefectDetectorOutput {
+  286|      0|        let input_ = PCBDefectDetectorInput(input: input)
+  287|      0|        return try prediction(input: input_)
+  288|      0|    }
+  289|       |
+  290|       |    /**
+  291|       |        Make a batch prediction using the structured interface
+  292|       |
+  293|       |        It uses the default function if the model has multiple functions.
+  294|       |
+  295|       |        - parameters:
+  296|       |           - inputs: the inputs to the prediction as [PCBDefectDetectorInput]
+  297|       |           - options: prediction options
+  298|       |
+  299|       |        - throws: an NSError object that describes the problem
+  300|       |
+  301|       |        - returns: the result of the prediction as [PCBDefectDetectorOutput]
+  302|       |    */
+  303|      0|    func predictions(inputs: [PCBDefectDetectorInput], options: MLPredictionOptions = MLPredictionOptions()) throws -> [PCBDefectDetectorOutput] {
+  304|      0|        let batchIn = MLArrayBatchProvider(array: inputs)
+  305|      0|        let batchOut = try model.predictions(from: batchIn, options: options)
+  306|      0|        var results : [PCBDefectDetectorOutput] = []
+  307|      0|        results.reserveCapacity(inputs.count)
+  308|      0|        for i in 0..<batchOut.count {
+  309|      0|            let outProvider = batchOut.features(at: i)
+  310|      0|            let result =  PCBDefectDetectorOutput(features: outProvider)
+  311|      0|            results.append(result)
+  312|      0|        }
+  313|      0|        return results
+  314|      0|    }
+  315|       |}
+

@@ -1,0 +1,494 @@
+{
+  "swift_threshold": 0.3,
+  "computeUnits": "cpuAndGPU",
+  "images": {
+    "board-01.png": {
+      "Python Core ML (same package) @ 0.5": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 1.0,
+        "min_iou": 1.0,
+        "max_score_diff": 1.786811828496937e-07,
+        "max_box_diff_px": 0.0
+      },
+      "PyTorch eager @ 0.5": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999988161005589,
+        "min_iou": 0.9999988161005589,
+        "max_score_diff": 1.3275147647817676e-10,
+        "max_box_diff_px": 3.0517578125e-05
+      },
+      "Python Core ML (same package) @ 0.3": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 1.0,
+        "min_iou": 1.0,
+        "max_score_diff": 1.786811828496937e-07,
+        "max_box_diff_px": 0.0
+      },
+      "PyTorch eager @ 0.3": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999988161005589,
+        "min_iou": 0.9999988161005589,
+        "max_score_diff": 1.3275147647817676e-10,
+        "max_box_diff_px": 3.0517578125e-05
+      }
+    },
+    "board-02.png": {
+      "Python Core ML (same package) @ 0.5": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 1.0,
+        "min_iou": 1.0,
+        "max_score_diff": 2.11587524390211e-07,
+        "max_box_diff_px": 0.0
+      },
+      "PyTorch eager @ 0.5": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999638319910921,
+        "min_iou": 0.9999638319910921,
+        "max_score_diff": 6.881365203881273e-06,
+        "max_box_diff_px": 0.000640869140625
+      },
+      "Python Core ML (same package) @ 0.3": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 1.0,
+        "min_iou": 1.0,
+        "max_score_diff": 2.11587524390211e-07,
+        "max_box_diff_px": 0.0
+      },
+      "PyTorch eager @ 0.3": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999638319910921,
+        "min_iou": 0.9999638319910921,
+        "max_score_diff": 6.881365203881273e-06,
+        "max_box_diff_px": 0.000640869140625
+      }
+    },
+    "board-03.png": {
+      "Python Core ML (same package) @ 0.5": {
+        "reference_count": 2,
+        "test_count": 2,
+        "matched": 2,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.999999710469202,
+        "min_iou": 0.9999994209384041,
+        "max_score_diff": 3.2169799801806676e-07,
+        "max_box_diff_px": 7.62939453125e-06
+      },
+      "PyTorch eager @ 0.5": {
+        "reference_count": 2,
+        "test_count": 2,
+        "matched": 2,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999998069795426,
+        "min_iou": 0.9999996139590851,
+        "max_score_diff": 1.4288406369189488e-07,
+        "max_box_diff_px": 7.62939453125e-06
+      },
+      "Python Core ML (same package) @ 0.3": {
+        "reference_count": 2,
+        "test_count": 2,
+        "matched": 2,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.999999710469202,
+        "min_iou": 0.9999994209384041,
+        "max_score_diff": 3.2169799801806676e-07,
+        "max_box_diff_px": 7.62939453125e-06
+      },
+      "PyTorch eager @ 0.3": {
+        "reference_count": 2,
+        "test_count": 2,
+        "matched": 2,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999998069795426,
+        "min_iou": 0.9999996139590851,
+        "max_score_diff": 1.4288406369189488e-07,
+        "max_box_diff_px": 7.62939453125e-06
+      }
+    },
+    "board-04.png": {
+      "Python Core ML (same package) @ 0.5": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999996192610746,
+        "min_iou": 0.9999996192610746,
+        "max_score_diff": 2.66481780974992e-07,
+        "max_box_diff_px": 7.62939453125e-06
+      },
+      "PyTorch eager @ 0.5": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.999999873087041,
+        "min_iou": 0.999999873087041,
+        "max_score_diff": 3.154144290196115e-08,
+        "max_box_diff_px": 3.814697265625e-06
+      },
+      "Python Core ML (same package) @ 0.3": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999996192610746,
+        "min_iou": 0.9999996192610746,
+        "max_score_diff": 2.66481780974992e-07,
+        "max_box_diff_px": 7.62939453125e-06
+      },
+      "PyTorch eager @ 0.3": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.999999873087041,
+        "min_iou": 0.999999873087041,
+        "max_score_diff": 3.154144290196115e-08,
+        "max_box_diff_px": 3.814697265625e-06
+      }
+    },
+    "board-05.png": {
+      "Python Core ML (same package) @ 0.5": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 1.0,
+        "min_iou": 1.0,
+        "max_score_diff": 1.1030349733598399e-07,
+        "max_box_diff_px": 0.0
+      },
+      "PyTorch eager @ 0.5": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 1.0,
+        "min_iou": 1.0,
+        "max_score_diff": 1.1030349733598399e-07,
+        "max_box_diff_px": 0.0
+      },
+      "Python Core ML (same package) @ 0.3": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 1.0,
+        "min_iou": 1.0,
+        "max_score_diff": 1.1030349733598399e-07,
+        "max_box_diff_px": 0.0
+      },
+      "PyTorch eager @ 0.3": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 1.0,
+        "min_iou": 1.0,
+        "max_score_diff": 1.1030349733598399e-07,
+        "max_box_diff_px": 0.0
+      }
+    },
+    "board-06.png": {
+      "Python Core ML (same package) @ 0.5": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999943799544214,
+        "min_iou": 0.9999943799544214,
+        "max_score_diff": 5.822677617839389e-08,
+        "max_box_diff_px": 6.103515625e-05
+      },
+      "PyTorch eager @ 0.5": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999943799544214,
+        "min_iou": 0.9999943799544214,
+        "max_score_diff": 2.3704071050456577e-07,
+        "max_box_diff_px": 6.103515625e-05
+      },
+      "Python Core ML (same package) @ 0.3": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999943799544214,
+        "min_iou": 0.9999943799544214,
+        "max_score_diff": 5.822677617839389e-08,
+        "max_box_diff_px": 6.103515625e-05
+      },
+      "PyTorch eager @ 0.3": {
+        "reference_count": 1,
+        "test_count": 1,
+        "matched": 1,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999943799544214,
+        "min_iou": 0.9999943799544214,
+        "max_score_diff": 2.3704071050456577e-07,
+        "max_box_diff_px": 6.103515625e-05
+      }
+    },
+    "board-07.png": {
+      "Python Core ML (same package) @ 0.5": {
+        "reference_count": 4,
+        "test_count": 4,
+        "matched": 4,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999992811438974,
+        "min_iou": 0.9999987358749831,
+        "max_score_diff": 4.173904418758312e-07,
+        "max_box_diff_px": 3.0517578125e-05
+      },
+      "PyTorch eager @ 0.5": {
+        "reference_count": 4,
+        "test_count": 4,
+        "matched": 4,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 1.0,
+        "min_iou": 1.0,
+        "max_score_diff": 2.950875854779156e-07,
+        "max_box_diff_px": 0.0
+      },
+      "Python Core ML (same package) @ 0.3": {
+        "reference_count": 4,
+        "test_count": 4,
+        "matched": 4,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999992811438974,
+        "min_iou": 0.9999987358749831,
+        "max_score_diff": 4.173904418758312e-07,
+        "max_box_diff_px": 3.0517578125e-05
+      },
+      "PyTorch eager @ 0.3": {
+        "reference_count": 4,
+        "test_count": 4,
+        "matched": 4,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 1.0,
+        "min_iou": 1.0,
+        "max_score_diff": 2.950875854779156e-07,
+        "max_box_diff_px": 0.0
+      }
+    },
+    "board-08.png": {
+      "Python Core ML (same package) @ 0.5": {
+        "reference_count": 5,
+        "test_count": 5,
+        "matched": 5,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999994086543555,
+        "min_iou": 0.9999976852173349,
+        "max_score_diff": 1.1382774353085878e-06,
+        "max_box_diff_px": 3.0517578125e-05
+      },
+      "PyTorch eager @ 0.5": {
+        "reference_count": 5,
+        "test_count": 5,
+        "matched": 5,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999994324991338,
+        "min_iou": 0.9999976852173349,
+        "max_score_diff": 2.509184265142572e-06,
+        "max_box_diff_px": 3.0517578125e-05
+      },
+      "Python Core ML (same package) @ 0.3": {
+        "reference_count": 5,
+        "test_count": 5,
+        "matched": 5,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999994086543555,
+        "min_iou": 0.9999976852173349,
+        "max_score_diff": 1.1382774353085878e-06,
+        "max_box_diff_px": 3.0517578125e-05
+      },
+      "PyTorch eager @ 0.3": {
+        "reference_count": 5,
+        "test_count": 5,
+        "matched": 5,
+        "only_in_reference": 0,
+        "only_in_test": 0,
+        "mean_iou": 0.9999994324991338,
+        "min_iou": 0.9999976852173349,
+        "max_score_diff": 2.509184265142572e-06,
+        "max_box_diff_px": 3.0517578125e-05
+      }
+    }
+  },
+  "input_tensor_max_diff": 7.152557373046875e-07,
+  "threshold_zero": {
+    "image": "board-01.png",
+    "num_select": 300,
+    "swift_kept": 299,
+    "python_kept": 299,
+    "python_before_names": 300,
+    "max_score_diff": 1.786811828496937e-07
+  },
+  "video": {
+    "video-01.png": {
+      "reference_count": 1,
+      "test_count": 1,
+      "matched": 1,
+      "only_in_reference": 0,
+      "only_in_test": 0,
+      "mean_iou": 1.0,
+      "min_iou": 1.0,
+      "max_score_diff": 1.153480529980655e-07,
+      "max_box_diff_px": 0.0,
+      "board": "board-01.png",
+      "time": "0:04.0",
+      "still": [
+        1.5,
+        6.5
+      ],
+      "region": [
+        280,
+        0,
+        720,
+        720
+      ],
+      "board_id": "VID-00001",
+      "verdict": "FAIL"
+    },
+    "video-02.png": {
+      "reference_count": 1,
+      "test_count": 1,
+      "matched": 1,
+      "only_in_reference": 0,
+      "only_in_test": 0,
+      "mean_iou": 0.9999977915535758,
+      "min_iou": 0.9999977915535758,
+      "max_score_diff": 1.8315673833146917e-07,
+      "max_box_diff_px": 3.0517578125e-05,
+      "board": "board-05.png",
+      "time": "0:11.0",
+      "still": [
+        8.5,
+        13.5
+      ],
+      "region": [
+        280,
+        0,
+        720,
+        720
+      ],
+      "board_id": "VID-00002",
+      "verdict": "FAIL"
+    },
+    "video-03.png": {
+      "reference_count": 4,
+      "test_count": 4,
+      "matched": 4,
+      "only_in_reference": 0,
+      "only_in_test": 0,
+      "mean_iou": 0.9999990261394577,
+      "min_iou": 0.9999972387780488,
+      "max_score_diff": 4.6001548766883005e-06,
+      "max_box_diff_px": 0.0001220703125,
+      "board": "board-08.png",
+      "time": "0:18.0",
+      "still": [
+        15.5,
+        20.5
+      ],
+      "region": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "board_id": "VID-00003",
+      "verdict": "FAIL"
+    }
+  },
+  "totals": {
+    "Python Core ML (same package) @ 0.5": {
+      "reference": 16,
+      "swift": 16,
+      "matched": 16,
+      "lowest_iou": 0.9999943799544214,
+      "max_score_diff": 1.1382774353085878e-06,
+      "max_box_diff_px": 6.103515625e-05
+    },
+    "PyTorch eager @ 0.5": {
+      "reference": 16,
+      "swift": 16,
+      "matched": 16,
+      "lowest_iou": 0.9999638319910921,
+      "max_score_diff": 6.881365203881273e-06,
+      "max_box_diff_px": 0.000640869140625
+    },
+    "Python Core ML (same package) @ 0.3": {
+      "reference": 16,
+      "swift": 16,
+      "matched": 16,
+      "lowest_iou": 0.9999943799544214,
+      "max_score_diff": 1.1382774353085878e-06,
+      "max_box_diff_px": 6.103515625e-05
+    },
+    "PyTorch eager @ 0.3": {
+      "reference": 16,
+      "swift": 16,
+      "matched": 16,
+      "lowest_iou": 0.9999638319910921,
+      "max_score_diff": 6.881365203881273e-06,
+      "max_box_diff_px": 0.000640869140625
+    }
+  }
+}

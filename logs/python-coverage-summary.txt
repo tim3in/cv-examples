@@ -1,0 +1,13 @@
+Name                               Stmts   Miss  Cover
+------------------------------------------------------
+python/check_swift_logic.py           86      0   100%
+python/compare_selftest.py           100      0   100%
+python/download_from_roboflow.py      21      0   100%
+python/export_coreml.py               18      0   100%
+python/parity.py                      49      2    96%
+python/prepare_for_xcode.py           50      0   100%
+python/prepare_test_images.py        152      3    98%
+python/trained_model.py               22      1    95%
+python/validate_coreml.py            131      1    99%
+------------------------------------------------------
+TOTAL                                629      7    99%

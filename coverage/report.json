@@ -1,0 +1,2243 @@
+{
+  "totals": {
+    "excerpts": 22,
+    "lines": 415,
+    "executable": 303,
+    "ran": 281,
+    "partly": 10,
+    "not_run": 12,
+    "not_found": 0,
+    "verified": 16
+  },
+  "excerpts": [
+    {
+      "index": 1,
+      "label": "# python/requirements.txt",
+      "file": "python/requirements.txt",
+      "lines": [
+        {
+          "line": 1,
+          "text": "rfdetr[coreml]==1.13.1",
+          "status": "installed 1.13.1"
+        },
+        {
+          "line": 2,
+          "text": "supervision>=0.29.0",
+          "status": "installed 0.33.2"
+        },
+        {
+          "line": 3,
+          "text": "roboflow>=1.7.5",
+          "status": "installed 1.7.5"
+        },
+        {
+          "line": 4,
+          "text": "av>=15.1",
+          "status": "installed 19.0.2"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "label": "# download_from_roboflow.py (main part)",
+      "file": "python/download_from_roboflow.py",
+      "lines": [
+        {
+          "line": 29,
+          "text": "rf = Roboflow(api_key=os.environ[\"ROBOFLOW_API_KEY\"])",
+          "status": "ran"
+        },
+        {
+          "line": 30,
+          "text": "version = rf.workspace(args.workspace).project(args.project).version(args.version)",
+          "status": "ran"
+        },
+        {
+          "line": 32,
+          "text": "# Trained weights. The SDK saves them as weights.pt in the given folder.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 33,
+          "text": "model = version.models()[0]",
+          "status": "ran"
+        },
+        {
+          "line": 34,
+          "text": "weights = model.download(location=str(args.output))",
+          "status": "ran"
+        },
+        {
+          "line": 37,
+          "text": "# The same dataset version in COCO format, with train, valid and test folders.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 38,
+          "text": "dataset = version.download(model_format=\"coco\", location=str(args.output / \"dataset\"))",
+          "status": "ran"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "label": "# export_coreml.py (main part)",
+      "file": "python/export_coreml.py",
+      "lines": [
+        {
+          "line": 32,
+          "text": "# The checkpoint records the model class, the trained resolution and the class names.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 33,
+          "text": "model = RFDETR.from_checkpoint(str(args.weights))",
+          "status": "ran"
+        },
+        {
+          "line": 36,
+          "text": "# FP32 is the default precision of the Core ML export.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 37,
+          "text": "model.export(format=\"coreml\", output_dir=str(args.output_dir))",
+          "status": "ran"
+        },
+        {
+          "line": 39,
+          "text": "# FP16 halves the size of the package. It is kept for the comparison in Step 3.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 40,
+          "text": "model.export(format=\"coreml\", output_dir=str(args.output_dir), coreml_precision=\"float16\")",
+          "status": "ran"
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "label": "# validate_coreml.py (main part)",
+      "file": "python/validate_coreml.py",
+      "lines": [
+        {
+          "line": 111,
+          "text": "pytorch = load_trained_model(args.weights)",
+          "status": "ran"
+        },
+        {
+          "line": 113,
+          "text": "runtimes = {",
+          "status": "ran"
+        },
+        {
+          "line": 114,
+          "text": "\"Core ML FP32\": RFDETRInference(fp32, device=\"cpu\"),",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 115,
+          "text": "\"Core ML FP16\": RFDETRInference(fp16, device=\"cpu\"),",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 116,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 134,
+          "text": "for file in files:",
+          "status": "ran"
+        },
+        {
+          "line": 135,
+          "text": "image = Image.open(args.images / file).convert(\"RGB\")",
+          "status": "ran"
+        },
+        {
+          "line": 136,
+          "text": "target = targets_for(ground_truth[file][\"objects\"], name_to_id)",
+          "status": "ran"
+        },
+        {
+          "line": 137,
+          "text": "targets.append(target)",
+          "status": "ran"
+        },
+        {
+          "line": 138,
+          "text": "entry = {\"ground_truth_boxes\": len(target)}",
+          "status": "ran"
+        },
+        {
+          "line": 140,
+          "text": "results = {}",
+          "status": "ran"
+        },
+        {
+          "line": 141,
+          "text": "for name in all_names:",
+          "status": "ran"
+        },
+        {
+          "line": 142,
+          "text": "runner = pytorch if name == \"PyTorch\" else runtimes[name]",
+          "status": "ran"
+        },
+        {
+          "line": 146,
+          "text": "detections = runner.predict(image, threshold=LOW_THRESHOLD)",
+          "status": "ran"
+        },
+        {
+          "line": 148,
+          "text": "predictions[name].append(detections)",
+          "status": "ran"
+        },
+        {
+          "line": 149,
+          "text": "results[name] = detections",
+          "status": "ran"
+        },
+        {
+          "line": 151,
+          "text": "reference = DetectionSet.from_supervision(above(results[\"PyTorch\"], THRESHOLD))",
+          "status": "ran"
+        },
+        {
+          "line": 153,
+          "text": "for name in runtimes:",
+          "status": "ran"
+        },
+        {
+          "line": 154,
+          "text": "entry[name] = compare(reference, DetectionSet.from_supervision(above(results[name], THRESHOLD)))",
+          "status": "ran"
+        },
+        {
+          "line": 168,
+          "text": "for name in all_names:",
+          "status": "ran"
+        },
+        {
+          "line": 169,
+          "text": "metric = MeanAveragePrecision().update(predictions[name], targets).compute()",
+          "status": "ran"
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "label": "# macos/project.yml (target part)",
+      "file": "macos/project.yml",
+      "lines": [
+        {
+          "line": 16,
+          "text": "targets:",
+          "status": "structure"
+        },
+        {
+          "line": 17,
+          "text": "PCBInspector:",
+          "status": "structure"
+        },
+        {
+          "line": 18,
+          "text": "type: application",
+          "status": "found in the built app"
+        },
+        {
+          "line": 19,
+          "text": "platform: macOS",
+          "status": "found in the built app"
+        },
+        {
+          "line": 20,
+          "text": "sources:",
+          "status": "structure"
+        },
+        {
+          "line": 21,
+          "text": "- path: PCBInspector",
+          "status": "found in the built app"
+        },
+        {
+          "line": 22,
+          "text": "info:",
+          "status": "structure"
+        },
+        {
+          "line": 23,
+          "text": "path: Info.plist",
+          "status": "found in the built app"
+        },
+        {
+          "line": 24,
+          "text": "properties:",
+          "status": "structure"
+        },
+        {
+          "line": 25,
+          "text": "CFBundleDisplayName: PCB Inspector",
+          "status": "found in the built app"
+        },
+        {
+          "line": 27,
+          "text": "NSCameraUsageDescription: PCB Inspector reads the camera to find defects on circuit boards. Frames are analyzed on this Mac and never leave it.",
+          "status": "found in the built app"
+        },
+        {
+          "line": 28,
+          "text": "entitlements:",
+          "status": "structure"
+        },
+        {
+          "line": 29,
+          "text": "path: PCBInspector/PCBInspector.entitlements",
+          "status": "found in the built app"
+        },
+        {
+          "line": 30,
+          "text": "properties:",
+          "status": "structure"
+        },
+        {
+          "line": 31,
+          "text": "com.apple.security.app-sandbox: true",
+          "status": "found in the built app"
+        },
+        {
+          "line": 32,
+          "text": "com.apple.security.device.camera: true",
+          "status": "found in the built app"
+        },
+        {
+          "line": 33,
+          "text": "com.apple.security.files.user-selected.read-write: true",
+          "status": "found in the built app"
+        },
+        {
+          "line": 34,
+          "text": "settings:",
+          "status": "structure"
+        },
+        {
+          "line": 35,
+          "text": "base:",
+          "status": "structure"
+        },
+        {
+          "line": 36,
+          "text": "PRODUCT_BUNDLE_IDENTIFIER: com.roboflow.examples.PCBInspector",
+          "status": "found in the built app"
+        },
+        {
+          "line": 38,
+          "text": "ENABLE_HARDENED_RUNTIME: \"YES\"",
+          "status": "found in the built app"
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "label": "# prepare_for_xcode.py (main part)",
+      "file": "python/prepare_for_xcode.py",
+      "lines": [
+        {
+          "line": 32,
+          "text": "sidecar = Path(f\"{args.package}.rfdetr.json\")",
+          "status": "ran"
+        },
+        {
+          "line": 33,
+          "text": "contract = json.loads(sidecar.read_text())[\"metadata\"]",
+          "status": "ran"
+        },
+        {
+          "line": 34,
+          "text": "if args.class_map is not None:",
+          "status": "ran"
+        },
+        {
+          "line": 35,
+          "text": "# A model trained on a Roboflow COCO export predicts the category IDs of that export.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 36,
+          "text": "contract[\"class_id_to_name\"] = json.loads(args.class_map.read_text())",
+          "status": "ran"
+        },
+        {
+          "line": 39,
+          "text": "model = ct.models.MLModel(str(args.package), skip_model_load=True)",
+          "status": "ran"
+        },
+        {
+          "line": 40,
+          "text": "spec = model.get_spec()",
+          "status": "ran"
+        },
+        {
+          "line": 42,
+          "text": "# Outputs are positional: 0 = boxes (cxcywh, normalized), 1 = class logits.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 43,
+          "text": "input_name = spec.description.input[0].name",
+          "status": "ran"
+        },
+        {
+          "line": 44,
+          "text": "box_name, logit_name = (feature.name for feature in spec.description.output)",
+          "status": "ran"
+        },
+        {
+          "line": 45,
+          "text": "ct.utils.rename_feature(spec, input_name, \"input\")",
+          "status": "ran"
+        },
+        {
+          "line": 46,
+          "text": "ct.utils.rename_feature(spec, box_name, \"dets\")",
+          "status": "ran"
+        },
+        {
+          "line": 47,
+          "text": "ct.utils.rename_feature(spec, logit_name, \"labels\")",
+          "status": "ran"
+        },
+        {
+          "line": 49,
+          "text": "prepared = ct.models.MLModel(spec, weights_dir=model.weights_dir, skip_model_load=True)",
+          "status": "ran"
+        },
+        {
+          "line": 65,
+          "text": "metadata = prepared.user_defined_metadata",
+          "status": "ran"
+        },
+        {
+          "line": 68,
+          "text": "metadata[\"rfdetr.class_id_to_name\"] = json.dumps(contract[\"class_id_to_name\"])",
+          "status": "ran"
+        },
+        {
+          "line": 69,
+          "text": "metadata[\"rfdetr.means\"] = json.dumps(contract[\"means\"])",
+          "status": "ran"
+        },
+        {
+          "line": 70,
+          "text": "metadata[\"rfdetr.stds\"] = json.dumps(contract[\"stds\"])",
+          "status": "ran"
+        },
+        {
+          "line": 71,
+          "text": "metadata[\"rfdetr.num_select\"] = str(contract[\"num_select\"])",
+          "status": "ran"
+        },
+        {
+          "line": 76,
+          "text": "prepared.save(str(args.output))",
+          "status": "ran"
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "label": "// CameraSource.swift",
+      "file": "macos/PCBInspector/CameraSource.swift",
+      "lines": [
+        {
+          "line": 8,
+          "text": "static func available() -> [CameraInfo] {",
+          "status": "ran"
+        },
+        {
+          "line": 9,
+          "text": "AVCaptureDevice.DiscoverySession(",
+          "status": "ran"
+        },
+        {
+          "line": 10,
+          "text": "deviceTypes: [.builtInWideAngleCamera, .external],",
+          "status": "ran"
+        },
+        {
+          "line": 11,
+          "text": "mediaType: .video,",
+          "status": "ran"
+        },
+        {
+          "line": 12,
+          "text": "position: .unspecified",
+          "status": "ran"
+        },
+        {
+          "line": 13,
+          "text": ").devices.map { CameraInfo(id: $0.uniqueID, name: $0.localizedName) }",
+          "status": "partly ran (`{ CameraInfo(id: $0.uniqueID, name: $0.localizedName) }` did not run)"
+        },
+        {
+          "line": 14,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "label": "// CameraSource.swift (configure part)",
+      "file": "macos/PCBInspector/CameraSource.swift",
+      "lines": [
+        {
+          "line": 72,
+          "text": "guard let camera = AVCaptureDevice(uniqueID: deviceID),",
+          "status": "did not run"
+        },
+        {
+          "line": 73,
+          "text": "let cameraInput = try? AVCaptureDeviceInput(device: camera),",
+          "status": "did not run"
+        },
+        {
+          "line": 74,
+          "text": "session.canAddInput(cameraInput) else {",
+          "status": "did not run"
+        },
+        {
+          "line": 75,
+          "text": "onError?(\"The camera could not be opened.\")",
+          "status": "did not run"
+        },
+        {
+          "line": 76,
+          "text": "return",
+          "status": "did not run"
+        },
+        {
+          "line": 77,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 78,
+          "text": "session.addInput(cameraInput)",
+          "status": "did not run"
+        },
+        {
+          "line": 80,
+          "text": "let videoOutput = AVCaptureVideoDataOutput()",
+          "status": "did not run"
+        },
+        {
+          "line": 81,
+          "text": "videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]",
+          "status": "did not run"
+        },
+        {
+          "line": 82,
+          "text": "// Drop frames that arrive while the previous one is still being analyzed.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 83,
+          "text": "videoOutput.alwaysDiscardsLateVideoFrames = true",
+          "status": "did not run"
+        },
+        {
+          "line": 84,
+          "text": "videoOutput.setSampleBufferDelegate(self, queue: frameQueue)",
+          "status": "did not run"
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "label": "// VideoSource.swift (opening the file)",
+      "file": "macos/PCBInspector/VideoSource.swift",
+      "lines": [
+        {
+          "line": 36,
+          "text": "let asset = AVURLAsset(url: url)",
+          "status": "ran"
+        },
+        {
+          "line": 37,
+          "text": "guard let track = try? await asset.loadTracks(withMediaType: .video).first,",
+          "status": "ran"
+        },
+        {
+          "line": 38,
+          "text": "let reader = try? AVAssetReader(asset: asset) else {",
+          "status": "ran"
+        },
+        {
+          "line": 39,
+          "text": "onError?(\"\\(url.lastPathComponent) has no video track that macOS can read.\")",
+          "status": "ran"
+        },
+        {
+          "line": 40,
+          "text": "return",
+          "status": "ran"
+        },
+        {
+          "line": 41,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 42,
+          "text": "frameQueue.async { self.play(reader, track: track) }",
+          "status": "ran"
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "label": "// VideoSource.swift (playback part)",
+      "file": "macos/PCBInspector/VideoSource.swift",
+      "lines": [
+        {
+          "line": 51,
+          "text": "// Decoded BGRA frames, the same pixel format the camera delivers.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 52,
+          "text": "let output = AVAssetReaderTrackOutput(track: track, outputSettings: [",
+          "status": "ran"
+        },
+        {
+          "line": 53,
+          "text": "kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,",
+          "status": "ran"
+        },
+        {
+          "line": 54,
+          "text": "])",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 55,
+          "text": "output.alwaysCopiesSampleData = false",
+          "status": "ran"
+        },
+        {
+          "line": 56,
+          "text": "reader.add(output)",
+          "status": "ran"
+        },
+        {
+          "line": 57,
+          "text": "reader.startReading()",
+          "status": "ran"
+        },
+        {
+          "line": 59,
+          "text": "// The clock time of video time 0. A pause moves it forward by the length of the pause.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 60,
+          "text": "var start = CACurrentMediaTime()",
+          "status": "ran"
+        },
+        {
+          "line": 61,
+          "text": "while !isStopped, let sample = output.copyNextSampleBuffer() {",
+          "status": "ran"
+        },
+        {
+          "line": 62,
+          "text": "if isPaused {",
+          "status": "ran"
+        },
+        {
+          "line": 63,
+          "text": "let pausedAt = CACurrentMediaTime()",
+          "status": "ran"
+        },
+        {
+          "line": 64,
+          "text": "while isPaused, !isStopped { Thread.sleep(forTimeInterval: 0.05) }",
+          "status": "ran"
+        },
+        {
+          "line": 65,
+          "text": "start += CACurrentMediaTime() - pausedAt",
+          "status": "ran"
+        },
+        {
+          "line": 66,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 67,
+          "text": "let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds",
+          "status": "ran"
+        },
+        {
+          "line": 68,
+          "text": "let wait = start + time - CACurrentMediaTime()",
+          "status": "ran"
+        },
+        {
+          "line": 69,
+          "text": "if wait > 0 { Thread.sleep(forTimeInterval: wait) }",
+          "status": "ran"
+        },
+        {
+          "line": 70,
+          "text": "// A frame that is more than 0.1 s late is skipped, as a camera drops late frames.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 71,
+          "text": "if wait < -0.1 { continue }",
+          "status": "ran"
+        },
+        {
+          "line": 72,
+          "text": "if let pixelBuffer = CMSampleBufferGetImageBuffer(sample) {",
+          "status": "ran"
+        },
+        {
+          "line": 73,
+          "text": "onFrame?(pixelBuffer, time)",
+          "status": "ran"
+        },
+        {
+          "line": 74,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 75,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 76,
+          "text": "reader.cancelReading()",
+          "status": "ran"
+        },
+        {
+          "line": 77,
+          "text": "if !isStopped { onEnd?() }",
+          "status": "ran"
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "label": "// InspectionViewModel.swift (video input)",
+      "file": "macos/PCBInspector/InspectionViewModel.swift",
+      "lines": [
+        {
+          "line": 253,
+          "text": "func useVideo(_ url: URL) {",
+          "status": "ran"
+        },
+        {
+          "line": 254,
+          "text": "stopSources()",
+          "status": "ran"
+        },
+        {
+          "line": 255,
+          "text": "let source = VideoSource(url: url)",
+          "status": "ran"
+        },
+        {
+          "line": 256,
+          "text": "source.onFrame = { [pipeline] pixelBuffer, seconds in",
+          "status": "ran"
+        },
+        {
+          "line": 257,
+          "text": "// The frame's time in the video, such as 0:07.4, names the frame.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 258,
+          "text": "let time = String(format: \"%d:%04.1f\", Int(seconds) / 60, seconds.truncatingRemainder(dividingBy: 60))",
+          "status": "ran"
+        },
+        {
+          "line": 259,
+          "text": "pipeline.processStreamFrame(pixelBuffer, name: time)",
+          "status": "ran"
+        },
+        {
+          "line": 260,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 261,
+          "text": "source.onError = { [weak self] message in",
+          "status": "ran"
+        },
+        {
+          "line": 262,
+          "text": "DispatchQueue.main.async {",
+          "status": "ran"
+        },
+        {
+          "line": 263,
+          "text": "MainActor.assumeIsolated {",
+          "status": "ran"
+        },
+        {
+          "line": 264,
+          "text": "self?.status = message",
+          "status": "ran"
+        },
+        {
+          "line": 265,
+          "text": "self?.videoState = .ended",
+          "status": "ran"
+        },
+        {
+          "line": 266,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 267,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 268,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 269,
+          "text": "source.onEnd = { [weak self] in",
+          "status": "ran"
+        },
+        {
+          "line": 270,
+          "text": "DispatchQueue.main.async { MainActor.assumeIsolated { self?.videoState = .ended } }",
+          "status": "ran"
+        },
+        {
+          "line": 271,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 272,
+          "text": "video = source",
+          "status": "ran"
+        },
+        {
+          "line": 273,
+          "text": "videoState = .playing",
+          "status": "ran"
+        },
+        {
+          "line": 274,
+          "text": "self.source = .video(url)",
+          "status": "ran"
+        },
+        {
+          "line": 275,
+          "text": "status = \"\"",
+          "status": "ran"
+        },
+        {
+          "line": 276,
+          "text": "source.start()",
+          "status": "ran"
+        },
+        {
+          "line": 277,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 279,
+          "text": "/// Pauses or plays the video. A paused video keeps its frame on the screen for Inspect Board.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 280,
+          "text": "func togglePause() {",
+          "status": "ran"
+        },
+        {
+          "line": 281,
+          "text": "guard let video, videoState != .ended else { return }",
+          "status": "ran"
+        },
+        {
+          "line": 282,
+          "text": "video.isPaused.toggle()",
+          "status": "ran"
+        },
+        {
+          "line": 283,
+          "text": "videoState = video.isPaused ? .paused : .playing",
+          "status": "ran"
+        },
+        {
+          "line": 284,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "label": "// InspectionPipeline.swift",
+      "file": "macos/PCBInspector/InspectionPipeline.swift",
+      "lines": [
+        {
+          "line": 97,
+          "text": "/// Camera and video frames arrive on their source's own queue. This blocks that queue while the frame",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 98,
+          "text": "/// is analyzed, so the source drops the frames that arrive in the meantime.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 99,
+          "text": "func processStreamFrame(_ pixelBuffer: CVPixelBuffer, name: String) {",
+          "status": "ran"
+        },
+        {
+          "line": 100,
+          "text": "queue.sync {",
+          "status": "ran"
+        },
+        {
+          "line": 101,
+          "text": "let width = CVPixelBufferGetWidth(pixelBuffer), height = CVPixelBufferGetHeight(pixelBuffer)",
+          "status": "ran"
+        },
+        {
+          "line": 102,
+          "text": "let region = useSquareRegion",
+          "status": "ran"
+        },
+        {
+          "line": 103,
+          "text": "? Self.squareRegion(width: width, height: height)",
+          "status": "ran"
+        },
+        {
+          "line": 104,
+          "text": ": CGRect(x: 0, y: 0, width: width, height: height)",
+          "status": "ran"
+        },
+        {
+          "line": 105,
+          "text": "var image: CGImage?",
+          "status": "ran"
+        },
+        {
+          "line": 106,
+          "text": "VTCreateCGImageFromCVPixelBuffer(pixelBuffer, options: nil, imageOut: &image)",
+          "status": "ran"
+        },
+        {
+          "line": 107,
+          "text": "guard let image else { return }",
+          "status": "partly ran (`{ return }` did not run)"
+        },
+        {
+          "line": 108,
+          "text": "analyze(pixelBuffer, image: image, name: name, origin: .stream, region: region)",
+          "status": "ran"
+        },
+        {
+          "line": 109,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 110,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 125,
+          "text": "/// The centered square of a frame, the inspection area for camera and video frames.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 126,
+          "text": "static func squareRegion(width: Int, height: Int) -> CGRect {",
+          "status": "ran"
+        },
+        {
+          "line": 127,
+          "text": "let side = min(width, height)",
+          "status": "ran"
+        },
+        {
+          "line": 128,
+          "text": "return CGRect(x: (width - side) / 2, y: (height - side) / 2, width: side, height: side)",
+          "status": "ran"
+        },
+        {
+          "line": 129,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "label": "// InspectionViewModel.swift (image files)",
+      "file": "macos/PCBInspector/InspectionViewModel.swift",
+      "lines": [
+        {
+          "line": 286,
+          "text": "func useFolder(_ url: URL, images: [URL]? = nil, title: String? = nil) {",
+          "status": "ran"
+        },
+        {
+          "line": 287,
+          "text": "folderTitle = title",
+          "status": "ran"
+        },
+        {
+          "line": 288,
+          "text": "useImages(images ?? ImageFiles.images(in: url), from: .folder(url))",
+          "status": "ran"
+        },
+        {
+          "line": 289,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 291,
+          "text": "/// Picked image files are inspected one after another, like the images of a folder.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 292,
+          "text": "func useImageFiles(_ urls: [URL]) {",
+          "status": "ran"
+        },
+        {
+          "line": 293,
+          "text": "let images = urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }",
+          "status": "ran"
+        },
+        {
+          "line": 294,
+          "text": "useImages(images, from: .files(images))",
+          "status": "ran"
+        },
+        {
+          "line": 295,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 297,
+          "text": "private func useImages(_ images: [URL], from source: Source) {",
+          "status": "ran"
+        },
+        {
+          "line": 298,
+          "text": "stopSources()",
+          "status": "ran"
+        },
+        {
+          "line": 299,
+          "text": "imageList = images",
+          "status": "ran"
+        },
+        {
+          "line": 300,
+          "text": "imageIndex = 0",
+          "status": "ran"
+        },
+        {
+          "line": 301,
+          "text": "self.source = source",
+          "status": "ran"
+        },
+        {
+          "line": 302,
+          "text": "guard !images.isEmpty else {",
+          "status": "ran"
+        },
+        {
+          "line": 303,
+          "text": "status = \"No images in \\(sourceTitle)\"",
+          "status": "ran"
+        },
+        {
+          "line": 304,
+          "text": "return",
+          "status": "ran"
+        },
+        {
+          "line": 305,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 306,
+          "text": "status = \"\"",
+          "status": "ran"
+        },
+        {
+          "line": 307,
+          "text": "inspectImage(at: 0)",
+          "status": "ran"
+        },
+        {
+          "line": 308,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "label": "// ImageFiles.swift",
+      "file": "macos/PCBInspector/ImageFiles.swift",
+      "lines": [
+        {
+          "line": 27,
+          "text": "static func makePixelBuffer(from image: CGImage) -> CVPixelBuffer? {",
+          "status": "ran"
+        },
+        {
+          "line": 28,
+          "text": "let attributes = [",
+          "status": "ran"
+        },
+        {
+          "line": 29,
+          "text": "kCVPixelBufferCGImageCompatibilityKey: true,",
+          "status": "ran"
+        },
+        {
+          "line": 30,
+          "text": "kCVPixelBufferCGBitmapContextCompatibilityKey: true,",
+          "status": "ran"
+        },
+        {
+          "line": 31,
+          "text": "] as CFDictionary",
+          "status": "ran"
+        },
+        {
+          "line": 32,
+          "text": "var buffer: CVPixelBuffer?",
+          "status": "ran"
+        },
+        {
+          "line": 33,
+          "text": "CVPixelBufferCreate(kCFAllocatorDefault, image.width, image.height, kCVPixelFormatType_32BGRA, attributes, &buffer)",
+          "status": "ran"
+        },
+        {
+          "line": 34,
+          "text": "guard let buffer else { return nil }",
+          "status": "partly ran (`{ return nil }` did not run)"
+        },
+        {
+          "line": 36,
+          "text": "CVPixelBufferLockBaseAddress(buffer, [])",
+          "status": "ran"
+        },
+        {
+          "line": 37,
+          "text": "defer { CVPixelBufferUnlockBaseAddress(buffer, []) }",
+          "status": "ran"
+        },
+        {
+          "line": 38,
+          "text": "let space = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }",
+          "status": "partly ran (`nil` did not run)"
+        },
+        {
+          "line": 39,
+          "text": "?? CGColorSpace(name: CGColorSpace.sRGB)!",
+          "status": "partly ran (`CGColorSpace(name: CGColorSpace.sRGB)!` did not run)"
+        },
+        {
+          "line": 40,
+          "text": "guard let context = CGContext(",
+          "status": "ran"
+        },
+        {
+          "line": 41,
+          "text": "data: CVPixelBufferGetBaseAddress(buffer),",
+          "status": "ran"
+        },
+        {
+          "line": 42,
+          "text": "width: image.width,",
+          "status": "ran"
+        },
+        {
+          "line": 43,
+          "text": "height: image.height,",
+          "status": "ran"
+        },
+        {
+          "line": 44,
+          "text": "bitsPerComponent: 8,",
+          "status": "ran"
+        },
+        {
+          "line": 45,
+          "text": "bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),",
+          "status": "ran"
+        },
+        {
+          "line": 46,
+          "text": "space: space,",
+          "status": "ran"
+        },
+        {
+          "line": 47,
+          "text": "bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)",
+          "status": "ran"
+        },
+        {
+          "line": 48,
+          "text": "else { return nil }",
+          "status": "partly ran (`{ return nil }` did not run)"
+        },
+        {
+          "line": 49,
+          "text": "context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))",
+          "status": "ran"
+        },
+        {
+          "line": 50,
+          "text": "return buffer",
+          "status": "ran"
+        },
+        {
+          "line": 51,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "label": "// RFDETRDetector.swift (preprocessing part)",
+      "file": "macos/PCBInspector/RFDETRDetector.swift",
+      "lines": [
+        {
+          "line": 147,
+          "text": "/// Source pixels and blend weight for each output pixel, offset into the region.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 148,
+          "text": "/// Same rule as PyTorch bilinear interpolation with `align_corners=False`.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 149,
+          "text": "private static func samples(output: Int, input: Int, offset: Int) -> [Sample] {",
+          "status": "ran"
+        },
+        {
+          "line": 150,
+          "text": "let scale = Float(input) / Float(output)",
+          "status": "ran"
+        },
+        {
+          "line": 151,
+          "text": "return (0..<output).map { index in",
+          "status": "ran"
+        },
+        {
+          "line": 152,
+          "text": "let position = max((Float(index) + 0.5) * scale - 0.5, 0)",
+          "status": "ran"
+        },
+        {
+          "line": 153,
+          "text": "let low = min(Int(position), input - 1)",
+          "status": "ran"
+        },
+        {
+          "line": 154,
+          "text": "let high = min(low + 1, input - 1)",
+          "status": "ran"
+        },
+        {
+          "line": 155,
+          "text": "return (offset + low, offset + high, position - Float(low))",
+          "status": "ran"
+        },
+        {
+          "line": 156,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 157,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 159,
+          "text": "/// Writes the region into `input` as a 1 x 3 x H x W float tensor.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 160,
+          "text": "private func preprocess(_ pixelBuffer: CVPixelBuffer, region: PixelRegion) {",
+          "status": "ran"
+        },
+        {
+          "line": 161,
+          "text": "CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)",
+          "status": "ran"
+        },
+        {
+          "line": 162,
+          "text": "defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }",
+          "status": "ran"
+        },
+        {
+          "line": 163,
+          "text": "guard let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) else { return }",
+          "status": "partly ran (`{ return }` did not run)"
+        },
+        {
+          "line": 165,
+          "text": "let pixels = baseAddress.assumingMemoryBound(to: UInt8.self)",
+          "status": "ran"
+        },
+        {
+          "line": 166,
+          "text": "let rowBytes = CVPixelBufferGetBytesPerRow(pixelBuffer)",
+          "status": "ran"
+        },
+        {
+          "line": 167,
+          "text": "let xs = Self.samples(output: inputWidth, input: region.width, offset: region.x)",
+          "status": "ran"
+        },
+        {
+          "line": 168,
+          "text": "let ys = Self.samples(output: inputHeight, input: region.height, offset: region.y)",
+          "status": "ran"
+        },
+        {
+          "line": 170,
+          "text": "// (value / 255 - mean) / std, folded into one multiply and one add per channel.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 171,
+          "text": "let scaleR = 1 / (255 * std[0]), offsetR = -mean[0] / std[0]",
+          "status": "ran"
+        },
+        {
+          "line": 172,
+          "text": "let scaleG = 1 / (255 * std[1]), offsetG = -mean[1] / std[1]",
+          "status": "ran"
+        },
+        {
+          "line": 173,
+          "text": "let scaleB = 1 / (255 * std[2]), offsetB = -mean[2] / std[2]",
+          "status": "ran"
+        },
+        {
+          "line": 174,
+          "text": "let width = inputWidth, height = inputHeight",
+          "status": "ran"
+        },
+        {
+          "line": 176,
+          "text": "input.withUnsafeMutableBufferPointer(ofType: Float.self) { tensor, strides in",
+          "status": "ran"
+        },
+        {
+          "line": 177,
+          "text": "let channelStride = strides[1], rowStride = strides[2]",
+          "status": "ran"
+        },
+        {
+          "line": 178,
+          "text": "for y in 0..<height {",
+          "status": "ran"
+        },
+        {
+          "line": 179,
+          "text": "let (y0, y1, wy) = ys[y]",
+          "status": "ran"
+        },
+        {
+          "line": 180,
+          "text": "let top = pixels + y0 * rowBytes",
+          "status": "ran"
+        },
+        {
+          "line": 181,
+          "text": "let bottom = pixels + y1 * rowBytes",
+          "status": "ran"
+        },
+        {
+          "line": 182,
+          "text": "for x in 0..<width {",
+          "status": "ran"
+        },
+        {
+          "line": 183,
+          "text": "let (x0, x1, wx) = xs[x]",
+          "status": "ran"
+        },
+        {
+          "line": 184,
+          "text": "let a = top + 4 * x0, b = top + 4 * x1",
+          "status": "ran"
+        },
+        {
+          "line": 185,
+          "text": "let c = bottom + 4 * x0, d = bottom + 4 * x1",
+          "status": "ran"
+        },
+        {
+          "line": 187,
+          "text": "// BGRA byte order in memory: 0 blue, 1 green, 2 red.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 188,
+          "text": "func blend(_ channel: Int) -> Float {",
+          "status": "ran"
+        },
+        {
+          "line": 189,
+          "text": "let upper = (1 - wx) * Float(a[channel]) + wx * Float(b[channel])",
+          "status": "ran"
+        },
+        {
+          "line": 190,
+          "text": "let lower = (1 - wx) * Float(c[channel]) + wx * Float(d[channel])",
+          "status": "ran"
+        },
+        {
+          "line": 191,
+          "text": "return (1 - wy) * upper + wy * lower",
+          "status": "ran"
+        },
+        {
+          "line": 192,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 194,
+          "text": "let index = y * rowStride + x",
+          "status": "ran"
+        },
+        {
+          "line": 195,
+          "text": "tensor[index] = blend(2) * scaleR + offsetR",
+          "status": "ran"
+        },
+        {
+          "line": 196,
+          "text": "tensor[channelStride + index] = blend(1) * scaleG + offsetG",
+          "status": "ran"
+        },
+        {
+          "line": 197,
+          "text": "tensor[2 * channelStride + index] = blend(0) * scaleB + offsetB",
+          "status": "ran"
+        },
+        {
+          "line": 198,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 199,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 200,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 201,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "label": "// RFDETRDetector.swift (decoding part)",
+      "file": "macos/PCBInspector/RFDETRDetector.swift",
+      "lines": [
+        {
+          "line": 211,
+          "text": "// 1. A sigmoid score for every query and class pair. Pairs above the threshold are kept.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 212,
+          "text": "var pairs: [(score: Float, flatIndex: Int)] = []",
+          "status": "ran"
+        },
+        {
+          "line": 213,
+          "text": "logits.withUnsafeBufferPointer(ofType: Float.self) { values in",
+          "status": "ran"
+        },
+        {
+          "line": 214,
+          "text": "for query in 0..<queries {",
+          "status": "ran"
+        },
+        {
+          "line": 215,
+          "text": "for classId in 0..<classes {",
+          "status": "ran"
+        },
+        {
+          "line": 216,
+          "text": "let logit = values[query * logitQueryStride + classId * logitClassStride]",
+          "status": "ran"
+        },
+        {
+          "line": 217,
+          "text": "let score = 1 / (1 + expf(-logit))",
+          "status": "ran"
+        },
+        {
+          "line": 218,
+          "text": "if score > threshold {",
+          "status": "ran"
+        },
+        {
+          "line": 219,
+          "text": "pairs.append((score, query * classes + classId))",
+          "status": "ran"
+        },
+        {
+          "line": 220,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 221,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 222,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 223,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 225,
+          "text": "// 2. Highest scores first and at most num_select pairs, the same ranking RF-DETR uses.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 226,
+          "text": "pairs.sort { $0.score != $1.score ? $0.score > $1.score : $0.flatIndex < $1.flatIndex }",
+          "status": "ran"
+        },
+        {
+          "line": 227,
+          "text": "if pairs.count > numSelect {",
+          "status": "ran"
+        },
+        {
+          "line": 228,
+          "text": "pairs.removeSubrange(numSelect...)",
+          "status": "ran"
+        },
+        {
+          "line": 229,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 231,
+          "text": "// 3. Normalized (cx, cy, w, h) inside the region to corner coordinates in frame pixels.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 232,
+          "text": "let width = Float(region.width), height = Float(region.height)",
+          "status": "ran"
+        },
+        {
+          "line": 233,
+          "text": "let originX = CGFloat(region.x), originY = CGFloat(region.y)",
+          "status": "ran"
+        },
+        {
+          "line": 234,
+          "text": "return boxes.withUnsafeBufferPointer(ofType: Float.self) { values in",
+          "status": "ran"
+        },
+        {
+          "line": 235,
+          "text": "pairs.compactMap { pair -> Detection? in",
+          "status": "ran"
+        },
+        {
+          "line": 236,
+          "text": "let query = pair.flatIndex / classes",
+          "status": "ran"
+        },
+        {
+          "line": 237,
+          "text": "let classId = pair.flatIndex % classes",
+          "status": "ran"
+        },
+        {
+          "line": 238,
+          "text": "// Class slots without a name (the dataset group name, the no-object slot) are dropped.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 239,
+          "text": "let label = classNames.isEmpty ? \"class \\(classId)\" : classNames[classId]",
+          "status": "partly ran (`\"class \\(classId)\"` did not run)"
+        },
+        {
+          "line": 240,
+          "text": "guard let label else { return nil }",
+          "status": "ran"
+        },
+        {
+          "line": 242,
+          "text": "let row = query * boxQueryStride",
+          "status": "ran"
+        },
+        {
+          "line": 243,
+          "text": "let cx = values[row], cy = values[row + boxValueStride]",
+          "status": "ran"
+        },
+        {
+          "line": 244,
+          "text": "let w = values[row + 2 * boxValueStride], h = values[row + 3 * boxValueStride]",
+          "status": "ran"
+        },
+        {
+          "line": 245,
+          "text": "let x1 = min(max((cx - w / 2) * width, 0), width)",
+          "status": "ran"
+        },
+        {
+          "line": 246,
+          "text": "let y1 = min(max((cy - h / 2) * height, 0), height)",
+          "status": "ran"
+        },
+        {
+          "line": 247,
+          "text": "let x2 = min(max((cx + w / 2) * width, 0), width)",
+          "status": "ran"
+        },
+        {
+          "line": 248,
+          "text": "let y2 = min(max((cy + h / 2) * height, 0), height)",
+          "status": "ran"
+        },
+        {
+          "line": 249,
+          "text": "return Detection(",
+          "status": "ran"
+        },
+        {
+          "line": 250,
+          "text": "classId: classId,",
+          "status": "ran"
+        },
+        {
+          "line": 251,
+          "text": "label: label,",
+          "status": "ran"
+        },
+        {
+          "line": 252,
+          "text": "score: pair.score,",
+          "status": "ran"
+        },
+        {
+          "line": 253,
+          "text": "rect: CGRect(",
+          "status": "ran"
+        },
+        {
+          "line": 254,
+          "text": "x: originX + CGFloat(x1), y: originY + CGFloat(y1),",
+          "status": "ran"
+        },
+        {
+          "line": 255,
+          "text": "width: CGFloat(x2 - x1), height: CGFloat(y2 - y1)))",
+          "status": "ran"
+        },
+        {
+          "line": 256,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 257,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "label": "// Detection.swift",
+      "file": "macos/PCBInspector/Detection.swift",
+      "lines": [
+        {
+          "line": 25,
+          "text": "nonisolated struct InspectionRules: Sendable {",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 26,
+          "text": "var failThreshold: Float = 0.5",
+          "status": "ran"
+        },
+        {
+          "line": 27,
+          "text": "var reviewThreshold: Float = 0.3",
+          "status": "ran"
+        },
+        {
+          "line": 29,
+          "text": "func verdict(for detections: [Detection]) -> Verdict {",
+          "status": "ran"
+        },
+        {
+          "line": 30,
+          "text": "let highest = detections.map(\\.score).max() ?? 0",
+          "status": "ran"
+        },
+        {
+          "line": 31,
+          "text": "if highest >= failThreshold { return .fail }",
+          "status": "ran"
+        },
+        {
+          "line": 32,
+          "text": "if highest > reviewThreshold { return .review }",
+          "status": "ran"
+        },
+        {
+          "line": 33,
+          "text": "return .pass",
+          "status": "ran"
+        },
+        {
+          "line": 34,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 35,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "label": "// InspectionLog.swift (part)",
+      "file": "macos/PCBInspector/InspectionLog.swift",
+      "lines": [
+        {
+          "line": 48,
+          "text": "func configure(classNames: [Int: String]) {",
+          "status": "ran"
+        },
+        {
+          "line": 49,
+          "text": "classes = classNames.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }",
+          "status": "ran"
+        },
+        {
+          "line": 50,
+          "text": "guard !FileManager.default.fileExists(atPath: csvURL.path) else { return }",
+          "status": "ran"
+        },
+        {
+          "line": 51,
+          "text": "let header = [\"timestamp\", \"board_id\", \"source\", \"verdict\", \"defects\"]",
+          "status": "ran"
+        },
+        {
+          "line": 52,
+          "text": "+ classes.map(\\.name)",
+          "status": "ran"
+        },
+        {
+          "line": 53,
+          "text": "+ [\"max_score\", \"model_ms\", \"evidence_image\"]",
+          "status": "ran"
+        },
+        {
+          "line": 54,
+          "text": "write(header.joined(separator: \",\") + \"\\n\", append: false)",
+          "status": "ran"
+        },
+        {
+          "line": 55,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 80,
+          "text": "/// Renders a board with its defects and the verdict, at the image's own size.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 81,
+          "text": "func renderEvidence(_ result: FrameResult, verdict: Verdict, title: String) -> CGImage? {",
+          "status": "ran"
+        },
+        {
+          "line": 82,
+          "text": "let renderer = ImageRenderer(content: EvidenceView(",
+          "status": "ran"
+        },
+        {
+          "line": 83,
+          "text": "image: result.image,",
+          "status": "ran"
+        },
+        {
+          "line": 84,
+          "text": "detections: result.detections,",
+          "status": "ran"
+        },
+        {
+          "line": 85,
+          "text": "region: result.origin == .stream ? result.region : nil,",
+          "status": "ran"
+        },
+        {
+          "line": 86,
+          "text": "verdict: verdict,",
+          "status": "ran"
+        },
+        {
+          "line": 87,
+          "text": "title: title))",
+          "status": "ran"
+        },
+        {
+          "line": 88,
+          "text": "renderer.scale = 1",
+          "status": "ran"
+        },
+        {
+          "line": 89,
+          "text": "return renderer.cgImage",
+          "status": "ran"
+        },
+        {
+          "line": 90,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "label": "// DetectionOverlay.swift",
+      "file": "macos/PCBInspector/DetectionOverlay.swift",
+      "lines": [
+        {
+          "line": 4,
+          "text": "nonisolated struct FitLayout {",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 5,
+          "text": "let scale: CGFloat",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 6,
+          "text": "let offset: CGPoint",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 7,
+          "text": "let drawnSize: CGSize",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 9,
+          "text": "init(imageSize: CGSize, viewSize: CGSize) {",
+          "status": "ran"
+        },
+        {
+          "line": 10,
+          "text": "scale = min(viewSize.width / max(imageSize.width, 1), viewSize.height / max(imageSize.height, 1))",
+          "status": "ran"
+        },
+        {
+          "line": 11,
+          "text": "drawnSize = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)",
+          "status": "ran"
+        },
+        {
+          "line": 12,
+          "text": "offset = CGPoint(x: (viewSize.width - drawnSize.width) / 2, y: (viewSize.height - drawnSize.height) / 2)",
+          "status": "ran"
+        },
+        {
+          "line": 13,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 15,
+          "text": "func convert(_ rect: CGRect) -> CGRect {",
+          "status": "ran"
+        },
+        {
+          "line": 16,
+          "text": "CGRect(",
+          "status": "ran"
+        },
+        {
+          "line": 17,
+          "text": "x: rect.minX * scale + offset.x,",
+          "status": "ran"
+        },
+        {
+          "line": 18,
+          "text": "y: rect.minY * scale + offset.y,",
+          "status": "ran"
+        },
+        {
+          "line": 19,
+          "text": "width: rect.width * scale,",
+          "status": "ran"
+        },
+        {
+          "line": 20,
+          "text": "height: rect.height * scale)",
+          "status": "ran"
+        },
+        {
+          "line": 21,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 22,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "label": "// DetectionOverlay.swift (drawing part)",
+      "file": "macos/PCBInspector/DetectionOverlay.swift",
+      "lines": [
+        {
+          "line": 71,
+          "text": "Canvas { context, size in",
+          "status": "ran"
+        },
+        {
+          "line": 72,
+          "text": "if let region {",
+          "status": "ran"
+        },
+        {
+          "line": 73,
+          "text": "let area = layout.convert(region)",
+          "status": "ran"
+        },
+        {
+          "line": 74,
+          "text": "context.stroke(",
+          "status": "ran"
+        },
+        {
+          "line": 75,
+          "text": "Path(area),",
+          "status": "ran"
+        },
+        {
+          "line": 76,
+          "text": "with: .color(.white.opacity(0.85)),",
+          "status": "ran"
+        },
+        {
+          "line": 77,
+          "text": "style: StrokeStyle(lineWidth: 1.5, dash: [8, 6]))",
+          "status": "ran"
+        },
+        {
+          "line": 78,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 79,
+          "text": "for detection in detections {",
+          "status": "ran"
+        },
+        {
+          "line": 80,
+          "text": "let box = layout.convert(detection.rect)",
+          "status": "ran"
+        },
+        {
+          "line": 81,
+          "text": "let color = Style.color(for: detection.label, classId: detection.classId)",
+          "status": "ran"
+        },
+        {
+          "line": 82,
+          "text": "context.stroke(Path(roundedRect: box, cornerRadius: 2), with: .color(color), lineWidth: lineWidth)",
+          "status": "ran"
+        },
+        {
+          "line": 84,
+          "text": "let tagText = context.resolve(",
+          "status": "ran"
+        },
+        {
+          "line": 85,
+          "text": "Text(\"\\(Style.displayName(detection.label)) \\(Int((detection.score * 100).rounded()))%\")",
+          "status": "ran"
+        },
+        {
+          "line": 86,
+          "text": ".font(.system(size: fontSize, weight: .semibold))",
+          "status": "ran"
+        },
+        {
+          "line": 87,
+          "text": ".foregroundStyle(Style.textColor(for: detection.label)))",
+          "status": "ran"
+        },
+        {
+          "line": 88,
+          "text": "let textSize = tagText.measure(in: CGSize(width: 400, height: 60))",
+          "status": "ran"
+        },
+        {
+          "line": 89,
+          "text": "let tagWidth = textSize.width + 10, tagHeight = textSize.height + 4",
+          "status": "ran"
+        },
+        {
+          "line": 90,
+          "text": "// The tag sits above the box and never leaves the view.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 91,
+          "text": "let tag = CGRect(",
+          "status": "ran"
+        },
+        {
+          "line": 92,
+          "text": "x: min(max(box.minX - lineWidth / 2, 0), size.width - tagWidth),",
+          "status": "ran"
+        },
+        {
+          "line": 93,
+          "text": "y: min(max(box.minY - tagHeight, 0), size.height - tagHeight),",
+          "status": "ran"
+        },
+        {
+          "line": 94,
+          "text": "width: tagWidth,",
+          "status": "ran"
+        },
+        {
+          "line": 95,
+          "text": "height: tagHeight)",
+          "status": "ran"
+        },
+        {
+          "line": 96,
+          "text": "context.fill(Path(roundedRect: tag, cornerRadius: 3), with: .color(color))",
+          "status": "ran"
+        },
+        {
+          "line": 97,
+          "text": "context.draw(tagText, at: CGPoint(x: tag.midX, y: tag.midY))",
+          "status": "ran"
+        },
+        {
+          "line": 98,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 99,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "label": "// ComputePlan.swift (reading the plan)",
+      "file": "macos/PCBInspector/ComputePlan.swift",
+      "lines": [
+        {
+          "line": 57,
+          "text": "let configuration = MLModelConfiguration()",
+          "status": "ran"
+        },
+        {
+          "line": 58,
+          "text": "configuration.computeUnits = choice.computeUnits",
+          "status": "ran"
+        },
+        {
+          "line": 59,
+          "text": "let plan = try await MLComputePlan.load(contentsOf: modelURL, configuration: configuration)",
+          "status": "ran"
+        },
+        {
+          "line": 75,
+          "text": "guard case let .program(program) = plan.modelStructure,",
+          "status": "ran"
+        },
+        {
+          "line": 76,
+          "text": "let main = program.functions[\"main\"] else { return nil }",
+          "status": "partly ran (`{ return nil }` did not run)"
+        },
+        {
+          "line": 82,
+          "text": "// The operations of the main function, as in the MLComputePlan documentation.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 83,
+          "text": "for operation in main.block.operations {",
+          "status": "ran"
+        },
+        {
+          "line": 84,
+          "text": "guard let usage = plan.deviceUsage(for: operation) else { continue }",
+          "status": "ran"
+        },
+        {
+          "line": 85,
+          "text": "operations += 1",
+          "status": "ran"
+        },
+        {
+          "line": 86,
+          "text": "let index = slot(of: usage.preferred)",
+          "status": "ran"
+        },
+        {
+          "line": 87,
+          "text": "counts[index] += 1",
+          "status": "ran"
+        },
+        {
+          "line": 88,
+          "text": "weights[index] += plan.estimatedCost(of: operation)?.weight ?? 0",
+          "status": "partly ran (`0` did not run)"
+        },
+        {
+          "line": 89,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    },
+    {
+      "index": 42,
+      "label": "// ComputePlan.swift (device slots)",
+      "file": "macos/PCBInspector/ComputePlan.swift",
+      "lines": [
+        {
+          "line": 63,
+          "text": "/// The position of a compute device in the counts: 0 CPU, 1 GPU, 2 Neural Engine.",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 64,
+          "text": "static func slot(of device: MLComputeDevice) -> Int {",
+          "status": "ran"
+        },
+        {
+          "line": 65,
+          "text": "switch device {",
+          "status": "ran"
+        },
+        {
+          "line": 66,
+          "text": "case .cpu: return 0",
+          "status": "ran"
+        },
+        {
+          "line": 67,
+          "text": "case .gpu: return 1",
+          "status": "ran"
+        },
+        {
+          "line": 68,
+          "text": "case .neuralEngine: return 2",
+          "status": "did not run"
+        },
+        {
+          "line": 69,
+          "text": "@unknown default: return 0",
+          "status": "did not run"
+        },
+        {
+          "line": 70,
+          "text": "}",
+          "status": "not executable on its own"
+        },
+        {
+          "line": 71,
+          "text": "}",
+          "status": "not executable on its own"
+        }
+      ]
+    }
+  ]
+}

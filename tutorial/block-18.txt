@@ -1,0 +1,6 @@
+Torch version 2.15.0 has not been tested with coremltools. You may run into unexpected errors. Torch 2.7.0 is the most recent version that has been tested.
+input  input [1, 3, 512, 512]
+output dets [1, 300, 4]
+output labels [1, 300, 5]
+classes: {'1': 'missing_hole', '2': 'mouse_bite', '3': 'open_circuit'}, 5 slots
+saved: macos/PCBInspector/Models/PCBDefectDetector.mlpackage

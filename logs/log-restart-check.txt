@@ -1,0 +1,1 @@
+inspection log after a restart: 1 header line, 28 rows (14 from the run before)

@@ -1,0 +1,536 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -project PCBInspector.xcodeproj -scheme PCBInspector -configuration Debug -destination platform=macOS,arch=arm64 -derivedDataPath build-coverage ENABLE_DEBUG_DYLIB=NO "OTHER_SWIFT_FLAGS=$(inherited) -profile-generate -profile-coverage-mapping" "OTHER_LDFLAGS=$(inherited) -fprofile-instr-generate" build
+
+Build settings from command line:
+    ENABLE_DEBUG_DYLIB = NO
+    OTHER_LDFLAGS = $(inherited) -fprofile-instr-generate
+    OTHER_SWIFT_FLAGS = $(inherited) -profile-generate -profile-coverage-mapping
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'PCBInspector' in project 'PCBInspector' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /usr/bin/what -q /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/coremlc
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/coremlc generate /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Models/PCBDefectDetector.mlpackage /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/CoreMLGenerated/PCBDefectDetector --dry-run yes --deployment-target 14.0 --sdkroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk --platform macos --output-partial-info-plist /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBDefectDetector-CoreMLPartialInfo.plist --container bundle-resources --language Swift --swift-version 5.0
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 5034416b3af998efa077c5756e3c0d44
+Build description path: /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/XCBuildData/5034416b3af998efa077c5756e3c0d44.xcbuilddata
+CreateBuildDirectory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products
+
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/SDKStatCaches.noindex/macosx26.5-25F70-688ef53f1462e2c8f657fdc38a81448fee0e6409aa6676c5e6c013d148225433.sdkstatcache
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -o /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/SDKStatCaches.noindex/macosx26.5-25F70-688ef53f1462e2c8f657fdc38a81448fee0e6409aa6676c5e6c013d148225433.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex
+
+CreateBuildDirectory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector-fcc63017968da3e9976d02248679b85d-VFS/all-product-headers.yaml
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector.xcodeproj
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector-fcc63017968da3e9976d02248679b85d-VFS/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/EagerLinkingTBDs/Debug
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/EagerLinkingTBDs/Debug
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/f2c204766078755c767f2be2a0d8ef96.sb (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/f2c204766078755c767f2be2a0d8ef96.sb
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.hmap (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.DependencyStaticMetadataFileList (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.DependencyMetadataFileList (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-project-headers.hmap (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-own-target-headers.hmap (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-all-target-headers.hmap (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-generated-files.hmap (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-all-non-framework-target-headers.hmap (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector_const_extract_protocols.json (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.SwiftFileList (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.SwiftConstValuesFileList (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.LinkFileList (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-OutputFileMap.json (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/Entitlements.plist (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/Entitlements.plist
+
+WriteAuxiliaryFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/2ffb64d8314e861913d07a5028aaa1c0.sb (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    write-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/2ffb64d8314e861913d07a5028aaa1c0.sb
+
+MkDir /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /bin/mkdir -p /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources
+
+MkDir /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/MacOS (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /bin/mkdir -p /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/MacOS
+
+MkDir /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /bin/mkdir -p /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents
+
+MkDir /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /bin/mkdir -p /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app
+
+ProcessProductPackaging /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/PCBInspector.entitlements /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.app.xcent (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+    Entitlements:
+    
+    {
+    "com.apple.security.app-sandbox" = 1;
+    "com.apple.security.device.camera" = 1;
+    "com.apple.security.files.user-selected.read-write" = 1;
+    "com.apple.security.get-task-allow" = 1;
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/PCBInspector.entitlements -entitlements -format xml -o /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.app.xcent
+
+ProcessProductPackagingDER /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.app.xcent /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.app.xcent.der (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /usr/bin/derq query -f xml -i /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.app.xcent -o /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.app.xcent.der --raw
+
+CpResource /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/inspection-line.mp4 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/inspection-line.mp4 (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/inspection-line.mp4 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources
+
+CpResource /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/inspection-line.json /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/inspection-line.json (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/inspection-line.json /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources
+
+CoreMLModelCompile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/ /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Models/PCBDefectDetector.mlpackage (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /usr/bin/sandbox-exec -D SCRIPT_OUTPUT_FILE_0\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/PCBDefectDetector.mlmodelc -D SCRIPT_OUTPUT_FILE_1\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBDefectDetector-CoreMLPartialInfo.plist -D SCRIPT_INPUT_FILE_0\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Models/PCBDefectDetector.mlpackage -D SCRIPT_INPUT_FILE_1\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Models/PCBDefectDetector.mlpackage -D SCRIPT_INPUT_ANCESTOR_0\=/ -D SCRIPT_INPUT_ANCESTOR_1\=/Users -D SCRIPT_INPUT_ANCESTOR_2\=/Users/runner -D SCRIPT_INPUT_ANCESTOR_3\=/Users/runner/work -D SCRIPT_INPUT_ANCESTOR_4\=/Users/runner/work/_temp -D SCRIPT_INPUT_ANCESTOR_5\=/Users/runner/work/_temp/reader -D SCRIPT_INPUT_ANCESTOR_6\=/Users/runner/work/_temp/reader/cv-examples -D SCRIPT_INPUT_ANCESTOR_7\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml -D SCRIPT_INPUT_ANCESTOR_8\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D SCRIPT_INPUT_ANCESTOR_9\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector -D SCRIPT_INPUT_ANCESTOR_10\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Models -D SCRIPT_OUTPUT_ANCESTOR_0\=/ -D SCRIPT_OUTPUT_ANCESTOR_1\=/Users -D SCRIPT_OUTPUT_ANCESTOR_2\=/Users/runner -D SCRIPT_OUTPUT_ANCESTOR_3\=/Users/runner/work -D SCRIPT_OUTPUT_ANCESTOR_4\=/Users/runner/work/_temp -D SCRIPT_OUTPUT_ANCESTOR_5\=/Users/runner/work/_temp/reader -D SCRIPT_OUTPUT_ANCESTOR_6\=/Users/runner/work/_temp/reader/cv-examples -D SCRIPT_OUTPUT_ANCESTOR_7\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml -D SCRIPT_OUTPUT_ANCESTOR_8\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D SCRIPT_OUTPUT_ANCESTOR_9\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage -D SCRIPT_OUTPUT_ANCESTOR_10\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build -D SCRIPT_OUTPUT_ANCESTOR_11\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex -D SCRIPT_OUTPUT_ANCESTOR_12\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build -D SCRIPT_OUTPUT_ANCESTOR_13\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug -D SCRIPT_OUTPUT_ANCESTOR_14\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build -D SCRIPT_OUTPUT_ANCESTOR_15\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products -D SCRIPT_OUTPUT_ANCESTOR_16\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -D SCRIPT_OUTPUT_ANCESTOR_17\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app -D SCRIPT_OUTPUT_ANCESTOR_18\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents -D SCRIPT_OUTPUT_ANCESTOR_19\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources -D SRCROOT\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D PROJECT_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D OBJROOT\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex -D SYMROOT\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products -D DSTROOT\=/tmp/PCBInspector.dst -D SHARED_PRECOMPS_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PrecompiledHeaders -D CACHE_ROOT\=/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/C/com.apple.DeveloperTools/26.6-17F113/Xcode -D CONFIGURATION_BUILD_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -D CONFIGURATION_TEMP_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug -D LOCROOT\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D LOCSYMROOT\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D INDEX_PRECOMPS_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Index.noindex/PrecompiledHeaders -D INDEX_DATA_STORE_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Index.noindex/DataStore -D TEMP_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build -D TARGET_TEMP_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build -D DERIVED_FILE_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources -f /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/f2c204766078755c767f2be2a0d8ef96.sb /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/coremlc compile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Models/PCBDefectDetector.mlpackage /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/ --deployment-target 14.0 --sdkroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk --platform macos --output-partial-info-plist /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBDefectDetector-CoreMLPartialInfo.plist --container bundle-resources
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/PCBDefectDetector.mlmodelc/coremldata.bin
+
+CoreMLModelCodegen /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Models/PCBDefectDetector.mlpackage (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /usr/bin/sandbox-exec -D SCRIPT_OUTPUT_FILE_0\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/CoreMLGenerated/PCBDefectDetector/PCBDefectDetector.swift -D SCRIPT_INPUT_FILE_0\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Models/PCBDefectDetector.mlpackage -D SCRIPT_INPUT_ANCESTOR_0\=/ -D SCRIPT_INPUT_ANCESTOR_1\=/Users -D SCRIPT_INPUT_ANCESTOR_2\=/Users/runner -D SCRIPT_INPUT_ANCESTOR_3\=/Users/runner/work -D SCRIPT_INPUT_ANCESTOR_4\=/Users/runner/work/_temp -D SCRIPT_INPUT_ANCESTOR_5\=/Users/runner/work/_temp/reader -D SCRIPT_INPUT_ANCESTOR_6\=/Users/runner/work/_temp/reader/cv-examples -D SCRIPT_INPUT_ANCESTOR_7\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml -D SCRIPT_INPUT_ANCESTOR_8\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D SCRIPT_INPUT_ANCESTOR_9\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector -D SCRIPT_INPUT_ANCESTOR_10\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Models -D SCRIPT_OUTPUT_ANCESTOR_0\=/ -D SCRIPT_OUTPUT_ANCESTOR_1\=/Users -D SCRIPT_OUTPUT_ANCESTOR_2\=/Users/runner -D SCRIPT_OUTPUT_ANCESTOR_3\=/Users/runner/work -D SCRIPT_OUTPUT_ANCESTOR_4\=/Users/runner/work/_temp -D SCRIPT_OUTPUT_ANCESTOR_5\=/Users/runner/work/_temp/reader -D SCRIPT_OUTPUT_ANCESTOR_6\=/Users/runner/work/_temp/reader/cv-examples -D SCRIPT_OUTPUT_ANCESTOR_7\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml -D SCRIPT_OUTPUT_ANCESTOR_8\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D SCRIPT_OUTPUT_ANCESTOR_9\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage -D SCRIPT_OUTPUT_ANCESTOR_10\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build -D SCRIPT_OUTPUT_ANCESTOR_11\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex -D SCRIPT_OUTPUT_ANCESTOR_12\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build -D SCRIPT_OUTPUT_ANCESTOR_13\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug -D SCRIPT_OUTPUT_ANCESTOR_14\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build -D SCRIPT_OUTPUT_ANCESTOR_15\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources -D SCRIPT_OUTPUT_ANCESTOR_16\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/CoreMLGenerated -D SCRIPT_OUTPUT_ANCESTOR_17\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/CoreMLGenerated/PCBDefectDetector -D SRCROOT\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D PROJECT_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D OBJROOT\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex -D SYMROOT\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products -D DSTROOT\=/tmp/PCBInspector.dst -D SHARED_PRECOMPS_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PrecompiledHeaders -D CACHE_ROOT\=/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/C/com.apple.DeveloperTools/26.6-17F113/Xcode -D CONFIGURATION_BUILD_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -D CONFIGURATION_TEMP_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug -D LOCROOT\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D LOCSYMROOT\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -D INDEX_PRECOMPS_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Index.noindex/PrecompiledHeaders -D INDEX_DATA_STORE_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Index.noindex/DataStore -D TEMP_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build -D TARGET_TEMP_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build -D DERIVED_FILE_DIR\=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources -f /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/2ffb64d8314e861913d07a5028aaa1c0.sb /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/coremlc generate /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Models/PCBDefectDetector.mlpackage /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/CoreMLGenerated/PCBDefectDetector --deployment-target 14.0 --sdkroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk --platform macos --output-partial-info-plist /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBDefectDetector-CoreMLPartialInfo.plist --container bundle-resources --language Swift --swift-version 5.0
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/CoreMLGenerated/PCBDefectDetector/PCBDefectDetector.swift
+
+CopyPNGFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-08.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-08.png (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/copypng /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-08.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-08.png
+
+CopyPNGFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-07.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-07.png (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/copypng /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-07.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-07.png
+
+CopyPNGFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-06.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-06.png (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/copypng /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-06.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-06.png
+
+CopyPNGFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-05.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-05.png (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/copypng /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-05.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-05.png
+
+CopyPNGFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-04.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-04.png (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/copypng /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-04.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-04.png
+
+CopyPNGFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-03.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-03.png (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/copypng /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-03.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-03.png
+
+CopyPNGFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-02.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-02.png (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/copypng /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-02.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-02.png
+
+CopyPNGFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-01.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-01.png (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/copypng /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/SelfTest/board-01.png /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources/board-01.png
+
+ProcessInfoPlistFile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Info.plist /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/Info.plist (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-infoPlistUtility /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/PkgInfo -expandbuildsettings -platform macosx -additionalcontentfile /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBDefectDetector-CoreMLPartialInfo.plist -o /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Info.plist
+
+SwiftDriver PCBInspector normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name PCBInspector -Onone @/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.SwiftFileList -DDEBUG -profile-generate -profile-coverage-mapping -default-isolation\=MainActor -enable-bare-slash-regex -enable-upcoming-feature DisableOutwardActorInference -enable-upcoming-feature InferSendableFromCaptures -enable-upcoming-feature GlobalActorIsolatedTypesUsability -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-macos14.0 -g -module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -F /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/SDKStatCaches.noindex/macosx26.5-25F70-688ef53f1462e2c8f657fdc38a81448fee0e6409aa6676c5e6c013d148225433.sdkstatcache -output-file-map /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-generated-files.hmap -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-own-target-headers.hmap -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-project-headers.hmap -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/include -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-Swift.h -working-directory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/ptrcheck-4UKD60K7160REB5ULXLH199LV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/ptrauth-1H2Z8PC00RC4V4LQ7XM9FTVAK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_Builtin_stdbool-879IAE2A2N18G3Z9E5RDK7B30.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_AvailabilityInternal-3JB8QU17MVUHPXV889DOHVXJ7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_Builtin_stddef-85AJ8SNBRLYBCZLQX78JYB52Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/DeveloperToolsSupport-466W24KNVQ214ATQ4A5JH8GAU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_Builtin_stdarg-668DD0KKQB67SOGNAZ4T75AGT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/SwiftShims-BU4WK4XVAGNAHM2LINEJE17SB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_Builtin_float-8I7CNY8QPOZFVTJP9YAHSN8AH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_DarwinFoundation1-EQURFG2N0S03BBYSJEBIO6V5A.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_SwiftConcurrencyShims-6OE0FGKGD7BRPW0EZTJYB0D1Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_DarwinFoundation2-3PM3X8SBWRFJBXL1TOGPNG27V.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_Builtin_limits-CTBY691QWIW9N699NJ2M0V83A.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_Builtin_stdint-E384X0K3MXL2GDC7YB8XB9T77.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_Builtin_tgmath-CTGBAJGW8XSN343TCSOPZCWKZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/sys_types-537BCIJYEKEKNH1002N8X9UEW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_Builtin_stdatomic-DV3QCBNJ0PYNNUVG0T3A8YQLP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_DarwinFoundation3-56K0JK1RB8UJ7FCUZ24IED6K5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/OpenGL-778XDHMNM9S42C5J86ESZ3DFO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_Builtin_intrinsics-42THSAGUSV6F5ZAADJPRO0YBL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/libDER-EVO5U9F8GBAL1JHKFOJ9HS6A3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/_Builtin_inttypes-4Q18VITP6EKL1A4OTMEK6IYTP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Darwin-3UBHHZH924HIEY1A3XWVSLJP0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/simd-E89HLGTI0DZNJ57FMCKHH0OCQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/libkern-4STKYS8GJYLRXAXQ7X6KH75UD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/MachO-9ARNDNAPFDXSSQ80WXJ2FRZY4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CUPS-3L29K1U7SH3QI7FPPGCUJ4MOU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/launch-CTV1VE1A0TNR9VGQS8OO85PLC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/ObjectiveC-4O6E2385SD2RY3ZDJ16N30FPJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Spatial-EIYUHYQHP8K42RJMGLU2UFFYH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/os_object-7I9P189HBWS8BQTA6VEQ7R9VQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/os_workgroup-7SLNM7I0R6W13PHL6MMIGJ2HC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Dispatch-3P506FARHIXVNPEZ0XPXALFZ8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreFoundation-AZT5MAOTEFJ77425Z6MVKT73C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/XPC-7TFDH6IMZHXSUP9FWTHUCTSJJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/os-80BQEC2LL719JCKLF85PPHSL5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CFNetwork-511ZSTFWWND5616X8EG56HTUM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/ColorSync-4835U89Q0ATFAUCDDBHC10PL9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreAudioTypes-32R3PJGYIL1SW7FPHD0QRRA97.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Security-APXSI3DP5BJ2M4XLUYBV69N87.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/IOKit-76TV56BKZ720E56Q5RK8H2VZD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreGraphics-EHY4ETR3RWG641MER0QR1Q0RJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/DiskArbitration-WQJ8HANY4GF7Z25RJY1DZ73C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreServices-3Y60NEPMXUJGWJ6RMXKNPF6KZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/ImageIO-8P8O581NP1DWUY13Y91EKXL73.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreText-5H9SQB720KQYWYV79FWN4RKS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Foundation-9WW4HYTDCXEODFNFEDVRVEZ1Z.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Symbols-2E32UT3M2W1Y5CW5YM4GKZ6JM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/ApplicationServices-5O7R4TLNYF80JIC3X4QLNK4K7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/OSLog-828VP2LPPBP2NAH3JP0XM7S3G.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreTransferable-AQXP3HKL8QHHVRI49JJ356JRL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreMIDI-4AY10I6RN9K6BLY2PVZVX7BRB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/UniformTypeIdentifiers-D9MAU0DCCHFU5CB3NJ5M1KO3S.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Carbon-A2WS3BL42PMDYWOL3DHDXDQ10.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreData-78QKB1N981CWRB4I9I9TIZWKQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/DataDetection-1CPLENPM5OQ9XF4Z97YWF18YN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreAudio-89U36M9JHRVAF1SJCFKH74OSH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/IOSurface-BRYA3KOYS5O7SBG5ED7RC395N.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Accessibility-59W8UYDD5MYBLU8HC542UC13U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/AudioToolbox-EGWRKXRBCOWM2IW2GEXTNMZNM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Metal-6F30ND4LWKU2A28Z6T8M5OPDB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreVideo-26B45GYNOO7IL7V7JE7DA9WND.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/QuartzCore-CAL5GLT87F7DWEPPZ4OGP6I9E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreImage-EH5PS8FQY1CS63PE7VMX22YQE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreMedia-C9P4JUSW8N0JCQ9P2OEI4A4I6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/CoreML-2ONJU6UI65BENM24JFEODHIZK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/SwiftUICore-1TJW88XSH2LKOVU3XU2RF9X6L.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/MediaToolbox-635QI758PU6VNZR02ZCYU67GH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/AppKit-7FTVX1HAC8948L4UX7WKCFKZR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/VideoToolbox-EU43DTJBJNMT932LTG6CJCLQI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/AVFAudio-EDXS9KNUZ649ZUL6PVUF7OMOO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/AVFoundation-8M5AB77CY7CYZLPJVFEA9GWJK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/SwiftUI-49C5W8U915RNU81ECY31GV8T8.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ PCBInspector (in target 'PCBInspector' from project 'PCBInspector')
+
+EmitSwiftModule normal arm64 (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 Compiling\ InspectorPanel.swift,\ PCBInspectorApp.swift,\ RFDETRDetector.swift,\ VideoSource.swift,\ PCBDefectDetector.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectorPanel.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/PCBInspectorApp.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/RFDETRDetector.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/VideoSource.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/CoreMLGenerated/PCBDefectDetector/PCBDefectDetector.swift (in target 'PCBInspector' from project 'PCBInspector')
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectorPanel.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/PCBInspectorApp.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/RFDETRDetector.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/VideoSource.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/VideoSource.swift:42:42: warning: capture of 'reader' with non-Sendable type 'AVAssetReader' in a '@Sendable' closure
+            frameQueue.async { self.play(reader, track: track) }
+                                         ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVAssetReader.h:63:12: note: class 'AVAssetReader' does not conform to the 'Sendable' protocol
+@interface AVAssetReader : NSObject
+           ^
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/VideoSource.swift:42:57: warning: capture of 'track' with non-Sendable type 'AVAssetTrack' in a '@Sendable' closure
+            frameQueue.async { self.play(reader, track: track) }
+                                                        ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVAssetTrack.h:29:12: note: class 'AVAssetTrack' does not conform to the 'Sendable' protocol
+@interface AVAssetTrack : NSObject <NSCopying, AVAsynchronousKeyValueLoading>
+           ^
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/VideoSource.swift:1:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+import AVFoundation
+^
+@preconcurrency 
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/CoreMLGenerated/PCBDefectDetector/PCBDefectDetector.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 Compiling\ CIRunner.swift,\ CameraSource.swift,\ ComputePlan.swift,\ ContentView.swift,\ Detection.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/CIRunner.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/CameraSource.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/ComputePlan.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/ContentView.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Detection.swift (in target 'PCBInspector' from project 'PCBInspector')
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/CIRunner.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/CameraSource.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/ComputePlan.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/ContentView.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/Detection.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 Compiling\ DetectionOverlay.swift,\ ImageFiles.swift,\ InspectionLog.swift,\ InspectionPipeline.swift,\ InspectionViewModel.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/DetectionOverlay.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/ImageFiles.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectionLog.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectionPipeline.swift /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectionViewModel.swift (in target 'PCBInspector' from project 'PCBInspector')
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/DetectionOverlay.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/ImageFiles.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectionLog.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectionPipeline.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/PCBInspector/InspectionViewModel.swift (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for PCBInspector (in target 'PCBInspector' from project 'PCBInspector')
+
+SwiftDriver\ Compilation\ Requirements PCBInspector normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name PCBInspector -Onone @/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.SwiftFileList -DDEBUG -profile-generate -profile-coverage-mapping -default-isolation\=MainActor -enable-bare-slash-regex -enable-upcoming-feature DisableOutwardActorInference -enable-upcoming-feature InferSendableFromCaptures -enable-upcoming-feature GlobalActorIsolatedTypesUsability -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-macos14.0 -g -module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -F /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/SDKStatCaches.noindex/macosx26.5-25F70-688ef53f1462e2c8f657fdc38a81448fee0e6409aa6676c5e6c013d148225433.sdkstatcache -output-file-map /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-generated-files.hmap -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-own-target-headers.hmap -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-project-headers.hmap -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/include -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-Swift.h -working-directory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling DetectionOverlay.swift, ImageFiles.swift, InspectionLog.swift, InspectionPipeline.swift, InspectionViewModel.swift (in target 'PCBInspector' from project 'PCBInspector')
+
+SwiftMergeGeneratedHeaders /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/PCBInspector-Swift.h /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-Swift.h (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-Swift.h -o /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/PCBInspector-Swift.h
+
+Copy /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.swiftmodule/arm64-apple-macos.swiftmodule /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.swiftmodule (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.swiftmodule /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.swiftmodule/arm64-apple-macos.swiftmodule
+
+Copy /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.swiftmodule/arm64-apple-macos.swiftdoc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.swiftdoc (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.swiftdoc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.swiftmodule/arm64-apple-macos.swiftdoc
+
+Copy /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.swiftmodule/arm64-apple-macos.abi.json /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.abi.json (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.abi.json /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.swiftmodule/arm64-apple-macos.abi.json
+
+Copy /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.swiftsourceinfo (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.swiftsourceinfo /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling CIRunner.swift, CameraSource.swift, ComputePlan.swift, ContentView.swift, Detection.swift (in target 'PCBInspector' from project 'PCBInspector')
+
+SwiftDriverJobDiscovery normal arm64 Compiling InspectorPanel.swift, PCBInspectorApp.swift, RFDETRDetector.swift, VideoSource.swift, PCBDefectDetector.swift (in target 'PCBInspector' from project 'PCBInspector')
+
+SwiftDriver\ Compilation PCBInspector normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name PCBInspector -Onone @/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.SwiftFileList -DDEBUG -profile-generate -profile-coverage-mapping -default-isolation\=MainActor -enable-bare-slash-regex -enable-upcoming-feature DisableOutwardActorInference -enable-upcoming-feature InferSendableFromCaptures -enable-upcoming-feature GlobalActorIsolatedTypesUsability -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-macos14.0 -g -module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -F /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/SDKStatCaches.noindex/macosx26.5-25F70-688ef53f1462e2c8f657fdc38a81448fee0e6409aa6676c5e6c013d148225433.sdkstatcache -output-file-map /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-generated-files.hmap -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-own-target-headers.hmap -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector-project-headers.hmap -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/include -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-Swift.h -working-directory /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/MacOS/PCBInspector normal (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos14.0 -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -O0 -L/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -L/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -F/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug -filelist /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/../Frameworks -Xlinker -object_path_lto -Xlinker /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.swiftmodule @/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector-linker-args.resp -fprofile-instr-generate -Xlinker -no_adhoc_codesign -o /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/MacOS/PCBInspector
+
+CopySwiftLibs /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/MacOS/PCBInspector --scan-folder /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Frameworks --scan-folder /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/PlugIns --scan-folder /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Library/SystemExtensions --scan-folder /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.7eqOcO/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+
+ExtractAppIntentsMetadata (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.7eqOcO/Metal.xctoolchain --module-name PCBInspector --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk --xcode-version 17F113 --platform-family macOS --deployment-target 14.0 --bundle-identifier com.roboflow.examples.PCBInspector --output /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/Resources --target-triple arm64-apple-macos14.0 --binary-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app/Contents/MacOS/PCBInspector --dependency-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector_dependency_info.dat --stringsdata-file /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.SwiftFileList --metadata-file-list /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/Objects-normal/arm64/PCBInspector.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-12 04:58:54.041 appintentsmetadataprocessor[15103:44885] Starting appintentsmetadataprocessor export
+2026-12-12 04:58:54.050 appintentsmetadataprocessor[15103:44885] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CodeSign /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Intermediates.noindex/PCBInspector.build/Debug/PCBInspector.build/PCBInspector.app.xcent --timestamp\=none --generate-entitlement-der /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app
+
+RegisterExecutionPolicyException /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app
+
+Validate /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    builtin-validationUtility /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app -no-validate-extension -infoplist-subpath Contents/Info.plist
+
+Touch /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /usr/bin/touch -c /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app
+
+RegisterWithLaunchServices /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app (in target 'PCBInspector' from project 'PCBInspector')
+    cd /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos
+    /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister -f -R -trusted /Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build-coverage/Build/Products/Debug/PCBInspector.app
+
+note: Disabling hardened runtime with ad-hoc codesigning. (in target 'PCBInspector' from project 'PCBInspector')
+** BUILD SUCCEEDED **
+

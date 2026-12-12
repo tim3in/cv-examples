@@ -7,7 +7,9 @@ import VideoToolbox
 /// Everything the window needs for one analyzed frame. CGImage is immutable, so sharing it is safe.
 nonisolated struct FrameResult: @unchecked Sendable {
     nonisolated enum Origin: Sendable {
-        case camera
+        /// A camera or video frame, analyzed in the inspection area and logged with Inspect Board.
+        case stream
+        /// An image file, analyzed whole and logged right away.
         case file
     }
 
@@ -35,7 +37,7 @@ nonisolated struct ModelInfo: Sendable {
     let loadMs: Double
 }
 
-/// Loads RF-DETR and runs it on camera frames and image files, off the main thread.
+/// Loads RF-DETR and runs it on camera frames, video frames and image files, off the main thread.
 /// Every call into the detector happens on `queue`. Results and messages are delivered on the main queue.
 nonisolated final class InspectionPipeline: @unchecked Sendable {
     var onResult: (@MainActor (FrameResult) -> Void)?
@@ -56,7 +58,7 @@ nonisolated final class InspectionPipeline: @unchecked Sendable {
         set { lock.withLock { currentThreshold = newValue } }
     }
 
-    /// Camera frames are analyzed in the centered square of the frame when this is on.
+    /// Camera and video frames are analyzed in the centered square of the frame when this is on.
     var useSquareRegion: Bool {
         get { lock.withLock { currentSquareRegion } }
         set { lock.withLock { currentSquareRegion = newValue } }
@@ -92,9 +94,9 @@ nonisolated final class InspectionPipeline: @unchecked Sendable {
         }
     }
 
-    /// Camera frames arrive on the camera's queue. This blocks that queue while the frame is analyzed,
-    /// so AVFoundation drops the frames that arrive in the meantime.
-    func processCameraFrame(_ pixelBuffer: CVPixelBuffer) {
+    /// Camera and video frames arrive on their source's own queue. This blocks that queue while the frame
+    /// is analyzed, so the source drops the frames that arrive in the meantime.
+    func processStreamFrame(_ pixelBuffer: CVPixelBuffer, name: String) {
         queue.sync {
             let width = CVPixelBufferGetWidth(pixelBuffer), height = CVPixelBufferGetHeight(pixelBuffer)
             let region = useSquareRegion
@@ -103,7 +105,7 @@ nonisolated final class InspectionPipeline: @unchecked Sendable {
             var image: CGImage?
             VTCreateCGImageFromCVPixelBuffer(pixelBuffer, options: nil, imageOut: &image)
             guard let image else { return }
-            analyze(pixelBuffer, image: image, name: "Camera", origin: .camera, region: region)
+            analyze(pixelBuffer, image: image, name: name, origin: .stream, region: region)
         }
     }
 
@@ -120,7 +122,7 @@ nonisolated final class InspectionPipeline: @unchecked Sendable {
         }
     }
 
-    /// The centered square of a frame, the inspection area for camera frames.
+    /// The centered square of a frame, the inspection area for camera and video frames.
     static func squareRegion(width: Int, height: Int) -> CGRect {
         let side = min(width, height)
         return CGRect(x: (width - side) / 2, y: (height - side) / 2, width: side, height: side)

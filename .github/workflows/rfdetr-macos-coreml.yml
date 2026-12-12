@@ -166,7 +166,7 @@ jobs:
       - name: Make the demo GIF
         if: always()
         run: |
-          # One frame per inspected board and camera frame, without the last screenshot of the sidebar.
+          # One frame per inspected board, from the image files and from the video, without the other views.
           SHOTS="$OUT/app/screenshots"
           FRAMES="$(mktemp -d)"
           for READY in "$OUT"/app/app-files/step-*.ready; do

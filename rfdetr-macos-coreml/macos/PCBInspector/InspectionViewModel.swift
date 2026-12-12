@@ -12,7 +12,15 @@ final class InspectionViewModel: ObservableObject {
     nonisolated enum Source: Equatable {
         case none
         case camera(CameraInfo)
+        case video(URL)
         case folder(URL)
+        case files([URL])
+    }
+
+    nonisolated enum VideoState: String {
+        case playing = "Playing"
+        case paused = "Paused"
+        case ended = "Ended"
     }
 
     // The board on screen.
@@ -55,11 +63,13 @@ final class InspectionViewModel: ObservableObject {
     @Published var squareArea = true {
         didSet { pipeline.useSquareRegion = squareArea }
     }
-    @Published private(set) var folderImages: [URL] = []
+    @Published private(set) var videoState = VideoState.playing
+    /// The image files of a folder or of a pick, inspected one at a time.
+    @Published private(set) var imageList: [URL] = []
+    @Published private(set) var imageIndex = 0
     @Published private(set) var folderTitle: String?
-    @Published private(set) var folderIndex = 0
     @Published var autoAdvance = false {
-        didSet { if autoAdvance, case .folder = source, let lastFileResult { scheduleNext(after: lastFileResult) } }
+        didSet { if autoAdvance, isImageList, let lastFileResult { scheduleNext(after: lastFileResult) } }
     }
 
     // Inspection log.
@@ -68,8 +78,9 @@ final class InspectionViewModel: ObservableObject {
     @Published private(set) var passed = 0
     @Published private(set) var reviewed = 0
     @Published private(set) var failed = 0
-    /// Camera boards logged with Inspect Board in this session, for their IDs (CAM-00001, CAM-00002, ...).
-    @Published private(set) var cameraBoards = 0
+    /// Camera and video boards logged with Inspect Board in this session, for their IDs
+    /// (CAM-00001, CAM-00002, ... for a camera and VID-00001, VID-00002, ... for a video).
+    @Published private(set) var streamBoards = 0
 
     /// A sidebar row to scroll to. CI mode uses it for its screenshot of the Model and Inspection log sections.
     @Published var sidebarTarget: String?
@@ -77,6 +88,7 @@ final class InspectionViewModel: ObservableObject {
     let pipeline = InspectionPipeline()
     let log = InspectionLog()
     private var camera: CameraSource?
+    private var video: VideoSource?
     private(set) var lastResult: FrameResult?
     private var lastFileResult: FrameResult?
     private var lastResultTime: CFTimeInterval?
@@ -108,18 +120,40 @@ final class InspectionViewModel: ObservableObject {
         switch source {
         case .none: return "No source"
         case .camera(let info): return info.name
+        case .video(let url): return url.lastPathComponent
         case .folder(let url): return folderTitle ?? url.lastPathComponent
+        case .files(let urls): return urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) image files"
         }
     }
 
-    var isCamera: Bool {
-        if case .camera = source { return true }
+    var sourceIcon: String {
+        switch source {
+        case .camera: return "camera"
+        case .video: return "film"
+        case .files: return "photo.on.rectangle"
+        case .none, .folder: return "folder"
+        }
+    }
+
+    /// Camera and video frames are analyzed as a stream: in the inspection area, logged with Inspect Board.
+    var isStream: Bool {
+        switch source {
+        case .camera, .video: return true
+        case .none, .folder, .files: return false
+        }
+    }
+
+    var isVideo: Bool {
+        if case .video = source { return true }
         return false
     }
 
-    var isFolder: Bool {
-        if case .folder = source { return true }
-        return false
+    /// Image files from a folder or a pick, logged as soon as each one is inspected.
+    var isImageList: Bool {
+        switch source {
+        case .folder, .files: return true
+        case .none, .camera, .video: return false
+        }
     }
 
     // MARK: - Start and model
@@ -172,21 +206,16 @@ final class InspectionViewModel: ObservableObject {
     }
 
     func selectCamera(_ info: CameraInfo) {
-        let source = CameraSource(deviceID: info.id)
-        connect(source, info: info)
-        source.start()
-    }
-
-    /// Sends the frames of a camera source to the pipeline and makes it the current source.
-    func connect(_ source: CameraSource, info: CameraInfo) {
         stopSources()
-        source.onFrame = { [pipeline] pixelBuffer in pipeline.processCameraFrame(pixelBuffer) }
+        let source = CameraSource(deviceID: info.id)
+        source.onFrame = { [pipeline] pixelBuffer in pipeline.processStreamFrame(pixelBuffer, name: "Camera") }
         source.onError = { [weak self] message in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.status = message } }
         }
         camera = source
         self.source = .camera(info)
         status = ""
+        source.start()
     }
 
     func chooseFolder() {
@@ -199,42 +228,109 @@ final class InspectionViewModel: ObservableObject {
         useFolder(url)
     }
 
-    func useFolder(_ url: URL, images: [URL]? = nil, title: String? = nil) {
+    func chooseImageFiles() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose board images"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.image]
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        useImageFiles(panel.urls)
+    }
+
+    func chooseVideo() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose a video of boards"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = [.movie]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        useVideo(url)
+    }
+
+    /// Plays a video file and sends its frames down the same path as camera frames.
+    func useVideo(_ url: URL) {
         stopSources()
-        folderImages = images ?? ImageFiles.images(in: url)
+        let source = VideoSource(url: url)
+        source.onFrame = { [pipeline] pixelBuffer, seconds in
+            // The frame's time in the video, such as 0:07.4, names the frame.
+            let time = String(format: "%d:%04.1f", Int(seconds) / 60, seconds.truncatingRemainder(dividingBy: 60))
+            pipeline.processStreamFrame(pixelBuffer, name: time)
+        }
+        source.onError = { [weak self] message in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self?.status = message
+                    self?.videoState = .ended
+                }
+            }
+        }
+        source.onEnd = { [weak self] in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.videoState = .ended } }
+        }
+        video = source
+        videoState = .playing
+        self.source = .video(url)
+        status = ""
+        source.start()
+    }
+
+    /// Pauses or plays the video. A paused video keeps its frame on the screen for Inspect Board.
+    func togglePause() {
+        guard let video, videoState != .ended else { return }
+        video.isPaused.toggle()
+        videoState = video.isPaused ? .paused : .playing
+    }
+
+    func useFolder(_ url: URL, images: [URL]? = nil, title: String? = nil) {
         folderTitle = title
-        folderIndex = 0
-        source = .folder(url)
-        guard !folderImages.isEmpty else {
-            status = "No images in \(url.lastPathComponent)"
+        useImages(images ?? ImageFiles.images(in: url), from: .folder(url))
+    }
+
+    /// Picked image files are inspected one after another, like the images of a folder.
+    func useImageFiles(_ urls: [URL]) {
+        let images = urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        useImages(images, from: .files(images))
+    }
+
+    private func useImages(_ images: [URL], from source: Source) {
+        stopSources()
+        imageList = images
+        imageIndex = 0
+        self.source = source
+        guard !images.isEmpty else {
+            status = "No images in \(sourceTitle)"
             return
         }
         status = ""
-        inspectFolderImage(at: 0)
+        inspectImage(at: 0)
     }
 
     func nextImage() {
-        guard isFolder, !folderImages.isEmpty else { return }
-        inspectFolderImage(at: (folderIndex + 1) % folderImages.count)
+        guard isImageList, !imageList.isEmpty else { return }
+        inspectImage(at: (imageIndex + 1) % imageList.count)
     }
 
-    func inspectFolderImage(at index: Int) {
-        guard folderImages.indices.contains(index) else { return }
-        folderIndex = index
-        pipeline.processImage(at: folderImages[index])
+    func inspectImage(at index: Int) {
+        guard imageList.indices.contains(index) else { return }
+        imageIndex = index
+        pipeline.processImage(at: imageList[index])
     }
 
     private func stopSources() {
         advanceTask?.cancel()
         camera?.stop()
         camera = nil
+        video?.stop()
+        video = nil
     }
 
     // MARK: - Results
 
     private func show(_ result: FrameResult) {
         // The frame rate uses the processing timestamps, so main-thread delays do not distort it.
-        if let lastResultTime, result.processedAt > lastResultTime, result.origin == .camera {
+        if let lastResultTime, result.processedAt > lastResultTime, result.origin == .stream {
             let current = 1 / (result.processedAt - lastResultTime)
             fps = fps == 0 ? current : 0.9 * fps + 0.1 * current
         }
@@ -243,7 +339,7 @@ final class InspectionViewModel: ObservableObject {
         lastResult = result
         frame = result.image
         detections = result.detections
-        region = result.origin == .camera ? result.region : nil
+        region = result.origin == .stream ? result.region : nil
         boardName = result.name
         updateVerdict()
 
@@ -261,11 +357,12 @@ final class InspectionViewModel: ObservableObject {
         verdict = rules.verdict(for: detections)
     }
 
-    /// Logs the camera frame on screen as one inspected board.
+    /// Logs the camera or video frame on screen as one inspected board.
     func inspectNow() {
-        guard let result = lastResult, result.origin == .camera, let verdict else { return }
-        cameraBoards += 1
-        record(result, verdict: verdict, boardID: String(format: "CAM-%05d", cameraBoards))
+        guard let result = lastResult, result.origin == .stream, let verdict else { return }
+        streamBoards += 1
+        let prefix = isVideo ? "VID" : "CAM"
+        record(result, verdict: verdict, boardID: "\(prefix)-" + String(format: "%05d", streamBoards))
     }
 
     private func record(_ result: FrameResult, verdict: Verdict, boardID: String) {
@@ -275,7 +372,8 @@ final class InspectionViewModel: ObservableObject {
         let record = InspectionRecord(
             time: time,
             boardID: boardID,
-            source: sourceTitle,
+            // A video board also records where it is in the video, such as "line.mp4 at 0:07.4".
+            source: isVideo ? "\(sourceTitle) at \(result.name)" : sourceTitle,
             verdict: verdict,
             counts: Dictionary(grouping: result.detections, by: \.classId).mapValues(\.count),
             maxScore: result.detections.map(\.score).max() ?? 0,
@@ -295,7 +393,7 @@ final class InspectionViewModel: ObservableObject {
     }
 
     private func scheduleNext(after result: FrameResult) {
-        guard autoAdvance, isFolder, folderImages.count > 1 else { return }
+        guard autoAdvance, isImageList, imageList.count > 1 else { return }
         advanceTask?.cancel()
         advanceTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))

@@ -20,23 +20,35 @@ struct ContentView: View {
                         Text("No camera found")
                     }
                     Divider()
+                    Button("Open Image Files…") { model.chooseImageFiles() }
                     Button("Open Image Folder…") { model.chooseFolder() }
+                    Button("Open Video…") { model.chooseVideo() }
+                    Divider()
                     Button("Refresh Cameras") { model.refreshCameras() }
                 } label: {
-                    Label(model.sourceTitle, systemImage: model.isCamera ? "camera" : "folder")
+                    Label(model.sourceTitle, systemImage: model.sourceIcon)
+                }
+                if model.isVideo {
+                    Button {
+                        model.togglePause()
+                    } label: {
+                        Label(model.videoState == .paused ? "Play" : "Pause",
+                              systemImage: model.videoState == .paused ? "play.fill" : "pause.fill")
+                    }
+                    .disabled(model.videoState == .ended)
                 }
                 Button {
                     model.nextImage()
                 } label: {
                     Label("Next Board", systemImage: "forward.frame")
                 }
-                .disabled(!model.isFolder)
+                .disabled(!model.isImageList)
                 Button {
                     model.inspectNow()
                 } label: {
                     Label("Inspect Board", systemImage: "checkmark.seal")
                 }
-                .disabled(!model.isCamera)
+                .disabled(!model.isStream)
             }
         }
         .task { model.start() }
@@ -108,12 +120,12 @@ struct StatusBar: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Label(model.sourceTitle, systemImage: model.isCamera ? "camera" : "folder")
+            Label(model.sourceTitle, systemImage: model.sourceIcon)
             if !model.boardName.isEmpty {
                 Text(model.boardName).foregroundStyle(.secondary)
             }
-            if model.isFolder, !model.folderImages.isEmpty {
-                Text("Board \(model.folderIndex + 1) of \(model.folderImages.count)").foregroundStyle(.secondary)
+            if model.isImageList, !model.imageList.isEmpty {
+                Text("Board \(model.imageIndex + 1) of \(model.imageList.count)").foregroundStyle(.secondary)
             }
             Spacer()
             if !model.status.isEmpty, model.frame != nil {
@@ -122,7 +134,7 @@ struct StatusBar: View {
             if model.modelMs > 0 {
                 Text(String(format: "Model %.1f ms", model.modelMs)).monospacedDigit()
             }
-            if model.isCamera, model.fps > 0 {
+            if model.isStream, model.fps > 0 {
                 Text(String(format: "%.1f frames/s", model.fps)).monospacedDigit()
             }
             Text(model.computeChoice.title).foregroundStyle(.secondary)

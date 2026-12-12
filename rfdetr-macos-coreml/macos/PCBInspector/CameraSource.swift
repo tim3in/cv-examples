@@ -95,12 +95,6 @@ nonisolated final class CameraSource: NSObject, @unchecked Sendable, AVCaptureVi
         didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
-        deliver(sampleBuffer)
-    }
-
-    /// Hands the frame in a sample buffer to `onFrame`. CI mode calls this with simulated frames,
-    /// because the test Mac has no camera.
-    func deliver(_ sampleBuffer: CMSampleBuffer) {
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         onFrame?(pixelBuffer)
     }

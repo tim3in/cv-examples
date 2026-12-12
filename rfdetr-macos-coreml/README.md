@@ -2,8 +2,9 @@
 
 A SwiftUI app for macOS that finds defects on bare printed circuit boards with a fine-tuned
 [RF-DETR](https://rfdetr.roboflow.com/latest/) Small model running in [Core ML](https://developer.apple.com/documentation/coreml).
-It reads a USB camera or a folder of board images, draws every defect, gives each board a PASS, REVIEW or FAIL
-result, and logs every board to a CSV file with an evidence image for each board that does not pass.
+It reads a USB camera, a video file, picked image files or a folder of board images, draws every defect, gives
+each board a PASS, REVIEW or FAIL result, and logs every board to a CSV file with an evidence image for each board
+that does not pass.
 
 The model is the RF-DETR Small model trained on Roboflow for the
 [PCB Defect Detection](https://universe.roboflow.com/tim-4ijf0/pcb-defect-detection-kfj7u) dataset
@@ -15,7 +16,7 @@ The model is the RF-DETR Small model trained on Roboflow for the
 | --- | --- |
 | `python/download_from_roboflow.py` | Downloads `weights.pt` and the dataset version with the Roboflow Python SDK |
 | `python/export_coreml.py` | Exports FP32 and FP16 `.mlpackage` files with `model.export(format="coreml")` |
-| `python/prepare_test_images.py` | Turns the test split into PNG files with ground truth, picks the app's sample boards and builds three simulated camera frames |
+| `python/prepare_test_images.py` | Turns the test split into PNG files with ground truth, picks the app's sample boards and writes a test video of three of them on a conveyor |
 | `python/validate_coreml.py` | Compares Core ML with PyTorch on the test split, and both with the ground truth |
 | `python/prepare_for_xcode.py` | Names the features `input`, `dets` and `labels` and adds class names to the metadata |
 | `python/check_swift_logic.py` | Checks the Swift resize and decode loops against rfdetr's helpers |
@@ -76,8 +77,8 @@ python python/compare_selftest.py \
 open macos/build/Build/Products/Release/PCBInspector.app
 ```
 
-Pick a camera or open a folder of board images from the toolbar. Use your own project ID and version to
-run the app on your own defect classes.
+Pick a camera, or open image files, a folder of board images or a video from the toolbar. Use your own
+project ID and version to run the app on your own defect classes.
 
 ### Class IDs
 
@@ -101,9 +102,11 @@ The workflow runs on a GitHub-hosted Mac (`macos-26`) and tests the post itself.
    line (coverage.py) and Swift line (the code regions of `llvm-cov export`) ran, which packages pip installed,
    and which `project.yml` values ended up in the built app.
 
-That Mac has no camera. The self-test sends three simulated 1280 x 720 camera frames (`camera-*.png`) through
-`CameraSource.deliver(_:)` and the camera path of the pipeline, the third one with the square inspection area
-turned off. The lines that open a physical camera cannot run there. All results go to the `rfdetr-macos-coreml-results` branch.
+That Mac has no camera. The self-test plays `inspection-line.mp4`, a 1280 x 720 video of three sample boards on a
+conveyor, through `VideoSource` and the same path as camera frames. It pauses on each board, logs it with Inspect
+Board and saves the analyzed frame for `compare_selftest.py`. The third board runs with the square inspection area
+turned off. The lines that open a physical camera cannot run there. All results go to the
+`rfdetr-macos-coreml-results` branch.
 
 The trained weights live in a private Roboflow workspace, and no secret is stored in this repository. A manual
 run waits for the Roboflow access on the `rfdetr-macos-coreml-channel` branch: the runner pushes an RSA public

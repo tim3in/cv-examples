@@ -82,7 +82,7 @@ final class InspectionLog {
         let renderer = ImageRenderer(content: EvidenceView(
             image: result.image,
             detections: result.detections,
-            region: result.origin == .camera ? result.region : nil,
+            region: result.origin == .stream ? result.region : nil,
             verdict: verdict,
             title: title))
         renderer.scale = 1

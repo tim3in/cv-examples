@@ -5,7 +5,8 @@
 - Writes the ground truth boxes of those images to --test-dir/ground_truth.json.
 - Writes the category IDs and names of the export, the class IDs the model predicts, to --test-dir/class_map.json.
 - Copies --app-count test images that cover every class into the app's SelfTest folder.
-- Builds simulated 1280 x 720 camera frames from three of those boards, for the app's camera test.
+- Writes a 1280 x 720 H.264 video of three of those boards passing under a camera, for the app's video test,
+  with inspection-line.json, which says when each board stands still.
 
 Usage (from the rfdetr-macos-coreml folder):
     python python/prepare_test_images.py --dataset roboflow-assets/dataset --test-dir ci-assets/test_images \
@@ -19,6 +20,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import av
+from av.video.reformatter import ColorPrimaries, ColorRange, ColorTrc, Colorspace
 from PIL import Image
 
 
@@ -70,17 +73,65 @@ def pick_for_app(images: list[dict], count: int) -> list[dict]:
     return sorted(chosen, key=lambda i: i["file"])
 
 
-CAMERA_SIZE = (1280, 720)
+VIDEO_SIZE = (1280, 720)
+VIDEO_FPS = 30
 BENCH_COLOR = (54, 58, 66)
 
 
-def camera_frame(board: Image.Image) -> Image.Image:
-    """A 1280 x 720 frame with the board filling the centered square, as a camera above the bench sees it."""
-    width, height = CAMERA_SIZE
+def smoothstep(p: float) -> float:
+    return p * p * (3 - 2 * p)
+
+
+def conveyor_timeline(count: int, fps: int, hold: float = 5.0, move: float = 1.0, gap: float = 0.5):
+    """The board and its x position in every video frame, as on a conveyor under a camera.
+
+    Each board slides into the centered square of the frame, stands still for `hold` seconds and slides out.
+    Returns the frames, as (board index or None for an empty bench, x), and the still window of each board.
+    """
+    width, height = VIDEO_SIZE
     side = min(width, height)
-    frame = Image.new("RGB", CAMERA_SIZE, BENCH_COLOR)
-    frame.paste(board.resize((side, side), Image.BILINEAR), ((width - side) // 2, (height - side) // 2))
-    return frame
+    rest = (width - side) // 2
+    steps = round(move * fps)
+    frames: list[tuple[int | None, int]] = [(None, 0)] * round(gap * fps)
+    still = []
+    for index in range(count):
+        frames += [(index, round(-side + (rest + side) * smoothstep(i / steps))) for i in range(1, steps + 1)]
+        start = len(frames)
+        frames += [(index, rest)] * round(hold * fps)
+        still.append([round(start / fps, 3), round(len(frames) / fps, 3)])
+        frames += [(index, round(rest + (width - rest) * smoothstep(i / steps))) for i in range(1, steps + 1)]
+    frames += [(None, 0)] * round(gap * fps)
+    return frames, still
+
+
+def write_video(boards: list[Path], target: Path, fps: int = VIDEO_FPS) -> dict:
+    """Writes an H.264 MP4 of the boards passing under a camera and returns when each board stands still."""
+    width, height = VIDEO_SIZE
+    side = min(width, height)
+    images = [Image.open(board).convert("RGB").resize((side, side), Image.BILINEAR) for board in boards]
+    frames, still = conveyor_timeline(len(images), fps)
+    with av.open(str(target), mode="w", options={"movflags": "+faststart"}) as container:
+        stream = container.add_stream("libx264", rate=fps)
+        stream.width, stream.height, stream.pix_fmt = width, height, "yuv420p"
+        stream.options = {"crf": "18", "preset": "medium"}
+        # HD video uses BT.709. These tags tell the decoder, here AVFoundation, which color matrix to use.
+        stream.codec_context.color_primaries = ColorPrimaries.BT709
+        stream.codec_context.color_trc = ColorTrc.BT709
+        stream.codec_context.colorspace = Colorspace.ITU709
+        stream.codec_context.color_range = ColorRange.MPEG
+        for index, x in frames:
+            frame = Image.new("RGB", VIDEO_SIZE, BENCH_COLOR)
+            if index is not None:
+                frame.paste(images[index], (x, (height - side) // 2))
+            yuv = av.VideoFrame.from_image(frame).reformat(format="yuv420p", dst_colorspace=Colorspace.ITU709)
+            container.mux(stream.encode(yuv))
+        container.mux(stream.encode())
+    return {
+        "fps": fps,
+        "size": [width, height],
+        "seconds": round(len(frames) / fps, 3),
+        "boards": [{"board": board.name, "still": window} for board, window in zip(boards, still)],
+    }
 
 
 def main() -> None:
@@ -89,7 +140,6 @@ def main() -> None:
     parser.add_argument("--test-dir", type=Path, required=True)
     parser.add_argument("--app-dir", type=Path, required=True)
     parser.add_argument("--app-count", type=int, default=8)
-    parser.add_argument("--camera-frames", type=int, default=3, help="Simulated camera frames for the app")
     args = parser.parse_args()
     args.test_dir.mkdir(parents=True, exist_ok=True)
     args.app_dir.mkdir(parents=True, exist_ok=True)
@@ -138,12 +188,16 @@ def main() -> None:
         ground_truth[image["png"]]["app_file"] = target.name
     (args.test_dir / "ground_truth.json").write_text(json.dumps(ground_truth, indent=2))
 
-    # The test Mac has no camera. Two camera-sized frames let the app test its camera path.
+    # The test Mac has no camera. A video of three boards on a conveyor tests the video input, which
+    # sends its frames down the same path as camera frames.
     boards = sorted(args.app_dir.glob("board-*.png"))
-    for index, board in enumerate([boards[0], boards[len(boards) // 2], boards[-1]][: args.camera_frames], start=1):
-        target = args.app_dir / f"camera-{index:02d}.png"
-        camera_frame(Image.open(board).convert("RGB")).save(target)
-        print(f"  {target.name} <- {board.name} in a {CAMERA_SIZE[0]}x{CAMERA_SIZE[1]} frame")
+    video = args.app_dir / "inspection-line.mp4"
+    plan = write_video([boards[0], boards[len(boards) // 2], boards[-1]], video)
+    (args.app_dir / "inspection-line.json").write_text(json.dumps(plan, indent=2))
+    print(f"  {video.name}: {plan['size'][0]}x{plan['size'][1]}, {plan['fps']} frames/s, {plan['seconds']} s, "
+          f"{video.stat().st_size / 1e6:.1f} MB")
+    for board in plan["boards"]:
+        print(f"    {board['board']} stands still from {board['still'][0]} s to {board['still'][1]} s")
 
 
 if __name__ == "__main__":

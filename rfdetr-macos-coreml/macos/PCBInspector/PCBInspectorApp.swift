@@ -17,13 +17,20 @@ struct PCBInspectorApp: App {
             CommandMenu("Inspection") {
                 Button("Inspect Board") { model.inspectNow() }
                     .keyboardShortcut("i", modifiers: [.command])
-                    .disabled(!model.isCamera)
+                    .disabled(!model.isStream)
                 Button("Next Board") { model.nextImage() }
                     .keyboardShortcut(.rightArrow, modifiers: [.command])
-                    .disabled(!model.isFolder)
+                    .disabled(!model.isImageList)
+                Button(model.videoState == .paused ? "Play Video" : "Pause Video") { model.togglePause() }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
+                    .disabled(!model.isVideo || model.videoState == .ended)
                 Divider()
+                Button("Open Image Files…") { model.chooseImageFiles() }
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
                 Button("Open Image Folder…") { model.chooseFolder() }
                     .keyboardShortcut("o", modifiers: [.command])
+                Button("Open Video…") { model.chooseVideo() }
+                    .keyboardShortcut("o", modifiers: [.command, .option])
                 Button("Export Inspection Log…") { model.exportLog() }
                     .keyboardShortcut("e", modifiers: [.command, .shift])
                 Button("Show Inspection Log in Finder") { model.revealLog() }

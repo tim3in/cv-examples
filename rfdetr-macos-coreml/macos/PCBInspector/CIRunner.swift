@@ -1,5 +1,4 @@
 import AppKit
-import CoreMedia
 import CoreML
 import Foundation
 import Metal
@@ -12,10 +11,12 @@ import SwiftUI
 ///    first image, so CI can compare the Swift results with Python.
 /// 2. Reads the Core ML compute plan for every compute unit choice and writes computeplan.json.
 /// 3. Inspects the same images through the normal folder path, one at a time.
-/// 4. Sends the simulated camera frames (camera-*.png) through CameraSource and the camera path of the
-///    pipeline, logs each one with Inspect Board, and writes camera.json. The test Mac has no camera.
-/// 5. Scrolls the sidebar to the Model and Inspection log sections.
-/// 6. Checks InspectionRules at the edges of the two thresholds and writes rules-check.json.
+/// 4. Opens picked image files, one file and then two files.
+/// 5. Opens a file that is not a video, then plays the test video (inspection-line.mp4) through VideoSource
+///    and the camera path of the pipeline. It pauses on each board, logs it with Inspect Board, saves the
+///    analyzed frame and writes video.json.
+/// 6. Scrolls the sidebar to the Model and Inspection log sections.
+/// 7. Checks InspectionRules at the edges of the two thresholds and writes rules-check.json.
 ///
 /// With `-screenshots YES`, the app waits after each view until the CI script has taken a screenshot.
 /// Files go to Documents/PCBInspector/ci. The CI script finds that folder in the app's stdout.
@@ -32,7 +33,6 @@ final class CIRunner {
     private var fallbackWindow: NSWindow?
     private var screenshots = false
     private var step = 0
-    private let cameraQueue = DispatchQueue(label: "ci.simulated-camera", qos: .userInitiated)
 
     func run(with model: InspectionViewModel) {
         Task { await runAll(model) }
@@ -138,68 +138,109 @@ final class CIRunner {
                 if index == 0 {
                     model.useFolder(Bundle.main.resourceURL ?? folder, images: images, title: "Sample boards")
                 } else {
-                    model.inspectFolderImage(at: index)
+                    model.inspectImage(at: index)
                 }
             }
             try? await Task.sleep(for: .milliseconds(900))  // let SwiftUI draw the new board
             await capture(window, ["board": images[index].lastPathComponent, "verdict": model.verdict?.rawValue ?? ""])
         }
 
-        // 5. Simulated camera frames through CameraSource and the camera path of the pipeline.
-        let frames = (Bundle.main.urls(forResourcesWithExtension: "png", subdirectory: nil) ?? [])
-            .filter { $0.lastPathComponent.hasPrefix("camera-") }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        if !frames.isEmpty {
-            let camera = CameraSource(deviceID: "simulated-camera")
-            model.connect(camera, info: CameraInfo(id: "simulated-camera", name: "Simulated camera"))
-            var records: [CameraFrameRecord] = []
-            for (index, url) in frames.enumerated() {
-                // The third frame runs with the square inspection area turned off, so the full-frame path runs too.
+        // 5. Picked image files, one file and then two files, as Open Image Files gives them.
+        for files in [[images[1]], [images[4], images[2]]] {
+            for index in files.indices {
+                await withCheckedContinuation { continuation in
+                    pending = continuation
+                    if index == 0 {
+                        model.useImageFiles(files)
+                    } else {
+                        model.nextImage()
+                    }
+                }
+            }
+            say("image files \(files.map(\.lastPathComponent).joined(separator: ", ")): input \(model.sourceTitle), "
+                + "board \(model.imageIndex + 1) of \(model.imageList.count) \(model.boardName)")
+        }
+        // A folder with no images in it.
+        let emptyFolder = folder.appendingPathComponent("empty-folder", isDirectory: true)
+        try? FileManager.default.createDirectory(at: emptyFolder, withIntermediateDirectories: true)
+        model.useFolder(emptyFolder)
+        say("empty folder: \(model.status)")
+
+        // 6. A file that is not a video, then a video of boards passing under a camera.
+        model.useVideo(images[0])
+        for _ in 0..<100 where model.videoState != .ended {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        say("not a video: \(model.status)")
+
+        //    The video goes through VideoSource and the same path as camera frames. It pauses on each board,
+        //    Inspect Board logs the board, and the analyzed frame is saved, so Python can check the same pixels.
+        //    The third board runs with the square inspection area turned off, so the full-frame path runs too.
+        if let videoURL = Bundle.main.url(forResource: "inspection-line", withExtension: "mp4"),
+           let planURL = Bundle.main.url(forResource: "inspection-line", withExtension: "json"),
+           let plan = try? JSONDecoder().decode(VideoPlan.self, from: Data(contentsOf: planURL)) {
+            model.useVideo(videoURL)
+            var records: [StreamFrameRecord] = []
+            for (index, board) in plan.boards.enumerated() {
                 model.squareArea = index < 2
-                guard let image = ImageFiles.loadImage(at: url),
-                      let pixelBuffer = ImageFiles.makePixelBuffer(from: image),
-                      let sample = Self.sampleBuffer(from: pixelBuffer) else {
-                    say("could not make a camera frame from \(url.lastPathComponent)")
+                if index == 0 {
+                    // One view of the window while the video plays.
+                    await waitForVideo(model, at: board.still[0] + 0.5)
+                    await capture(window, ["view": "Video playing", "time": model.boardName])
+                }
+                await waitForVideo(model, at: board.still[0] + 2)
+                model.togglePause()
+                try? await Task.sleep(for: .milliseconds(1500))  // the last frame finishes and SwiftUI draws it
+                guard let result = model.lastResult, result.origin == .stream else {
+                    model.togglePause()
                     continue
                 }
-                let before = model.lastResult?.processedAt ?? 0
-                nonisolated(unsafe) let frame = sample
-                cameraQueue.async { camera.deliver(frame) }
-                guard let result = await waitForCameraResult(model, after: before) else {
-                    say("no result for the camera frame \(url.lastPathComponent)")
-                    continue
-                }
-                try? await Task.sleep(for: .milliseconds(900))  // let SwiftUI draw the frame
-                let boardID = String(format: "CAM-%05d", model.cameraBoards + 1)
+                let file = String(format: "video-%02d.png", index + 1)
+                ImageFiles.writePNG(result.image, to: folder.appendingPathComponent(file))
+                let boardID = "VID-" + String(format: "%05d", model.streamBoards + 1)
                 model.inspectNow()  // the Inspect Board command
                 let region = result.region
-                records.append(CameraFrameRecord(
-                    file: url.lastPathComponent,
+                records.append(StreamFrameRecord(
+                    file: file,
+                    board: board.board,
                     boardID: boardID,
-                    width: image.width,
-                    height: image.height,
+                    time: result.name,
+                    still: board.still,
+                    width: result.image.width,
+                    height: result.image.height,
                     region: [Int(region.minX), Int(region.minY), Int(region.width), Int(region.height)],
                     threshold: Float(model.reviewThreshold),
                     verdict: model.verdict?.rawValue ?? "",
                     detections: result.detections.map(SelfTestDetection.init)))
-                say("camera frame \(url.lastPathComponent): region \(records.last!.region), "
+                say("video \(board.board) at \(result.name): region \(records.last!.region), "
                     + "\(result.detections.count) defects, \(model.verdict?.rawValue ?? ""), logged as \(boardID)")
-                await capture(window, ["board": url.lastPathComponent, "camera": boardID, "verdict": model.verdict?.rawValue ?? ""])
+                await capture(window, ["board": board.board, "video": boardID, "verdict": model.verdict?.rawValue ?? ""])
+                if index == plan.boards.count - 1 {
+                    captureSourceMenu(window)
+                }
+                model.togglePause()
             }
+            for _ in 0..<300 where model.videoState != .ended {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            model.togglePause()  // does nothing once the video has ended
+            say("video: \(model.videoState.rawValue), last frame \(model.boardName)")
             model.squareArea = true
-            writeEncodable(CameraReport(source: "simulated", frames: records), to: "camera.json")
+            writeEncodable(StreamReport(source: videoURL.lastPathComponent, fps: plan.fps, frames: records), to: "video.json")
+        } else {
+            say("no test video in the app bundle")
         }
 
         // The device slots of the compute plan readout, for every device Core ML lists on this Mac.
         let slots = MLModel.availableComputeDevices.map { "\(Self.describe($0)): \(ComputePlanReader.slot(of: $0))" }
         say("compute device slots: \(slots.joined(separator: ", "))")
 
-        // 6. The Model and Inspection log sections of the sidebar.
+        // 7. The Model and Inspection log sections of the sidebar.
         model.sidebarTarget = "model"
         try? await Task.sleep(for: .milliseconds(900))
         await capture(window, ["view": "Model and Inspection log sections"])
 
-        // 7. The inspection rules at the edges of the two thresholds, with the app's own InspectionRules.
+        // 8. The inspection rules at the edges of the two thresholds, with the app's own InspectionRules.
         let rules = model.rules
         let scores: [Float?] = [nil, 0.25, 0.30, 0.31, 0.49, 0.50, 0.89]
         let checks = scores.map { score -> [String: String] in
@@ -242,26 +283,53 @@ final class CIRunner {
         }
     }
 
-    private func waitForCameraResult(_ model: InspectionViewModel, after time: CFTimeInterval) async -> FrameResult? {
-        for _ in 0..<150 {
-            if let result = model.lastResult, result.origin == .camera, result.processedAt > time { return result }
-            try? await Task.sleep(for: .milliseconds(200))
+    /// Waits until the video frame on screen is at `seconds` or later. Frame names are video times, such as 0:07.4.
+    private func waitForVideo(_ model: InspectionViewModel, at seconds: Double) async {
+        for _ in 0..<1200 where model.videoState != .ended {
+            if let result = model.lastResult, result.origin == .stream {
+                let parts = result.name.split(separator: ":").compactMap { Double($0) }
+                if parts.count == 2, parts[0] * 60 + parts[1] >= seconds { return }
+            }
+            try? await Task.sleep(for: .milliseconds(50))
         }
-        return nil
     }
 
-    /// A sample buffer around a pixel buffer, as AVCaptureVideoDataOutput delivers it.
-    private static func sampleBuffer(from pixelBuffer: CVPixelBuffer) -> CMSampleBuffer? {
-        var format: CMVideoFormatDescription?
-        CMVideoFormatDescriptionCreateForImageBuffer(
-            allocator: kCFAllocatorDefault, imageBuffer: pixelBuffer, formatDescriptionOut: &format)
-        guard let format else { return nil }
-        var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: .zero, decodeTimeStamp: .invalid)
-        var sample: CMSampleBuffer?
-        CMSampleBufferCreateReadyWithImageBuffer(
-            allocator: kCFAllocatorDefault, imageBuffer: pixelBuffer, formatDescription: format,
-            sampleTiming: &timing, sampleBufferOut: &sample)
-        return sample
+    /// Opens the toolbar's source menu for one screenshot of the screen, when AppKit shows that menu as a
+    /// menu toolbar item or a pop-up button. The menu closes when the CI script has taken the screenshot.
+    private func captureSourceMenu(_ window: NSWindow) {
+        var views: [String] = []
+        var popUps: [NSPopUpButton] = []
+        func visit(_ view: NSView, depth: Int) {
+            if depth <= 9 { views.append(String(repeating: " ", count: depth) + "\(type(of: view))") }
+            if let button = view as? NSPopUpButton { popUps.append(button) }
+            view.subviews.forEach { visit($0, depth: depth + 1) }
+        }
+        let items = window.toolbar?.items ?? []
+        say("toolbar items: " + items.map { "\(type(of: $0)) '\($0.label)'" }.joined(separator: "; "))
+        items.compactMap(\.view).forEach { visit($0, depth: 0) }
+        if let frameView = window.contentView?.superview { visit(frameView, depth: 0) }
+        write(["views": views.joined(separator: "\n")], to: "toolbar-views.json")
+        let menu = items.compactMap { ($0 as? NSMenuToolbarItem)?.menu }.first
+            ?? popUps.compactMap(\.menu).first { $0.items.contains { $0.title.hasPrefix("Open Video") } }
+        guard let menu else {
+            say("source menu: not found as a menu toolbar item or a pop-up button")
+            return
+        }
+        step += 1
+        let name = String(format: "step-%02d", step)
+        write(["view": "Source menu"], to: "\(name).ready")
+        let captured = folder.appendingPathComponent("\(name).captured")
+        let deadline = Date().addingTimeInterval(screenshots ? 60 : 1)
+        let timer = Timer(timeInterval: 0.25, repeats: true) { timer in
+            guard FileManager.default.fileExists(atPath: captured.path) || Date() > deadline else { return }
+            timer.invalidate()
+            MainActor.assumeIsolated { menu.cancelTracking() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        // The menu tracks events until the timer closes it.
+        let frame = window.frame
+        _ = menu.popUp(positioning: nil, at: NSPoint(x: frame.maxX - 520, y: frame.maxY - 56), in: nil)
+        say("source menu items: " + menu.items.map { $0.isSeparatorItem ? "|" : $0.title }.joined(separator: ", "))
     }
 
     private func waitForModel(_ model: InspectionViewModel) async -> ModelInfo? {
@@ -421,9 +489,24 @@ nonisolated struct SelfTestReport: Codable, Sendable {
     var environment: [String: String] = [:]
 }
 
-nonisolated struct CameraFrameRecord: Codable, Sendable {
+/// The boards of the test video, from prepare_test_images.py: when each board stands still, in seconds.
+nonisolated struct VideoPlan: Codable, Sendable {
+    nonisolated struct Board: Codable, Sendable {
+        let board: String
+        let still: [Double]
+    }
+    let fps: Double
+    let boards: [Board]
+}
+
+nonisolated struct StreamFrameRecord: Codable, Sendable {
     let file: String
+    /// The board image the video shows, and when that board stands still in the video.
+    let board: String
     let boardID: String
+    /// The time of the analyzed frame in the video, such as 0:07.4.
+    let time: String
+    let still: [Double]
     let width: Int
     let height: Int
     /// x, y, width, height of the inspection area in frame pixels.
@@ -433,9 +516,10 @@ nonisolated struct CameraFrameRecord: Codable, Sendable {
     let detections: [SelfTestDetection]
 }
 
-nonisolated struct CameraReport: Codable, Sendable {
+nonisolated struct StreamReport: Codable, Sendable {
     let source: String
-    let frames: [CameraFrameRecord]
+    let fps: Double
+    let frames: [StreamFrameRecord]
 }
 
 nonisolated extension InspectionPipeline {

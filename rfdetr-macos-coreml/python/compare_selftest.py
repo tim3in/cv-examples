@@ -7,7 +7,8 @@ match.
 
 It also checks two things the board images cannot show:
 - threshold 0, where the app keeps at most num_select pairs, as RF-DETR does;
-- the simulated camera frames (camera.json), where the app analyzes only the square inspection area.
+- the video frames (video.json), where the app analyzes the square inspection area of each frame, or the
+  whole frame when that area is turned off. The app saves each analyzed frame, so Python reads the same pixels.
 
 Usage (from the rfdetr-macos-coreml folder):
     python python/compare_selftest.py --swift <app CI folder>/selftest.json --images macos/PCBInspector/SelfTest \
@@ -118,34 +119,39 @@ def main() -> None:
             f"Max score difference {fmt(score_diff)}.",
         ]
 
-    # 4. Simulated camera frames: the app analyzed only the square inspection area of each frame.
-    camera_file = args.swift.parent / "camera.json"
-    camera_lines = []
-    if camera_file.exists():
-        camera = json.loads(camera_file.read_text())
-        camera_lines = [
+    # 4. Video frames: the app analyzed the square inspection area of each frame, or the whole frame.
+    video_file = args.swift.parent / "video.json"
+    video_lines = []
+    if video_file.exists():
+        video = json.loads(video_file.read_text())
+        video_lines = [
             "",
-            "| Camera frame | Inspection area | Python boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+            f"Video {video['source']} ({video['fps']} frames/s):",
+            "",
+            "| Video frame | Board | Time | Inspection area | Python boxes | Swift boxes | Matched | Lowest IoU | "
+            "Max score diff | Max box diff (px) |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
-        for frame in camera["frames"]:
-            image = Image.open(args.images / frame["file"]).convert("RGB")
+        for frame in video["frames"]:
+            image = Image.open(args.swift.parent / frame["file"]).convert("RGB")
             x, y, w, h = frame["region"]
             reference = above(coreml.predict(image.crop((x, y, x + w, y + h)), threshold=0.01), frame["threshold"])
             reference.xyxy = reference.xyxy + np.array([x, y, x, y], dtype=np.float32)
             swift_set = DetectionSet.from_swift(frame["detections"])
             stats = compare(DetectionSet.from_supervision(reference), swift_set)
-            report.setdefault("camera", {})[frame["file"]] = {**stats, "region": frame["region"], "board_id": frame["boardID"]}
-            camera_lines.append(
-                f"| {frame['file']} | {x}, {y}, {w} x {h} | {stats['reference_count']} | {stats['test_count']} | "
-                f"{stats['matched']} | {fmt(stats['min_iou'])} | {fmt(stats['max_score_diff'])} | "
-                f"{fmt(stats['max_box_diff_px'], 2)} |")
+            report.setdefault("video", {})[frame["file"]] = {
+                **stats, "board": frame["board"], "time": frame["time"], "still": frame["still"],
+                "region": frame["region"], "board_id": frame["boardID"], "verdict": frame["verdict"]}
+            video_lines.append(
+                f"| {frame['file']} | {frame['board']} | {frame['time']} | {x}, {y}, {w} x {h} | "
+                f"{stats['reference_count']} | {stats['test_count']} | {stats['matched']} | {fmt(stats['min_iou'])} | "
+                f"{fmt(stats['max_score_diff'])} | {fmt(stats['max_box_diff_px'], 2)} |")
             detections = sv.Detections(
                 xyxy=swift_set.xyxy.astype(np.float32).reshape(-1, 4),
                 class_id=swift_set.class_id,
                 confidence=swift_set.confidence.astype(np.float32),
             )
-            annotate(image, detections, names, f"Swift app, simulated camera frame, {frame['boardID']}").save(
+            annotate(image, detections, names, f"Swift app, {video['source']} at {frame['time']}, {frame['boardID']}").save(
                 args.output / f"{Path(frame['file']).stem}-swift.jpg", quality=90)
 
     summary = []
@@ -167,7 +173,7 @@ def main() -> None:
         *summary,
         "",
         *zero_lines,
-        *camera_lines,
+        *video_lines,
         "",
         "| Image | Threshold | Reference | Reference boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",

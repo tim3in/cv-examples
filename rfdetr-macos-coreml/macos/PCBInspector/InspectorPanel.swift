@@ -44,11 +44,14 @@ struct InspectorPanel: View {
 
             Section("Source") {
                 LabeledContent("Input", value: model.sourceTitle)
-                if model.isCamera {
+                if model.isStream {
                     Toggle("Square inspection area", isOn: $model.squareArea)
                 }
-                if model.isFolder {
-                    LabeledContent("Board", value: "\(model.folderIndex + 1) of \(model.folderImages.count)")
+                if model.isVideo {
+                    LabeledContent("Video", value: model.videoState.rawValue)
+                }
+                if model.isImageList {
+                    LabeledContent("Board", value: "\(model.imageIndex + 1) of \(model.imageList.count)")
                     Toggle("Advance automatically", isOn: $model.autoAdvance)
                 }
             }

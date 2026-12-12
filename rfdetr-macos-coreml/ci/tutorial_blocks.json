@@ -8,17 +8,17 @@
  },
  {
   "index": 1,
-  "id": ".57636",
+  "id": ".78942",
   "language": "text",
   "section": "Prerequisites",
   "code": "# python/requirements.txt\nrfdetr[coreml]==1.13.1\nsupervision>=0.29.0\nroboflow>=1.7.5\nav>=15.1"
  },
  {
   "index": 2,
-  "id": ".68848",
+  "id": ".80875",
   "language": "html",
   "section": "Testing on a GitHub-Hosted Mac",
-  "code": "<table>\n  <thead>\n    <tr><th>Language</th><th>Executable lines</th><th>Ran</th><th>Ran in part</th><th>Did not run</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Python</td><td>44</td><td>44</td><td>0</td><td>0</td></tr>\n    <tr><td>Swift</td><td>196</td><td>174</td><td>10</td><td>12</td></tr>\n  </tbody>\n</table>"
+  "code": "<table>\n  <thead>\n    <tr><th>Language</th><th>Executable lines</th><th>Ran</th><th>Ran in part</th><th>Did not run</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Python</td><td>44</td><td>44</td><td>0</td><td>0</td></tr>\n    <tr><td>Swift</td><td>259</td><td>237</td><td>10</td><td>12</td></tr>\n  </tbody>\n</table>"
  },
  {
   "index": 3,
@@ -99,10 +99,10 @@
  },
  {
   "index": 14,
-  "id": ".70651",
+  "id": ".81697",
   "language": "html",
   "section": "Step 3. Check the Core ML Model Against PyTorch on a Mac",
-  "code": "<table>\n  <thead>\n    <tr><th>Runtime</th><th>mAP@50</th><th>mAP@50:95</th><th>Precision at 0.5</th><th>Recall at 0.5</th><th>Median ms on the VM CPU</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>PyTorch</td><td>0.9591</td><td>0.5332</td><td>0.9636</td><td>0.9636</td><td>307.7</td></tr>\n    <tr><td>Core ML FP32</td><td>0.9591</td><td>0.5332</td><td>0.9636</td><td>0.9636</td><td>178.2</td></tr>\n    <tr><td>Core ML FP16</td><td>0.9596</td><td>0.5383</td><td>0.9636</td><td>0.9636</td><td>82.2</td></tr>\n  </tbody>\n</table>"
+  "code": "<table>\n  <thead>\n    <tr><th>Runtime</th><th>mAP@50</th><th>mAP@50:95</th><th>Precision at 0.5</th><th>Recall at 0.5</th><th>Median ms on the VM CPU</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>PyTorch</td><td>0.9591</td><td>0.5332</td><td>0.9636</td><td>0.9636</td><td>165.7</td></tr>\n    <tr><td>Core ML FP32</td><td>0.9591</td><td>0.5332</td><td>0.9636</td><td>0.9636</td><td>97.5</td></tr>\n    <tr><td>Core ML FP16</td><td>0.9596</td><td>0.5383</td><td>0.9636</td><td>0.9636</td><td>46.9</td></tr>\n  </tbody>\n</table>"
  },
  {
   "index": 15,
@@ -143,56 +143,56 @@
   "index": 20,
   "id": ".16396",
   "language": "swift",
-  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "section": "Step 5. Read Frames from a Camera, a Video File or Image Files",
   "code": "// CameraSource.swift\nstatic func available() -> [CameraInfo] {\n    AVCaptureDevice.DiscoverySession(\n        deviceTypes: [.builtInWideAngleCamera, .external],\n        mediaType: .video,\n        position: .unspecified\n    ).devices.map { CameraInfo(id: $0.uniqueID, name: $0.localizedName) }\n}"
  },
  {
   "index": 21,
   "id": ".16945",
   "language": "swift",
-  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "section": "Step 5. Read Frames from a Camera, a Video File or Image Files",
   "code": "// CameraSource.swift (configure part)\nguard let camera = AVCaptureDevice(uniqueID: deviceID),\n      let cameraInput = try? AVCaptureDeviceInput(device: camera),\n      session.canAddInput(cameraInput) else {\n    onError?(\"The camera could not be opened.\")\n    return\n}\nsession.addInput(cameraInput)\n\nlet videoOutput = AVCaptureVideoDataOutput()\nvideoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]\n// Drop frames that arrive while the previous one is still being analyzed.\nvideoOutput.alwaysDiscardsLateVideoFrames = true\nvideoOutput.setSampleBufferDelegate(self, queue: frameQueue)"
  },
  {
   "index": 22,
-  "id": "new-video-open",
+  "id": ".83091",
   "language": "swift",
-  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "section": "Step 5. Read Frames from a Camera, a Video File or Image Files",
   "code": "// VideoSource.swift (opening the file)\nlet asset = AVURLAsset(url: url)\nguard let track = try? await asset.loadTracks(withMediaType: .video).first,\n      let reader = try? AVAssetReader(asset: asset) else {\n    onError?(\"\\(url.lastPathComponent) has no video track that macOS can read.\")\n    return\n}\nframeQueue.async { self.play(reader, track: track) }"
  },
  {
   "index": 23,
-  "id": "new-video-play",
+  "id": ".84300",
   "language": "swift",
-  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "section": "Step 5. Read Frames from a Camera, a Video File or Image Files",
   "code": "// VideoSource.swift (playback part)\n// Decoded BGRA frames, the same pixel format the camera delivers.\nlet output = AVAssetReaderTrackOutput(track: track, outputSettings: [\n    kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,\n])\noutput.alwaysCopiesSampleData = false\nreader.add(output)\nreader.startReading()\n\n// The clock time of video time 0. A pause moves it forward by the length of the pause.\nvar start = CACurrentMediaTime()\nwhile !isStopped, let sample = output.copyNextSampleBuffer() {\n    if isPaused {\n        let pausedAt = CACurrentMediaTime()\n        while isPaused, !isStopped { Thread.sleep(forTimeInterval: 0.05) }\n        start += CACurrentMediaTime() - pausedAt\n    }\n    let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds\n    let wait = start + time - CACurrentMediaTime()\n    if wait > 0 { Thread.sleep(forTimeInterval: wait) }\n    // A frame that is more than 0.1 s late is skipped, as a camera drops late frames.\n    if wait < -0.1 { continue }\n    if let pixelBuffer = CMSampleBufferGetImageBuffer(sample) {\n        onFrame?(pixelBuffer, time)\n    }\n}\nreader.cancelReading()\nif !isStopped { onEnd?() }"
  },
  {
   "index": 24,
-  "id": "new-vm-video",
+  "id": ".85825",
   "language": "swift",
-  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "section": "Step 5. Read Frames from a Camera, a Video File or Image Files",
   "code": "// InspectionViewModel.swift (video input)\nfunc useVideo(_ url: URL) {\n    stopSources()\n    let source = VideoSource(url: url)\n    source.onFrame = { [pipeline] pixelBuffer, seconds in\n        // The frame's time in the video, such as 0:07.4, names the frame.\n        let time = String(format: \"%d:%04.1f\", Int(seconds) / 60, seconds.truncatingRemainder(dividingBy: 60))\n        pipeline.processStreamFrame(pixelBuffer, name: time)\n    }\n    source.onError = { [weak self] message in\n        DispatchQueue.main.async {\n            MainActor.assumeIsolated {\n                self?.status = message\n                self?.videoState = .ended\n            }\n        }\n    }\n    source.onEnd = { [weak self] in\n        DispatchQueue.main.async { MainActor.assumeIsolated { self?.videoState = .ended } }\n    }\n    video = source\n    videoState = .playing\n    self.source = .video(url)\n    status = \"\"\n    source.start()\n}\n\n/// Pauses or plays the video. A paused video keeps its frame on the screen for Inspect Board.\nfunc togglePause() {\n    guard let video, videoState != .ended else { return }\n    video.isPaused.toggle()\n    videoState = video.isPaused ? .paused : .playing\n}"
  },
  {
   "index": 25,
-  "id": ".17894",
+  "id": ".86999",
   "language": "swift",
-  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "section": "Step 5. Read Frames from a Camera, a Video File or Image Files",
   "code": "// InspectionPipeline.swift\n/// Camera and video frames arrive on their source's own queue. This blocks that queue while the frame\n/// is analyzed, so the source drops the frames that arrive in the meantime.\nfunc processStreamFrame(_ pixelBuffer: CVPixelBuffer, name: String) {\n    queue.sync {\n        let width = CVPixelBufferGetWidth(pixelBuffer), height = CVPixelBufferGetHeight(pixelBuffer)\n        let region = useSquareRegion\n            ? Self.squareRegion(width: width, height: height)\n            : CGRect(x: 0, y: 0, width: width, height: height)\n        var image: CGImage?\n        VTCreateCGImageFromCVPixelBuffer(pixelBuffer, options: nil, imageOut: &image)\n        guard let image else { return }\n        analyze(pixelBuffer, image: image, name: name, origin: .stream, region: region)\n    }\n}\n\n/// The centered square of a frame, the inspection area for camera and video frames.\nstatic func squareRegion(width: Int, height: Int) -> CGRect {\n    let side = min(width, height)\n    return CGRect(x: (width - side) / 2, y: (height - side) / 2, width: side, height: side)\n}"
  },
  {
   "index": 26,
-  "id": "new-vm-files",
+  "id": ".88457",
   "language": "swift",
-  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "section": "Step 5. Read Frames from a Camera, a Video File or Image Files",
   "code": "// InspectionViewModel.swift (image files)\nfunc useFolder(_ url: URL, images: [URL]? = nil, title: String? = nil) {\n    folderTitle = title\n    useImages(images ?? ImageFiles.images(in: url), from: .folder(url))\n}\n\n/// Picked image files are inspected one after another, like the images of a folder.\nfunc useImageFiles(_ urls: [URL]) {\n    let images = urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }\n    useImages(images, from: .files(images))\n}\n\nprivate func useImages(_ images: [URL], from source: Source) {\n    stopSources()\n    imageList = images\n    imageIndex = 0\n    self.source = source\n    guard !images.isEmpty else {\n        status = \"No images in \\(sourceTitle)\"\n        return\n    }\n    status = \"\"\n    inspectImage(at: 0)\n}"
  },
  {
   "index": 27,
   "id": ".19290",
   "language": "swift",
-  "section": "Step 5. Read Frames from a USB Camera or a Folder of Board Images",
+  "section": "Step 5. Read Frames from a Camera, a Video File or Image Files",
   "code": "// ImageFiles.swift\nstatic func makePixelBuffer(from image: CGImage) -> CVPixelBuffer? {\n    let attributes = [\n        kCVPixelBufferCGImageCompatibilityKey: true,\n        kCVPixelBufferCGBitmapContextCompatibilityKey: true,\n    ] as CFDictionary\n    var buffer: CVPixelBuffer?\n    CVPixelBufferCreate(kCFAllocatorDefault, image.width, image.height, kCVPixelFormatType_32BGRA, attributes, &buffer)\n    guard let buffer else { return nil }\n\n    CVPixelBufferLockBaseAddress(buffer, [])\n    defer { CVPixelBufferUnlockBaseAddress(buffer, []) }\n    let space = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }\n        ?? CGColorSpace(name: CGColorSpace.sRGB)!\n    guard let context = CGContext(\n        data: CVPixelBufferGetBaseAddress(buffer),\n        width: image.width,\n        height: image.height,\n        bitsPerComponent: 8,\n        bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),\n        space: space,\n        bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)\n    else { return nil }\n    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))\n    return buffer\n}"
  },
  {
@@ -253,17 +253,17 @@
  },
  {
   "index": 36,
-  "id": ".30232",
+  "id": ".89724",
   "language": "swift",
   "section": "Step 7. Turn Detections into PASS, REVIEW or FAIL and Log Every Board",
   "code": "// InspectionLog.swift (part)\nfunc configure(classNames: [Int: String]) {\n    classes = classNames.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }\n    guard !FileManager.default.fileExists(atPath: csvURL.path) else { return }\n    let header = [\"timestamp\", \"board_id\", \"source\", \"verdict\", \"defects\"]\n        + classes.map(\\.name)\n        + [\"max_score\", \"model_ms\", \"evidence_image\"]\n    write(header.joined(separator: \",\") + \"\\n\", append: false)\n}\n\n/// Renders a board with its defects and the verdict, at the image's own size.\nfunc renderEvidence(_ result: FrameResult, verdict: Verdict, title: String) -> CGImage? {\n    let renderer = ImageRenderer(content: EvidenceView(\n        image: result.image,\n        detections: result.detections,\n        region: result.origin == .stream ? result.region : nil,\n        verdict: verdict,\n        title: title))\n    renderer.scale = 1\n    return renderer.cgImage\n}"
  },
  {
   "index": 37,
-  "id": ".71188",
+  "id": ".90640",
   "language": "text",
   "section": "Step 7. Turn Detections into PASS, REVIEW or FAIL and Log Every Board",
-  "code": "timestamp,board_id,source,verdict,defects,missing_hole,mouse_bite,open_circuit,max_score,model_ms,evidence_image\n2026-12-11T15:28:53Z,board-01.png,Sample boards,FAIL,1,1,0,0,0.887,138.5,evidence/20261211-152853-board-01-png-fail.jpg\n2026-12-11T15:28:55Z,board-02.png,Sample boards,FAIL,1,1,0,0,0.864,135.9,evidence/20261211-152855-board-02-png-fail.jpg\n2026-12-11T15:28:57Z,board-03.png,Sample boards,FAIL,2,0,2,0,0.890,146.0,evidence/20261211-152857-board-03-png-fail.jpg\n2026-12-11T15:29:00Z,board-04.png,Sample boards,FAIL,1,0,1,0,0.869,153.4,evidence/20261211-152900-board-04-png-fail.jpg\n2026-12-11T15:29:02Z,board-05.png,Sample boards,FAIL,1,0,0,1,0.866,136.5,evidence/20261211-152902-board-05-png-fail.jpg\n2026-12-11T15:29:05Z,board-06.png,Sample boards,FAIL,1,0,0,1,0.865,201.7,evidence/20261211-152905-board-06-png-fail.jpg\n2026-12-11T15:29:07Z,board-07.png,Sample boards,FAIL,4,0,4,0,0.880,153.4,evidence/20261211-152907-board-07-png-fail.jpg\n2026-12-11T15:29:10Z,board-08.png,Sample boards,FAIL,5,0,5,0,0.869,147.7,evidence/20261211-152910-board-08-png-fail.jpg\n2026-12-11T15:29:13Z,CAM-00001,Simulated camera,FAIL,1,1,0,0,0.880,144.1,evidence/20261211-152913-CAM-00001-fail.jpg\n2026-12-11T15:29:16Z,CAM-00002,Simulated camera,FAIL,1,0,0,1,0.867,138.0,evidence/20261211-152916-CAM-00002-fail.jpg\n2026-12-11T15:29:18Z,CAM-00003,Simulated camera,FAIL,4,0,4,0,0.875,119.5,evidence/20261211-152918-CAM-00003-fail.jpg"
+  "code": "timestamp,board_id,source,verdict,defects,missing_hole,mouse_bite,open_circuit,max_score,model_ms,evidence_image\n2026-12-12T04:57:29Z,board-01.png,Sample boards,FAIL,1,1,0,0,0.887,265.8,evidence/20261212-045729-board-01-png-fail.jpg\n2026-12-12T04:57:31Z,board-02.png,Sample boards,FAIL,1,1,0,0,0.864,239.6,evidence/20261212-045731-board-02-png-fail.jpg\n2026-12-12T04:57:33Z,board-03.png,Sample boards,FAIL,2,0,2,0,0.890,193.6,evidence/20261212-045733-board-03-png-fail.jpg\n2026-12-12T04:57:36Z,board-04.png,Sample boards,FAIL,1,0,1,0,0.869,167.9,evidence/20261212-045736-board-04-png-fail.jpg\n2026-12-12T04:57:38Z,board-05.png,Sample boards,FAIL,1,0,0,1,0.866,108.7,evidence/20261212-045738-board-05-png-fail.jpg\n2026-12-12T04:57:41Z,board-06.png,Sample boards,FAIL,1,0,0,1,0.865,140.8,evidence/20261212-045741-board-06-png-fail.jpg\n2026-12-12T04:57:43Z,board-07.png,Sample boards,FAIL,4,0,4,0,0.880,157.3,evidence/20261212-045743-board-07-png-fail.jpg\n2026-12-12T04:57:45Z,board-08.png,Sample boards,FAIL,5,0,5,0,0.869,162.8,evidence/20261212-045745-board-08-png-fail.jpg\n2026-12-12T04:57:48Z,board-02.png,board-02.png,FAIL,1,1,0,0,0.864,178.0,evidence/20261212-045748-board-02-png-fail.jpg\n2026-12-12T04:57:48Z,board-03.png,2 image files,FAIL,2,0,2,0,0.890,121.8,evidence/20261212-045748-board-03-png-fail.jpg\n2026-12-12T04:57:49Z,board-05.png,2 image files,FAIL,1,0,0,1,0.866,140.5,evidence/20261212-045749-board-05-png-fail.jpg\n2026-12-12T04:57:54Z,VID-00001,inspection-line.mp4 at 0:04.0,FAIL,1,1,0,0,0.881,134.4,evidence/20261212-045754-VID-00001-fail.jpg\n2026-12-12T04:58:03Z,VID-00002,inspection-line.mp4 at 0:11.0,FAIL,1,0,0,1,0.866,135.2,evidence/20261212-045803-VID-00002-fail.jpg\n2026-12-12T04:58:12Z,VID-00003,inspection-line.mp4 at 0:18.0,FAIL,4,0,4,0,0.873,118.4,evidence/20261212-045812-VID-00003-fail.jpg"
  },
  {
   "index": 38,
@@ -316,10 +316,10 @@
  },
  {
   "index": 45,
-  "id": ".73285",
+  "id": ".92940",
   "language": "text",
   "section": "Step 9. Build, Run and Test the App on macOS",
-  "code": "Executable=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build/Build/Products/Release/PCBInspector.app/Contents/MacOS/PCBInspector\nIdentifier=com.roboflow.examples.PCBInspector\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20500 size=2563 flags=0x10002(adhoc,runtime) hashes=69+7 location=embedded\nSignature=adhoc\nInfo.plist entries=23\nTeamIdentifier=not set\nRuntime Version=26.5.0\nSealed Resources version=2 rules=13 files=16\nInternal requirements count=0 size=12\nExecutable=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build/Build/Products/Release/PCBInspector.app/Contents/MacOS/PCBInspector\n{\n  \"com.apple.security.app-sandbox\" => true\n  \"com.apple.security.device.camera\" => true\n  \"com.apple.security.files.user-selected.read-write\" => true\n  \"com.apple.security.get-task-allow\" => true\n}"
+  "code": "Executable=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build/Build/Products/Release/PCBInspector.app/Contents/MacOS/PCBInspector\nIdentifier=com.roboflow.examples.PCBInspector\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20500 size=2883 flags=0x10002(adhoc,runtime) hashes=79+7 location=embedded\nSignature=adhoc\nInfo.plist entries=23\nTeamIdentifier=not set\nRuntime Version=26.5.0\nSealed Resources version=2 rules=13 files=15\nInternal requirements count=0 size=12\nExecutable=/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/macos/build/Build/Products/Release/PCBInspector.app/Contents/MacOS/PCBInspector\n{\n  \"com.apple.security.app-sandbox\" => true\n  \"com.apple.security.device.camera\" => true\n  \"com.apple.security.files.user-selected.read-write\" => true\n  \"com.apple.security.get-task-allow\" => true\n}"
  },
  {
   "index": 46,
@@ -337,10 +337,10 @@
  },
  {
   "index": 48,
-  "id": ".75090",
+  "id": ".94236",
   "language": "html",
   "section": "Step 9. Build, Run and Test the App on macOS",
-  "code": "<table>\n  <thead>\n    <tr><th>Camera frame</th><th>Inspection area</th><th>Python boxes</th><th>App boxes</th><th>Matched</th><th>Lowest IoU</th><th>Max score diff</th><th>Max box diff (px)</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>camera-01.png</td><td>280, 0, 720 x 720</td><td>1</td><td>1</td><td>1</td><td>0.999997</td><td>0.0000004</td><td>0.00009</td></tr>\n    <tr><td>camera-02.png</td><td>280, 0, 720 x 720</td><td>1</td><td>1</td><td>1</td><td>1.0</td><td>0.0000002</td><td>0</td></tr>\n    <tr><td>camera-03.png</td><td>0, 0, 1280 x 720</td><td>4</td><td>4</td><td>4</td><td>0.999997</td><td>0.0000041</td><td>0.00003</td></tr>\n  </tbody>\n</table>"
+  "code": "<table>\n  <thead>\n    <tr><th>Video frame</th><th>Board</th><th>Time</th><th>Inspection area</th><th>Python boxes</th><th>App boxes</th><th>Matched</th><th>Lowest IoU</th><th>Max score diff</th><th>Max box diff (px)</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>video-01.png</td><td>board-01.png</td><td>0:04.0</td><td>280, 0, 720 x 720</td><td>1</td><td>1</td><td>1</td><td>1.0</td><td>0.00000012</td><td>0</td></tr>\n    <tr><td>video-02.png</td><td>board-05.png</td><td>0:11.0</td><td>280, 0, 720 x 720</td><td>1</td><td>1</td><td>1</td><td>0.999998</td><td>0.00000018</td><td>0.000031</td></tr>\n    <tr><td>video-03.png</td><td>board-08.png</td><td>0:18.0</td><td>0, 0, 1280 x 720</td><td>4</td><td>4</td><td>4</td><td>0.999997</td><td>0.0000046</td><td>0.00012</td></tr>\n  </tbody>\n</table>"
  },
  {
   "index": 49,

@@ -1,0 +1,45 @@
+{
+  "BuildMachineOSBuild" => "25G342"
+  "CFBundleDevelopmentRegion" => "en"
+  "CFBundleDisplayName" => "RF-DETR Live"
+  "CFBundleExecutable" => "RFDETRLive"
+  "CFBundleIdentifier" => "com.example.RFDETRLive"
+  "CFBundleInfoDictionaryVersion" => "6.0"
+  "CFBundleName" => "RFDETRLive"
+  "CFBundlePackageType" => "APPL"
+  "CFBundleShortVersionString" => "1.0"
+  "CFBundleSupportedPlatforms" => [
+    0 => "iPhoneOS"
+  ]
+  "CFBundleVersion" => "1"
+  "DTCompiler" => "com.apple.compilers.llvm.clang.1_0"
+  "DTPlatformBuild" => "23F81a"
+  "DTPlatformName" => "iphoneos"
+  "DTPlatformVersion" => "26.5"
+  "DTSDKBuild" => "23F81a"
+  "DTSDKName" => "iphoneos26.5"
+  "DTXcode" => "2660"
+  "DTXcodeBuild" => "17F113"
+  "LSBundleContainsCoreMLmlmodelc" => true
+  "LSRequiresIPhoneOS" => true
+  "MinimumOSVersion" => "17.0"
+  "NSCameraUsageDescription" => "RF-DETR Live uses the camera to detect objects."
+  "UIApplicationSceneManifest" => {
+    "UIApplicationSupportsMultipleScenes" => true
+    "UISceneConfigurations" => {
+    }
+  }
+  "UIDeviceFamily" => [
+    0 => 1
+  ]
+  "UILaunchScreen" => {
+    "UILaunchScreen" => {
+    }
+  }
+  "UIRequiredDeviceCapabilities" => [
+    0 => "arm64"
+  ]
+  "UISupportedInterfaceOrientations" => [
+    0 => "UIInterfaceOrientationPortrait"
+  ]
+}

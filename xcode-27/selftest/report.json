@@ -3,9 +3,9 @@
   "images": {
     "selftest-1-dog.png": {
       "swift_simulator_ms": {
-        "preprocessMs": 2.0340416666613237,
-        "inferenceMs": 202.65099999994618,
-        "postprocessMs": 0.13079166672014253
+        "preprocessMs": 27.156750000017382,
+        "inferenceMs": 453.973916666655,
+        "postprocessMs": 0.12866666668287507
       },
       "swift_vs_python_coreml": {
         "reference_count": 3,
@@ -32,9 +32,9 @@
     },
     "selftest-2-vehicles.png": {
       "swift_simulator_ms": {
-        "preprocessMs": 2.625291666731755,
-        "inferenceMs": 158.54974999990645,
-        "postprocessMs": 0.1120000000582877
+        "preprocessMs": 1.1592916666813835,
+        "inferenceMs": 217.08979166658082,
+        "postprocessMs": 0.11670833339394449
       },
       "swift_vs_python_coreml": {
         "reference_count": 5,
@@ -42,10 +42,10 @@
         "matched": 5,
         "only_in_reference": 0,
         "only_in_test": 0,
-        "mean_iou": 0.9962829716463354,
-        "min_iou": 0.9913723500376103,
-        "max_score_diff": 0.007199475492095986,
-        "max_box_diff_px": 0.10986328125
+        "mean_iou": 0.9905633230885433,
+        "min_iou": 0.9871603463720514,
+        "max_score_diff": 0.04133111581634519,
+        "max_box_diff_px": 0.37353515625
       },
       "swift_vs_pytorch": {
         "reference_count": 5,
@@ -53,17 +53,17 @@
         "matched": 5,
         "only_in_reference": 0,
         "only_in_test": 0,
-        "mean_iou": 0.9913958751981926,
-        "min_iou": 0.9871911553481658,
-        "max_score_diff": 0.003284225190734902,
-        "max_box_diff_px": 0.46807861328125
+        "mean_iou": 0.9871546344115739,
+        "min_iou": 0.9785880686407996,
+        "max_score_diff": 0.0408108268721008,
+        "max_box_diff_px": 0.3917236328125
       }
     },
     "selftest-3-people-walking.png": {
       "swift_simulator_ms": {
-        "preprocessMs": 1.2857499999654465,
-        "inferenceMs": 170.71295833329714,
-        "postprocessMs": 0.12683333341101388
+        "preprocessMs": 3.388958333289338,
+        "inferenceMs": 242.99291666670797,
+        "postprocessMs": 0.11549999999260763
       },
       "swift_vs_python_coreml": {
         "reference_count": 12,

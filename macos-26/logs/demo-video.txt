@@ -1,0 +1,5 @@
+/Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/.venv/lib/python3.12/site-packages/supervision/annotators/core.py:17: UserWarning: OpenCV (`opencv-python`) is not installed; supervision is using its pure NumPy fallback backend instead. Some operations may be slower or behave slightly differently. Install `opencv-python` for full performance and compatibility.
+  from supervision import _cv2 as cv2
+[2026-12-28 08:07:17] [INFO] supervision.assets.downloader - Downloading vehicles.mp4 assets
+  0%|[38;2;163;81;251m          [0m| 0/35345757 [00:00<?, ?it/s] 24%|[38;2;163;81;251m██▎       [0m| 8.00M/33.7M [00:00<00:00, 57.0MB/s] 53%|[38;2;163;81;251m█████▎    [0m| 18.0M/33.7M [00:00<00:00, 75.8MB/s]100%|[38;2;163;81;251m██████████[0m| 33.7M/33.7M [00:00<00:00, 110MB/s] 
+Saved ios/RFDETRLive/Demo/demo.mp4

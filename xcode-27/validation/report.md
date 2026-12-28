@@ -18,8 +18,8 @@ Threshold 0.5. Reference is PyTorch eager on macOS-27.0.1-arm64-arm-64bit.
 | frame-subway.png | Core ML FP16 Neural Engine graph, CPU | 14 | 14 | 14 | 0.9886 | 0.0135 | 3.14 |
 | frame-subway.png | Core ML FP16 Neural Engine graph, auto | 14 | 14 | 14 | 0.9886 | 0.0135 | 3.14 |
 | frame-vehicles.png | Core ML FP32, CPU | 5 | 5 | 5 | 1.0000 | 0.0000 | 0.00 |
-| frame-vehicles.png | Core ML FP16 Neural Engine graph, CPU | 5 | 5 | 5 | 0.9927 | 0.0039 | 0.45 |
-| frame-vehicles.png | Core ML FP16 Neural Engine graph, auto | 5 | 5 | 5 | 0.9927 | 0.0039 | 0.45 |
+| frame-vehicles.png | Core ML FP16 Neural Engine graph, CPU | 5 | 5 | 5 | 0.9894 | 0.0043 | 0.35 |
+| frame-vehicles.png | Core ML FP16 Neural Engine graph, auto | 5 | 5 | 5 | 0.9894 | 0.0043 | 0.35 |
 | people-walking.png | Core ML FP32, CPU | 12 | 12 | 12 | 1.0000 | 0.0000 | 0.00 |
 | people-walking.png | Core ML FP16 Neural Engine graph, CPU | 12 | 12 | 12 | 0.9910 | 0.0230 | 2.24 |
 | people-walking.png | Core ML FP16 Neural Engine graph, auto | 12 | 12 | 12 | 0.9910 | 0.0230 | 2.24 |

@@ -1,0 +1,10 @@
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+av==19.1.0
+coremltools==9.0
+numpy==2.5.5
+rfdetr==1.14.1
+supervision==0.34.3
+torch==2.16.0
+torchvision==0.29.2

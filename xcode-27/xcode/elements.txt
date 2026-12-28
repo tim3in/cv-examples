@@ -1,0 +1,774 @@
+AXApplication | Xcode |  | 
+  AXWindow | Xcode |  | 
+  AXMenuBar |  |  | 
+    AXGroup |  |  | 
+    AXMenuBarItem | Apple |  | 
+    AXMenuBarItem | Xcode |  | 
+    AXMenuBarItem | File |  | 
+    AXMenuBarItem | Edit |  | 
+    AXMenuBarItem | View |  | 
+    AXMenuBarItem | Find |  | 
+    AXMenuBarItem | Navigate |  | 
+    AXMenuBarItem | Editor |  | 
+    AXMenuBarItem | Product |  | 
+    AXMenuBarItem | Debug |  | 
+    AXMenuBarItem | Integrate |  | 
+    AXMenuBarItem | Window |  | 
+    AXMenuBarItem | Help |  | 
+      AXScrollArea |  |  | 
+      AXButton |  | Download & Install | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+      AXMenu |  |  | 
+        AXStaticText |  |  | Components
+        AXStaticText |  |  | Get platform SDKs, simulators, and tools.
+        AXScrollArea |  |  | 
+        AXMenuItem | About This Mac |  | 
+        AXMenuItem | System Information |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | System Settings…, 1 update |  | 
+        AXMenuItem | App Store |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Recent Items |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Force Quit… |  | 
+        AXMenuItem | Force Quit Xcode |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Sleep |  | 
+        AXMenuItem | Restart… |  | 
+        AXMenuItem | Restart |  | 
+        AXMenuItem | Shut Down… |  | 
+        AXMenuItem | Shut Down |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Lock Screen |  | 
+        AXMenuItem | Log Out Anka… |  | 
+        AXMenuItem | Log Out Anka |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | About Xcode |  | 
+        AXMenuItem | Xcode Extensions… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Settings… |  | 
+        AXMenuItem | Behaviors |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Open Developer Tool |  | 
+        AXMenuItem | Services |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Hide Xcode |  | 
+        AXMenuItem | Hide Others |  | 
+        AXMenuItem | Show All |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Quit Xcode |  | 
+        AXMenuItem | Quit and Keep Windows |  | 
+        AXMenuItem | New |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Add Files… |  | 
+        AXMenuItem | Add Package Dependencies… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Open… |  | 
+        AXMenuItem | Open Recent |  | 
+        AXMenuItem | Open Quickly… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Close Tab, Editor Pane, Window Tab, or Window |  | 
+        AXMenuItem | Close Other Tabs |  | 
+        AXMenuItem | Close Document |  | 
+        AXMenuItem | Close Editor Pane |  | 
+        AXMenuItem | Close Other Editor Panes |  | 
+        AXMenuItem | Close Window Tab |  | 
+        AXMenuItem | Close Other Window Tabs |  | 
+        AXMenuItem | Close Workspace |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Duplicate Editor Tab |  | 
+        AXMenuItem | Save |  | 
+        AXMenuItem | Save All |  | 
+        AXMenuItem | Duplicate… |  | 
+        AXMenuItem | Save As… |  | 
+        AXMenuItem | Revert to Saved… |  | 
+        AXMenuItem | Unlock… |  | 
+        AXMenuItem | Export… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Show in Finder |  | 
+        AXMenuItem | Open Terminal at Location |  | 
+        AXMenuItem | Open in New Tabs |  | 
+        AXMenuItem | Open in New Window |  | 
+        AXMenuItem | Open with External Editor |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Packages |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Save As Workspace… |  | 
+        AXMenuItem | Workspace Settings… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Page Setup… |  | 
+        AXMenuItem | Print… |  | 
+        AXMenuItem | Undo |  | 
+        AXMenuItem | Redo |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Cut |  | 
+        AXMenuItem | Copy |  | 
+        AXMenuItem | Paste |  | 
+        AXMenuItem | Duplicate |  | 
+        AXMenuItem | Delete |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Select All |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Bookmark Line |  | 
+        AXMenuItem | Bookmark Line With Dialog |  | 
+        AXMenuItem | Bookmark File |  | 
+        AXMenuItem | Bookmark File With Dialog |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Sort |  | 
+        AXMenuItem | Format |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Convert |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | AutoFill |  | 
+        AXMenuItem | Start Dictation… |  | 
+        AXMenuItem | Emoji & Symbols |  | 
+        AXMenuItem | Editor |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Show Editor Tab Bar |  | 
+        AXMenuItem | Pin Editor Tab |  | 
+        AXMenuItem | Change Editor Orientation |  | 
+        AXMenuItem | Reset Editor Sizes |  | 
+        AXMenuItem | Reset Assistant Selection |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Show Quick Actions… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Navigators |  | 
+        AXMenuItem | Debug Area |  | 
+        AXMenuItem | Inspectors |  | 
+        AXMenuItem | Show Library |  | 
+        AXMenuItem | Open Library |  | 
+        AXMenuItem | Reload Organizer |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Choose Theme… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Show Toolbar |  | 
+        AXMenuItem | Customize Toolbar… |  | 
+        AXMenuItem | Show Window Tab Bar |  | 
+        AXMenuItem | Show All Window Tabs |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Enter Full Screen |  | 
+        AXMenuItem | Find in Workspace |  | 
+        AXMenuItem | Find and Replace in Workspace… |  | 
+        AXMenuItem | Find Next in Workspace |  | 
+        AXMenuItem | Find Previous in Workspace |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Find Selected Text in Workspace |  | 
+        AXMenuItem | Find Selected Words in Workspace |  | 
+        AXMenuItem | Find Selected Symbol in Workspace |  | 
+        AXMenuItem | Find Call Hierarchy |  | 
+        AXMenuItem | Find Ancestor Types |  | 
+        AXMenuItem | Find Descendent Types |  | 
+        AXMenuItem | Find Conforming Types |  | 
+        AXMenuItem | Find in Selected Groups… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Find… |  | 
+        AXMenuItem | Find and Replace… |  | 
+        AXMenuItem | Find Next |  | 
+        AXMenuItem | Find Previous |  | 
+        AXMenuItem | Find and Select Next |  | 
+        AXMenuItem | Find and Select Previous |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Replace |  | 
+        AXMenuItem | Replace All |  | 
+        AXMenuItem | Replace and Find Next |  | 
+        AXMenuItem | Replace and Find Previous |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Use Selection for Find |  | 
+        AXMenuItem | Use Selection for Replace |  | 
+        AXMenuItem | Select Next Occurrence |  | 
+        AXMenuItem | Select Previous Occurrence |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Select All Find Matches |  | 
+        AXMenuItem | Select Find Matches in Selection |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Hide Find Bar |  | 
+        AXMenuItem | Reveal in Project Navigator |  | 
+        AXMenuItem | Reveal in Changes Navigator |  | 
+        AXMenuItem | Reveal in Debug Navigator |  | 
+        AXMenuItem | Open in… |  | 
+        AXMenuItem | Open in… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Move Focus to Next Area |  | 
+        AXMenuItem | Move Focus to Previous Area |  | 
+        AXMenuItem | Move Focus to Next Editor Pane |  | 
+        AXMenuItem | Move Focus to Previous Editor Pane |  | 
+        AXMenuItem | Move Focus to Editor Pane… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Show Previous Tab |  | 
+        AXMenuItem | Show Next Tab |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Show Next Location in History |  | 
+        AXMenuItem | Show Next Location in History (option) |  | 
+        AXMenuItem | Show Next Location in History (shift+option) |  | 
+        AXMenuItem | Show Previous Location in History |  | 
+        AXMenuItem | Show Previous Location in History (option) |  | 
+        AXMenuItem | Show Previous Location in History (shift+option) |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Jump to Next Active Conversation |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Jump to Selection |  | 
+        AXMenuItem | Jump to Definition |  | 
+        AXMenuItem | Jump to Definition (option) |  | 
+        AXMenuItem | Jump to Definition (shift+option) |  | 
+        AXMenuItem | Jump to Original Source/Generated Interface |  | 
+        AXMenuItem | Jump to Last Destination |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Jump to Next Issue |  | 
+        AXMenuItem | Jump to Previous Issue |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Jump to Next Bookmark |  | 
+        AXMenuItem | Jump to Next Bookmark In Workspace |  | 
+        AXMenuItem | Jump to Previous Bookmark |  | 
+        AXMenuItem | Jump to Previous Bookmark In Workspace |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Jump to Program Counter |  | 
+        AXMenuItem | Run |  | 
+        AXMenuItem | Run… |  | 
+        AXMenuItem | Test |  | 
+        AXMenuItem | Test… |  | 
+        AXMenuItem | Profile |  | 
+        AXMenuItem | Profile… |  | 
+        AXMenuItem | Analyze |  | 
+        AXMenuItem | Analyze… |  | 
+        AXMenuItem | Archive |  | 
+        AXMenuItem | Archive… |  | 
+        AXMenuItem | Stop |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Build For |  | 
+        AXMenuItem | Perform Action |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Build |  | 
+        AXMenuItem | Clean Build Folder… |  | 
+        AXMenuItem | Clean Build Folder Immediately |  | 
+        AXMenuItem | Delete Derived Data… |  | 
+        AXMenuItem | Clear Test Results |  | 
+        AXMenuItem | Clear All Issues |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Build Documentation |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Show Build Folder in Finder |  | 
+        AXMenuItem | Copy Build Folder Path |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Scheme |  | 
+        AXMenuItem | Destination |  | 
+        AXMenuItem | Test Plan |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | App Shortcuts Preview |  | 
+        AXMenuItem | Pause / Continue |  | 
+        AXMenuItem | Continue To Current Line |  | 
+        AXMenuItem | Step Over |  | 
+        AXMenuItem | Step Over Instruction |  | 
+        AXMenuItem | Step Over Thread |  | 
+        AXMenuItem | Step Into |  | 
+        AXMenuItem | Step Into Instruction |  | 
+        AXMenuItem | Step Into Thread |  | 
+        AXMenuItem | Step Out |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Step Over and Follow Program Counter |  | 
+        AXMenuItem | Step Into and Follow Program Counter |  | 
+        AXMenuItem | Step Out and Follow Program Counter |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Activate Breakpoints |  | 
+        AXMenuItem | Breakpoints |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Console |  | 
+        AXMenuItem | Debug Workflow |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Attach to Process by PID or Name… |  | 
+        AXMenuItem | Attach to Process |  | 
+        AXMenuItem | Detach |  | 
+        AXMenuItem | Debug Executable… |  | 
+        AXMenuItem | Debug Crash Log… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Capture GPU Workload |  | 
+        AXMenuItem | Simulate Location |  | 
+        AXMenuItem | Induce Device Conditions |  | 
+        AXMenuItem | View Debugging |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | StoreKit |  | 
+        AXMenuItem | GameKit |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Source Control |  | 
+        AXMenuItem | Commit… |  | 
+        AXMenuItem | Push… |  | 
+        AXMenuItem | Pull… |  | 
+        AXMenuItem | Fetch Changes |  | 
+        AXMenuItem | Refresh File Status |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Stage All Changes |  | 
+        AXMenuItem | Stage Selected Files |  | 
+        AXMenuItem | Unstage All Changes |  | 
+        AXMenuItem | Unstage Selected Files |  | 
+        AXMenuItem | Mark as Resolved |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Add |  | 
+        AXMenuItem | Cherry-Pick… |  | 
+        AXMenuItem | Stash Changes… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Create Pull Request… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Discard All Changes… |  | 
+        AXMenuItem | Discard Changes in Selected Files… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Clone… |  | 
+        AXMenuItem | New Git Repository… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Xcode Cloud |  | 
+        AXMenuItem | Create Workflow… |  | 
+        AXMenuItem | Manage Workflows… |  | 
+        AXMenuItem | Minimize |  | 
+        AXMenuItem | Minimize All |  | 
+        AXMenuItem | Zoom |  | 
+        AXMenuItem | Zoom All |  | 
+        AXMenuItem | Fill |  | 
+        AXMenuItem | Center |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Move & Resize |  | 
+        AXMenuItem | Full Screen Tile |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Rename Window Tab… |  | 
+        AXMenuItem | Show Previous Window Tab |  | 
+        AXMenuItem | Show Next Window Tab |  | 
+        AXMenuItem | Move Tab to New Window |  | 
+        AXMenuItem | Merge All Windows |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Developer Documentation |  | 
+        AXMenuItem | Welcome to Xcode |  | 
+        AXMenuItem | Downloads |  | 
+        AXMenuItem | Organizer |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Touch Bar |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Bring All to Front |  | 
+        AXMenuItem | Arrange in Front |  | 
+        AXMenuItem | Arrange in Front |  | 
+        AXMenuItem | Remove Window from Set |  | 
+        AXMenuItem | Developer Documentation |  | 
+        AXMenuItem | Human Interface Guidelines |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Xcode Help |  | 
+        AXMenuItem | What’s New in Xcode |  | 
+        AXMenuItem | Release Notes |  | 
+        AXMenuItem | Developer Account Help |  | 
+        AXMenuItem | App Store Connect Help |  | 
+        AXMenuItem | Swift Programming Language Book |  | 
+        AXMenuItem | Provide Feedback… |  | 
+        AXMenuItem |  |  | 
+        AXMenuItem | Show Keyboard Hints |  | 
+        AXMenuItem | Show Quick Help for Selected Item |  | 
+        AXMenuItem | Search Documentation for Selected Text |  | 
+          AXGroup |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+          AXMenu |  |  | 
+            AXStaticText |  |  | macOS 27.0
+            AXStaticText |  |  | Built-in
+            AXStaticText |  |  | iOS 27.1
+            AXStaticText |  |  | 15.9 GB
+            AXCheckBox |  |  | 1
+            AXStaticText |  |  | watchOS 27.0
+            AXStaticText |  |  | 3.83 GB
+            AXCheckBox |  |  | 1
+            AXStaticText |  |  | tvOS 27.0
+            AXStaticText |  |  | 3.76 GB
+            AXCheckBox |  |  | 1
+            AXStaticText |  |  | visionOS 27.0
+            AXStaticText |  |  | 7.52 GB
+            AXCheckBox |  |  | 1
+            AXMenuItem | Applications |  | 
+            AXMenuItem | Installer |  | 
+            AXMenuItem | Show “Installer” in Finder |  | 
+            AXMenuItem | System Settings |  | 
+            AXMenuItem | Show “System Settings” in Finder |  | 
+            AXMenuItem | Xcode_27.1 |  | 
+            AXMenuItem | Show “Xcode_27.1” in Finder |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Documents |  | 
+            AXMenuItem | AnkaGuestAddons.pkg |  | 
+            AXMenuItem | Show “AnkaGuestAddons.pkg” in Finder |  | 
+            AXMenuItem | RFDETRLive.xcodeproj |  | 
+            AXMenuItem | Show “RFDETRLive.xcodeproj” in Finder |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Servers |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Clear Menu |  | 
+            AXMenuItem | No Custom Behaviors |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Edit Behaviors… |  | 
+            AXMenuItem | Instruments |  | 
+            AXMenuItem | Device Hub |  | 
+            AXMenuItem | Icon Composer |  | 
+            AXMenuItem | Accessibility Inspector |  | 
+            AXMenuItem | FileMerge |  | 
+            AXMenuItem | Create ML |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | More Developer Tools… |  | 
+            AXMenuItem | Activity Monitor |  | 
+            AXMenuItem | Allocations & Leaks |  | 
+            AXMenuItem | File Activity |  | 
+            AXMenuItem | System Trace |  | 
+            AXMenuItem | Time Profile Active Application |  | 
+            AXMenuItem | Time Profile App Under Mouse |  | 
+            AXMenuItem | Time Profile Entire System |  | 
+            AXMenuItem | Toggle Instruments Recording |  | 
+            AXMenuItem | Services Settings… |  | 
+            AXMenuItem | Conversation |  | 
+            AXMenuItem | Conversation in New Tab |  | 
+            AXMenuItem | Conversation in Editor Pane |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Tab |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Editor Pane On Right |  | 
+            AXMenuItem | Editor Pane Below |  | 
+            AXMenuItem | Window Tab |  | 
+            AXMenuItem | Window |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Empty File |  | 
+            AXMenuItem | File from Clipboard |  | 
+            AXMenuItem | File from Template… |  | 
+            AXMenuItem | Target… |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Project… |  | 
+            AXMenuItem | Project… |  | 
+            AXMenuItem | Workspace… |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Group |  | 
+            AXMenuItem | Group without Folder |  | 
+            AXMenuItem | Group from Selection |  | 
+            AXMenuItem | Group from Selection without Folder |  | 
+            AXMenuItem | Folder |  | 
+            AXMenuItem | Folder from Selection |  | 
+            AXMenuItem | Clear Menu |  | 
+            AXMenuItem | Reset Package Caches |  | 
+            AXMenuItem | Resolve Package Versions |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Update to Latest Package Versions |  | 
+            AXMenuItem | Copy |  | 
+            AXMenuItem | Copy File and Line |  | 
+            AXMenuItem | Copy Symbol Name |  | 
+            AXMenuItem | Copy Qualified Symbol Name |  | 
+            AXMenuItem | Paste |  | 
+            AXMenuItem | Move Item Here |  | 
+            AXMenuItem | Paste and Preserve Formatting |  | 
+            AXMenuItem | By Name |  | 
+            AXMenuItem | By Type |  | 
+            AXMenuItem | Show Fonts |  | 
+            AXMenuItem | Show Colors |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Font |  | 
+            AXMenuItem | Text |  | 
+            AXMenuItem | Spelling and Grammar |  | 
+            AXMenuItem | Substitutions |  | 
+            AXMenuItem | Transformations |  | 
+            AXMenuItem | Speech |  | 
+            AXMenuItem | To Group |  | 
+            AXMenuItem | To Folder |  | 
+            AXMenuItem | Preflight Conversion To Folder |  | 
+            AXMenuItem | To String Catalogs… |  | 
+            AXMenuItem | Contact… |  | 
+            AXMenuItem | Passwords… |  | 
+            AXMenuItem | Credit Card… |  | 
+            AXMenuItem | Focus Editor Pane |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Show Related Items |  | 
+            AXMenuItem | Show Previous History |  | 
+            AXMenuItem | Show Previous Files History |  | 
+            AXMenuItem | Show Next History |  | 
+            AXMenuItem | Show Next Files History |  | 
+            AXMenuItem | Show Top Level Items |  | 
+            AXMenuItem | Show Group Files |  | 
+            AXMenuItem | Show Document Items |  | 
+            AXMenuItem | Project |  | 
+            AXMenuItem | Source Control |  | 
+            AXMenuItem | Bookmarks |  | 
+            AXMenuItem | Find |  | 
+            AXMenuItem | Issues |  | 
+            AXMenuItem | Tests |  | 
+            AXMenuItem | Debug |  | 
+            AXMenuItem | Breakpoints |  | 
+            AXMenuItem | Reports |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Show Coding Assistant |  | 
+            AXMenuItem | Show Navigator |  | 
+            AXMenuItem | Filter in Navigator |  | 
+            AXMenuItem | Activate Console |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Show Debug Area |  | 
+            AXMenuItem | Show Inspector |  | 
+            AXMenuItem | Running |  | 
+            AXMenuItem | Testing |  | 
+            AXMenuItem | Profiling |  | 
+            AXMenuItem | Run Without Building |  | 
+            AXMenuItem | Test Without Building |  | 
+            AXMenuItem | Profile Without Building |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Build with Timing Summary |  | 
+            AXMenuItem | Build and Export Test Products |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Test Selected Items |  | 
+            AXMenuItem | Test Again |  | 
+            AXMenuItem | Test Again Without Building |  | 
+            AXMenuItem | Profile |  | 
+            AXMenuItem | Profile Again |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Compile File |  | 
+            AXMenuItem | Analyze File |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Preprocess File |  | 
+            AXMenuItem | Assemble File |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Generate Optimization Profile… |  | 
+            AXMenuItem | Choose Scheme |  | 
+            AXMenuItem | Select Next Scheme |  | 
+            AXMenuItem | Select Previous Scheme |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Edit Scheme… |  | 
+            AXMenuItem | New Scheme… |  | 
+            AXMenuItem | Manage Schemes… |  | 
+            AXMenuItem | Choose Destination |  | 
+            AXMenuItem | Select Next Destination |  | 
+            AXMenuItem | Select Previous Destination |  | 
+            AXMenuItem | No Connected Devices |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Manage Devices… |  | 
+            AXMenuItem | Select Next Test Plan |  | 
+            AXMenuItem | Select Previous Test Plan |  | 
+            AXMenuItem | Edit Test Plan |  | 
+            AXMenuItem | New Test Plan… |  | 
+            AXMenuItem | Manage Test Plans… |  | 
+            AXMenuItem | Create Breakpoint at Current Line |  | 
+            AXMenuItem | Enable/Disable Breakpoint at Current Line |  | 
+            AXMenuItem | Create Breakpoint for Selection |  | 
+            AXMenuItem | Delete Column Breakpoints at Current Line |  | 
+            AXMenuItem | Create Swift Error Breakpoint |  | 
+            AXMenuItem | Create Exception Breakpoint… |  | 
+            AXMenuItem | Create Symbolic Breakpoint… |  | 
+            AXMenuItem | Create Test Failure Breakpoint |  | 
+            AXMenuItem | Delete All Breakpoints |  | 
+            AXMenuItem | Copy Row With Visible Metadata |  | 
+            AXMenuItem | Copy Row With All Metadata |  | 
+            AXMenuItem | Copy Row Without Metadata |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Jump To Source |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Hide Similar Items |  | 
+            AXMenuItem | Show Similar Items |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Clear Console |  | 
+            AXMenuItem | Reload Console |  | 
+            AXMenuItem | Select Last Output |  | 
+            AXMenuItem | Navigate to Source File when Process Pauses |  | 
+            AXMenuItem | Synchronize Insertion Point to Program Counter |  | 
+            AXMenuItem | Always Show Disassembly |  | 
+            AXMenuItem | Show Library Info… |  | 
+            AXMenuItem | Load Symbols… |  | 
+            AXMenuItem | View Memory |  | 
+            AXMenuItem | Interrupt Debugger Operation |  | 
+            AXMenuItem | Getting Process List… |  | 
+            AXMenuItem | Capture View Hierarchy |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Show View Frames |  | 
+            AXMenuItem | Show Alignment Rectangles |  | 
+            AXMenuItem | Show View Drawing |  | 
+            AXMenuItem | Show Responsive Scrolling Status |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Configure Environment Overrides… |  | 
+            AXMenuItem | Disable All Environment Overrides |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Rendering |  | 
+            AXMenuItem | Appearance |  | 
+            AXMenuItem | Manage Transactions... |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Approve Transaction |  | 
+            AXMenuItem | Decline Transaction |  | 
+            AXMenuItem | Refund Purchase |  | 
+            AXMenuItem | Resolve Issue |  | 
+            AXMenuItem | Request Price Increase Consent |  | 
+            AXMenuItem | Edit Subscription |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Delete Transaction |  | 
+            AXMenuItem | Manage Game Progress... |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Halves |  | 
+            AXMenuItem | Left |  | 
+            AXMenuItem | Right |  | 
+            AXMenuItem | Top |  | 
+            AXMenuItem | Bottom |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Quarters |  | 
+            AXMenuItem | Top Left |  | 
+            AXMenuItem | Top Right |  | 
+            AXMenuItem | Bottom Left |  | 
+            AXMenuItem | Bottom Right |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Arrange |  | 
+            AXMenuItem | Left & Right |  | 
+            AXMenuItem | Left & Quarters |  | 
+            AXMenuItem | Right & Left |  | 
+            AXMenuItem | Right & Quarters |  | 
+            AXMenuItem | Top & Bottom |  | 
+            AXMenuItem | Top & Quarters |  | 
+            AXMenuItem | Bottom & Top |  | 
+            AXMenuItem | Bottom & Quarters |  | 
+            AXMenuItem | Quarters |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Return to Previous Size |  | 
+            AXMenuItem | Show Touch Bar |  | 
+            AXMenuItem |  |  | 
+            AXMenuItem | Touch Bar (1st generation) |  | 
+            AXMenuItem | Touch Bar (2nd generation) |  | 
+              AXMenu |  |  | 
+              AXMenu |  |  | 
+              AXMenu |  |  | 
+              AXMenu |  |  | 
+              AXMenu |  |  | 
+              AXMenu |  |  | 
+              AXMenu |  |  | 
+              AXMenu |  |  | 
+              AXMenu |  |  | 
+              AXMenu |  |  | 
+                AXMenuItem | Bold |  | 
+                AXMenuItem | Italics |  | 
+                AXMenuItem | Underline |  | 
+                AXMenuItem | Outline |  | 
+                AXMenuItem | Show Styles… |  | 
+                AXMenuItem |  |  | 
+                AXMenuItem | Bigger |  | 
+                AXMenuItem | Smaller |  | 
+                AXMenuItem |  |  | 
+                AXMenuItem | Kern |  | 
+                AXMenuItem | Ligatures |  | 
+                AXMenuItem | Baseline |  | 
+                AXMenuItem |  |  | 
+                AXMenuItem | Copy Style |  | 
+                AXMenuItem | Paste Style |  | 
+                AXMenuItem | Align Left |  | 
+                AXMenuItem | Center |  | 
+                AXMenuItem | Justify |  | 
+                AXMenuItem | Align Right |  | 
+                AXMenuItem |  |  | 
+                AXMenuItem | Writing Direction |  | 
+                AXMenuItem |  |  | 
+                AXMenuItem | Show Ruler |  | 
+                AXMenuItem | Copy Ruler |  | 
+                AXMenuItem | Paste Ruler |  | 
+                AXMenuItem | Show Spelling and Grammar |  | 
+                AXMenuItem | Check Document Now |  | 
+                AXMenuItem |  |  | 
+                AXMenuItem | Check Spelling While Typing |  | 
+                AXMenuItem | Check Grammar With Spelling |  | 
+                AXMenuItem | Correct Spelling Automatically |  | 
+                AXMenuItem | Show Substitutions |  | 
+                AXMenuItem |  |  | 
+                AXMenuItem | Smart Copy/Paste |  | 
+                AXMenuItem | Smart Quotes |  | 
+                AXMenuItem | Smart Dashes |  | 
+                AXMenuItem | Smart Links |  | 
+                AXMenuItem | Data Detectors |  | 
+                AXMenuItem | Text Replacement |  | 
+                AXMenuItem | Make Upper Case |  | 
+                AXMenuItem | Make Lower Case |  | 
+                AXMenuItem | Capitalize |  | 
+                AXMenuItem | Start Speaking |  | 
+                AXMenuItem | Stop Speaking |  | 
+                AXMenuItem | Type |  | 
+                AXMenuItem | Process |  | 
+                AXMenuItem | PID |  | 
+                AXMenuItem | Library |  | 
+                AXMenuItem | Subsystem |  | 
+                AXMenuItem | Category |  | 
+                AXMenuItem | TID |  | 
+                AXMenuItem | Type |  | 
+                AXMenuItem | Process |  | 
+                AXMenuItem | PID |  | 
+                AXMenuItem | Library |  | 
+                AXMenuItem | Subsystem |  | 
+                AXMenuItem | Category |  | 
+                AXMenuItem | TID |  | 
+                AXMenuItem | Color Blended Layers |  | 
+                AXMenuItem | Color Hits Green and Misses Red |  | 
+                AXMenuItem | Color Copied Images |  | 
+                AXMenuItem | Color Layer Formats |  | 
+                AXMenuItem | Color Immediately |  | 
+                AXMenuItem | Color Misaligned Images |  | 
+                AXMenuItem | Color Offscreen-Rendered Yellow |  | 
+                AXMenuItem | Color Compositing Fast-Path Blue |  | 
+                AXMenuItem | Flash Updated Regions |  | 
+                AXMenuItem | System Appearance |  | 
+                AXMenuItem |  |  | 
+                AXMenuItem | Light |  | 
+                AXMenuItem | Dark |  | 
+                AXMenuItem | High Contrast Light |  | 
+                AXMenuItem | High Contrast Dark |  | 
+                  AXMenu |  |  | 
+                  AXMenu |  |  | 
+                  AXMenu |  |  | 
+                  AXMenu |  |  | 
+                    AXMenuItem | Use Default |  | 
+                    AXMenuItem | Use None |  | 
+                    AXMenuItem | Tighten |  | 
+                    AXMenuItem | Loosen |  | 
+                    AXMenuItem | Use Default |  | 
+                    AXMenuItem | Use None |  | 
+                    AXMenuItem | Use All |  | 
+                    AXMenuItem | Use Default |  | 
+                    AXMenuItem | Superscript |  | 
+                    AXMenuItem | Subscript |  | 
+                    AXMenuItem | Raise |  | 
+                    AXMenuItem | Lower |  | 
+                    AXMenuItem | Paragraph |  | 
+                    AXMenuItem |    Default |  | 
+                    AXMenuItem |    Left to Right |  | 
+                    AXMenuItem |    Right to Left |  | 
+                    AXMenuItem |  |  | 
+                    AXMenuItem | Selection |  | 
+                    AXMenuItem |    Default |  | 
+                    AXMenuItem |    Left to Right |  | 
+                    AXMenuItem |    Right to Left |  | 

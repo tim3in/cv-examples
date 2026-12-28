@@ -1,2 +1,0 @@
-[RFDETRLive] RF-DETR loaded in 1834 ms
-[RFDETRLive] self-test report written to /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/521279F1-C422-4913-B120-A950FA1393F0/Documents/selftest.json

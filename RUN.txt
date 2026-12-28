@@ -1,3 +1,3 @@
-source commit: 05939a14cca16acc6fc271a6fce0fa578f78fc7e
-run: https://github.com/tim3in/cv-examples/actions/runs/52243126354
-job status: failure
+source commit: f8a7f90cc500ea5d3a1cd89a33ff1fe0327fdcd4
+run: https://github.com/tim3in/cv-examples/actions/runs/52246366307
+job status: abandoned

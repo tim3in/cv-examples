@@ -1,171 +1,38 @@
-com.example.RFDETRLive: 10536
+com.example.RFDETRLive: 8554
 Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
+Note: No display specified. Defaulting to display: 71CE8532-23E4-45FE-A8F2-0868CB2F18FB (screenID: 1, name: LCD)
 Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/selftest.png
-com.example.RFDETRLive: 11602
 Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
+Note: No display specified. Defaulting to display: 71CE8532-23E4-45FE-A8F2-0868CB2F18FB (screenID: 1, name: LCD)
 Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/demo-1.png
 Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
+Note: No display specified. Defaulting to display: 71CE8532-23E4-45FE-A8F2-0868CB2F18FB (screenID: 1, name: LCD)
 Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/demo-2.png
 Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
+Note: No display specified. Defaulting to display: 71CE8532-23E4-45FE-A8F2-0868CB2F18FB (screenID: 1, name: LCD)
 Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/demo-3.png
-Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/demo-4.png
-Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/demo-5.png
-Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/demo-6.png
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/01.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/02.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/03.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/04.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/05.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/06.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/07.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/08.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/09.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/10.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/11.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/12.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/13.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/14.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/15.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/16.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/17.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/18.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/19.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/20.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/21.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/22.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/23.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/24.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/25.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/26.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/27.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/28.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/29.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/30.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/31.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/32.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/33.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/34.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/35.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/36.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/37.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/38.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/39.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/40.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/41.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/42.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/43.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/44.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/45.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/46.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/47.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/48.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/49.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/50.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/51.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/52.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/53.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/54.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/55.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/56.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/57.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/58.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/59.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames/60.jpg
-Note: No display specified. Defaulting to display: B4E1C073-EBA1-407E-B9F0-65DCDB599D96 (screenID: 1, name: LCD)
-Recording started
-ci/run_simulator.sh: line 13: 22782 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$seconds" "$@"
-IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+150 screenshots, 5653592 bytes
 /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator:
-total 56
-drwxr-xr-x   9 runner  staff   288 Dec 28 07:11 .
-drwxr-xr-x   5 runner  staff   160 Dec 28 06:58 ..
--rw-r--r--   1 runner  staff    48 Dec 28 07:03 demo-stderr.txt
--rw-r--r--   1 runner  staff  8162 Dec 28 07:11 demo-stdout.txt
-drwxr-xr-x  63 runner  staff  2016 Dec 28 07:11 frames
-drwxr-xr-x   9 runner  staff   288 Dec 28 07:11 screenshots
--rw-r--r--   1 runner  staff    48 Dec 28 07:03 selftest-stderr.txt
--rw-r--r--   1 runner  staff   265 Dec 28 07:03 selftest-stdout.txt
--rw-r--r--   1 runner  staff  5743 Dec 28 07:03 selftest-swift.json
+total 17392
+drwxr-xr-x  13 runner  staff      416 Dec 28 07:40 .
+drwxr-xr-x   5 runner  staff      160 Dec 28 07:28 ..
+-rw-r--r--   1 runner  staff  5653592 Dec 28 07:41 demo-frames.mp4
+-rw-r--r--   1 runner  staff       48 Dec 28 07:34 demo-stderr.txt
+-rw-r--r--   1 runner  staff     5818 Dec 28 07:42 demo-stdout.txt
+-rw-r--r--   1 runner  staff  1853932 Dec 28 07:28 demo.mp4
+drwxr-xr-x   6 runner  staff      192 Dec 28 07:42 screenshots
+-rw-r--r--   1 runner  staff       48 Dec 28 07:34 selftest-stderr.txt
+-rw-r--r--   1 runner  staff      265 Dec 28 07:34 selftest-stdout.txt
+-rw-r--r--   1 runner  staff     5743 Dec 28 07:34 selftest-swift.json
+-rw-r--r--   1 runner  staff   240779 Dec 28 07:28 vehicles-10s.jpg
+-rw-r--r--   1 runner  staff   245806 Dec 28 07:28 vehicles-2s.jpg
+-rw-r--r--   1 runner  staff   233006 Dec 28 07:28 vehicles-6s.jpg
 
 /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots:
-total 8488
-drwxr-xr-x  9 runner  staff     288 Dec 28 07:11 .
-drwxr-xr-x  9 runner  staff     288 Dec 28 07:11 ..
--rw-r--r--  1 runner  staff  614370 Dec 28 07:11 demo-1.jpg
--rw-r--r--  1 runner  staff  607879 Dec 28 07:11 demo-2.jpg
--rw-r--r--  1 runner  staff  613387 Dec 28 07:11 demo-3.jpg
--rw-r--r--  1 runner  staff  632588 Dec 28 07:11 demo-4.jpg
--rw-r--r--  1 runner  staff  616037 Dec 28 07:11 demo-5.jpg
--rw-r--r--  1 runner  staff  610916 Dec 28 07:11 demo-6.jpg
--rw-r--r--  1 runner  staff  638221 Dec 28 07:11 selftest.jpg
-9.2M	/Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/frames
+total 3768
+drwxr-xr-x   6 runner  staff     192 Dec 28 07:42 .
+drwxr-xr-x  13 runner  staff     416 Dec 28 07:40 ..
+-rw-r--r--   1 runner  staff  444287 Dec 28 07:42 demo-1.jpg
+-rw-r--r--   1 runner  staff  421597 Dec 28 07:42 demo-2.jpg
+-rw-r--r--   1 runner  staff  424014 Dec 28 07:42 demo-3.jpg
+-rw-r--r--   1 runner  staff  632386 Dec 28 07:42 selftest.jpg

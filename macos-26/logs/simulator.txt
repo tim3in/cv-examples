@@ -1,1 +1,0 @@
-iPhone 17 Pro on com.apple.CoreSimulator.SimRuntime.iOS-26-5

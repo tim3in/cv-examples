@@ -35,7 +35,7 @@ open ios/RFDETRLive.xcodeproj
 
 ## Tests
 
-The workflow in `.github/workflows/rfdetr-ios-coreml.yml` runs the steps above on GitHub-hosted Macs and saves its logs, reports and Simulator screenshots to the `rfdetr-ios-coreml-results` branch.
+The workflow in `.github/workflows/rfdetr-ios-coreml.yml` runs the steps above on a GitHub-hosted Mac and saves its logs, reports and Simulator screenshots to the `rfdetr-ios-coreml-results` branch.
 
 | Path | Purpose |
 | --- | --- |

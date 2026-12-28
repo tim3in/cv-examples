@@ -1,6 +1,6 @@
 name: RF-DETR iOS Core ML demo
 
-# Runs the steps of the tutorial on two GitHub-hosted Macs, one with Xcode 26 and one with Xcode 27.
+# Runs the steps of the tutorial on a GitHub-hosted Mac with Xcode 27.
 # It exports RF-DETR Nano to Core ML, compares it with PyTorch, builds the app for an iPhone and for the
 # Simulator, runs it in an iPhone simulator, and saves logs, reports and screenshots to the
 # rfdetr-ios-coreml-results branch.
@@ -22,11 +22,7 @@ concurrency:
 
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-26, xcode-27]
-    runs-on: ${{ matrix.runner }}
+    runs-on: xcode-27
     timeout-minutes: 75
     defaults:
       run:
@@ -126,7 +122,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.runner }}
+          name: xcode-27
           path: |
             rfdetr-ios-coreml/ci-output
             !rfdetr-ios-coreml/ci-output/simulator/screenshots

@@ -5,7 +5,7 @@ It draws a box, a class name and a confidence score for each object. The iOS Sim
 
 ## Run it
 
-You need a Mac with Xcode 26 or later and Python 3.12.
+You need a Mac with Apple silicon, Xcode 26 or later and Python 3.12 for Apple silicon (arm64).
 
 ```bash
 git clone --depth 1 --branch rfdetr-ios-coreml https://github.com/tim3in/cv-examples.git
@@ -20,7 +20,7 @@ open ios/RFDETRLive.xcodeproj
 ```
 
 - **Simulator:** choose an iPhone simulator in Xcode and press Run.
-- **iPhone:** connect an iPhone with iOS 17 or later. Under Signing & Capabilities, choose your team and enter your own bundle identifier. Press Run and allow the camera.
+- **iPhone:** connect and pair an iPhone with iOS 17 or later, and turn on Developer Mode. Under Signing & Capabilities, choose your team and enter your own bundle identifier. Press Run and allow the camera.
 
 ## Files
 

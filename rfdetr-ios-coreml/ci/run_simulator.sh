@@ -36,30 +36,20 @@ sleep 3
 limit 60 xcrun simctl io "$UDID" screenshot "$OUT/screenshots/selftest.png"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
 
-# 2. Live demo on the sample video, captured as a few full screenshots and a longer sequence.
-#    The app is paused for each screenshot of the sequence, so the steps between them are small.
-PID="$(xcrun simctl launch --terminate-running-process \
-  --stdout="$OUT/demo-stdout.txt" --stderr="$OUT/demo-stderr.txt" "$UDID" "$BUNDLE_ID" | awk '{print $NF}')"
+# 2. Live demo on the sample video, captured as a few screenshots.
+xcrun simctl launch --terminate-running-process \
+  --stdout="$OUT/demo-stdout.txt" --stderr="$OUT/demo-stderr.txt" "$UDID" "$BUNDLE_ID"
 sleep 30
 for shot in 1 2 3; do
   limit 60 xcrun simctl io "$UDID" screenshot "$OUT/screenshots/demo-$shot.png" > /dev/null || true
   sleep 5
 done
-FRAMES="$(mktemp -d)"
-for shot in $(seq -w 1 150); do
-  kill -STOP "$PID"
-  limit 30 xcrun simctl io "$UDID" screenshot --type=jpeg "$FRAMES/$shot.jpg" > /dev/null 2>&1 || true
-  kill -CONT "$PID"
-  sleep 0.25
-done
-python ci/pack_frames.py "$FRAMES" "$OUT/demo-frames.mp4"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
 # Free the memory the Simulator holds before the Python comparison runs.
 xcrun simctl shutdown "$UDID" || true
 
-# JPEG copies keep the results branch small.
-for shot in "$OUT"/screenshots/*.png; do
-  sips -s format jpeg -s formatOptions 95 "$shot" --out "${shot%.png}.jpg" > /dev/null
-  rm "$shot"
+# JPEG files keep the results branch small.
+for shot in selftest demo-1 demo-2 demo-3; do
+  sips -s format jpeg -s formatOptions 95 "$OUT/screenshots/$shot.png" --out "$OUT/$shot.jpg" > /dev/null || true
 done
-ls -la "$OUT" "$OUT/screenshots"
+ls -la "$OUT"

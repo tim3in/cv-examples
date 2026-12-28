@@ -74,8 +74,7 @@ jobs:
       - name: Make the sample clip for the Simulator
         run: |
           python python/make_demo_video.py 2>&1 | tee "$OUT/logs/demo-video.txt"
-          mkdir -p "$OUT/simulator"
-          cp ios/RFDETRLive/Demo/demo.mp4 "$OUT/simulator/"
+          ls -la ios/RFDETRLive/Demo | tee -a "$OUT/logs/demo-video.txt"
 
       - name: Make the test images
         run: |
@@ -128,37 +127,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.runner }}
-          path: rfdetr-ios-coreml/ci-output
-
-  xcode-screenshots:
-    runs-on: xcode-27
-    timeout-minutes: 15
-    continue-on-error: true
-    defaults:
-      run:
-        shell: bash
-        working-directory: rfdetr-ios-coreml
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Open the project in Xcode and take screenshots
-        run: |
-          pip install -q pyobjc-framework-ApplicationServices pyobjc-framework-Cocoa pyobjc-framework-Quartz
-          mkdir -p ci-output
-          bash ci/xcode_screenshots.sh ci-output 2>&1 | tee ci-output/log.txt
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: xcode-window
-          path: rfdetr-ios-coreml/ci-output
+          path: |
+            rfdetr-ios-coreml/ci-output
+            !rfdetr-ios-coreml/ci-output/simulator/screenshots
 
   publish:
-    needs: [test, xcode-screenshots]
+    needs: test
     if: always()
     runs-on: ubuntu-latest
     permissions:

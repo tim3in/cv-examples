@@ -1,0 +1,11 @@
+total 15488
+drwxr-xr-x  10 runner  staff      320 Dec 28 06:57 .
+drwxr-xr-x@  5 runner  staff      160 Dec 28 06:57 ..
+-rw-r--r--   1 runner  staff  2216727 Dec 28 06:57 demo.mp4
+-rw-r--r--   1 runner  staff     1177 Dec 28 06:57 Info.plist
+-rw-r--r--   1 runner  staff        8 Dec 28 06:57 PkgInfo
+-rwxr-xr-x   1 runner  staff   489280 Dec 28 06:57 RFDETRLive
+drwxr-xr-x   7 runner  staff      224 Dec 28 06:57 RFDETRNano.mlmodelc
+-rw-r--r--   1 runner  staff  1738367 Dec 28 06:57 selftest-1-dog.png
+-rw-r--r--   1 runner  staff  1797027 Dec 28 06:57 selftest-2-vehicles.png
+-rw-r--r--   1 runner  staff  1670630 Dec 28 06:57 selftest-3-people-walking.png

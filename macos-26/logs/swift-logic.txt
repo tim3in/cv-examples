@@ -1,0 +1,4 @@
+preprocess 720 x 1280: max difference 9.54e-07
+preprocess 1280 x 720: max difference 9.54e-07
+preprocess 640 x 427: max difference 3.34e-05
+decode: 5266 detections in 20 random trials, all identical, largest difference 0.00e+00

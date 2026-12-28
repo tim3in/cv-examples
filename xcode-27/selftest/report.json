@@ -3,9 +3,9 @@
   "images": {
     "selftest-1-dog.png": {
       "swift_simulator_ms": {
-        "preprocessMs": 27.156750000017382,
-        "inferenceMs": 453.973916666655,
-        "postprocessMs": 0.12866666668287507
+        "preprocessMs": 5.6467916666633755,
+        "inferenceMs": 198.521041666595,
+        "postprocessMs": 0.38062500004798494
       },
       "swift_vs_python_coreml": {
         "reference_count": 3,
@@ -32,9 +32,9 @@
     },
     "selftest-2-vehicles.png": {
       "swift_simulator_ms": {
-        "preprocessMs": 1.1592916666813835,
-        "inferenceMs": 217.08979166658082,
-        "postprocessMs": 0.11670833339394449
+        "preprocessMs": 0.7611249999399661,
+        "inferenceMs": 159.71791666675017,
+        "postprocessMs": 0.290916666585872
       },
       "swift_vs_python_coreml": {
         "reference_count": 5,
@@ -61,9 +61,9 @@
     },
     "selftest-3-people-walking.png": {
       "swift_simulator_ms": {
-        "preprocessMs": 3.388958333289338,
-        "inferenceMs": 242.99291666670797,
-        "postprocessMs": 0.11549999999260763
+        "preprocessMs": 1.04537499998969,
+        "inferenceMs": 182.2552916665927,
+        "postprocessMs": 0.10970833341161779
       },
       "swift_vs_python_coreml": {
         "reference_count": 12,

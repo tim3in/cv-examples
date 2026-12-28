@@ -1,11 +1,11 @@
 total 14680
-drwxr-xr-x  10 runner  staff      320 Dec 28 07:58 .
-drwxr-xr-x@  5 runner  staff      160 Dec 28 07:58 ..
--rw-r--r--   1 runner  staff  2165985 Dec 28 07:58 demo.mp4
--rw-r--r--   1 runner  staff     1158 Dec 28 07:58 Info.plist
--rw-r--r--   1 runner  staff        8 Dec 28 07:58 PkgInfo
--rwxr-xr-x   1 runner  staff   483752 Dec 28 07:58 RFDETRLive
-drwxr-xr-x   7 runner  staff      224 Dec 28 07:58 RFDETRNano.mlmodelc
--rw-r--r--   1 runner  staff  1738367 Dec 28 07:58 selftest-1-dog.png
--rw-r--r--   1 runner  staff  1440189 Dec 28 07:58 selftest-2-vehicles.png
--rw-r--r--   1 runner  staff  1670630 Dec 28 07:58 selftest-3-people-walking.png
+drwxr-xr-x  10 runner  staff      320 Dec 28 08:27 .
+drwxr-xr-x@  5 runner  staff      160 Dec 28 08:27 ..
+-rw-r--r--   1 runner  staff  2165985 Dec 28 08:27 demo.mp4
+-rw-r--r--   1 runner  staff     1158 Dec 28 08:27 Info.plist
+-rw-r--r--   1 runner  staff        8 Dec 28 08:27 PkgInfo
+-rwxr-xr-x   1 runner  staff   483752 Dec 28 08:27 RFDETRLive
+drwxr-xr-x   7 runner  staff      224 Dec 28 08:27 RFDETRNano.mlmodelc
+-rw-r--r--   1 runner  staff  1738367 Dec 28 08:27 selftest-1-dog.png
+-rw-r--r--   1 runner  staff  1440189 Dec 28 08:27 selftest-2-vehicles.png
+-rw-r--r--   1 runner  staff  1670630 Dec 28 08:27 selftest-3-people-walking.png

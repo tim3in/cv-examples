@@ -1,2 +1,2 @@
-[RFDETRLive] RF-DETR loaded in 1553 ms
-[RFDETRLive] self-test report written to /Users/runner/Library/Developer/CoreSimulator/Devices/05C22DCA-6EC8-42A1-8643-809849D2E8EC/data/Containers/Data/Application/D805275E-EAEE-4D53-A6BF-2EE27D1F1318/Documents/selftest.json
+[RFDETRLive] RF-DETR loaded in 1843 ms
+[RFDETRLive] self-test report written to /Users/runner/Library/Developer/CoreSimulator/Devices/05C22DCA-6EC8-42A1-8643-809849D2E8EC/data/Containers/Data/Application/50823EBA-0973-4687-9532-3D117585352D/Documents/selftest.json

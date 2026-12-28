@@ -10,7 +10,7 @@
       ],
       "pytorch": {
         "count": 3,
-        "ms": 335.61937499996475
+        "ms": 516.059958000028
       },
       "Core ML FP32, CPU": {
         "reference_count": 3,
@@ -22,7 +22,7 @@
         "min_iou": 0.9999981116505496,
         "max_score_diff": 3.2186508178710938e-06,
         "max_box_diff_px": 0.000244140625,
-        "ms": 128.70229200001404
+        "ms": 110.64037500000268
       },
       "Core ML FP16 Neural Engine graph, CPU": {
         "reference_count": 3,
@@ -34,7 +34,7 @@
         "min_iou": 0.9830107805551592,
         "max_score_diff": 0.0592348575592041,
         "max_box_diff_px": 8.09661865234375,
-        "ms": 82.4373749999836
+        "ms": 110.64433400002827
       },
       "Core ML FP16 Neural Engine graph, auto": {
         "reference_count": 3,
@@ -46,7 +46,7 @@
         "min_iou": 0.9830107805551592,
         "max_score_diff": 0.0592348575592041,
         "max_box_diff_px": 8.09661865234375,
-        "ms": 71.5846669999678
+        "ms": 75.8759169999621
       }
     },
     "frame-grocery-store.png": {
@@ -56,7 +56,7 @@
       ],
       "pytorch": {
         "count": 1,
-        "ms": 219.06212499999356
+        "ms": 231.33033400000613
       },
       "Core ML FP32, CPU": {
         "reference_count": 1,
@@ -68,7 +68,7 @@
         "min_iou": 0.9999986663018647,
         "max_score_diff": 3.5762786865234375e-07,
         "max_box_diff_px": 0.0001220703125,
-        "ms": 121.52895799999897
+        "ms": 110.42266700002301
       },
       "Core ML FP16 Neural Engine graph, CPU": {
         "reference_count": 1,
@@ -80,7 +80,7 @@
         "min_iou": 0.9958485404339976,
         "max_score_diff": 0.002995729446411133,
         "max_box_diff_px": 0.3851318359375,
-        "ms": 66.76962500000627
+        "ms": 65.6499170000302
       },
       "Core ML FP16 Neural Engine graph, auto": {
         "reference_count": 1,
@@ -92,7 +92,7 @@
         "min_iou": 0.9958485404339976,
         "max_score_diff": 0.002995729446411133,
         "max_box_diff_px": 0.3851318359375,
-        "ms": 61.3987080000129
+        "ms": 40.567417000033856
       }
     },
     "frame-market-square.png": {
@@ -102,7 +102,7 @@
       ],
       "pytorch": {
         "count": 1,
-        "ms": 205.3267500000402
+        "ms": 127.29104200002439
       },
       "Core ML FP32, CPU": {
         "reference_count": 1,
@@ -114,7 +114,7 @@
         "min_iou": 0.9999985608570384,
         "max_score_diff": 1.7881393432617188e-07,
         "max_box_diff_px": 0.0001220703125,
-        "ms": 99.64216699995632
+        "ms": 105.54241700003786
       },
       "Core ML FP16 Neural Engine graph, CPU": {
         "reference_count": 1,
@@ -126,7 +126,7 @@
         "min_iou": 0.9904735352547336,
         "max_score_diff": 0.003682553768157959,
         "max_box_diff_px": 0.4176025390625,
-        "ms": 81.32283300000154
+        "ms": 64.4604170000207
       },
       "Core ML FP16 Neural Engine graph, auto": {
         "reference_count": 1,
@@ -138,7 +138,7 @@
         "min_iou": 0.9904735352547336,
         "max_score_diff": 0.003682553768157959,
         "max_box_diff_px": 0.4176025390625,
-        "ms": 77.31470800001716
+        "ms": 64.57083300000477
       }
     },
     "frame-people-walking.png": {
@@ -148,7 +148,7 @@
       ],
       "pytorch": {
         "count": 15,
-        "ms": 237.03841700000794
+        "ms": 176.37983399998802
       },
       "Core ML FP32, CPU": {
         "reference_count": 15,
@@ -160,7 +160,7 @@
         "min_iou": 0.9999982386714651,
         "max_score_diff": 6.556510925292969e-07,
         "max_box_diff_px": 0.0001220703125,
-        "ms": 117.36687500001608
+        "ms": 119.03075000003582
       },
       "Core ML FP16 Neural Engine graph, CPU": {
         "reference_count": 15,
@@ -172,7 +172,7 @@
         "min_iou": 0.9873046200202509,
         "max_score_diff": 0.007177770137786865,
         "max_box_diff_px": 0.66400146484375,
-        "ms": 51.78325000002815
+        "ms": 67.61408300002358
       },
       "Core ML FP16 Neural Engine graph, auto": {
         "reference_count": 15,
@@ -184,7 +184,7 @@
         "min_iou": 0.9873046200202509,
         "max_score_diff": 0.007177770137786865,
         "max_box_diff_px": 0.66400146484375,
-        "ms": 94.3656250000231
+        "ms": 47.52941699996427
       }
     },
     "frame-subway.png": {
@@ -194,7 +194,7 @@
       ],
       "pytorch": {
         "count": 14,
-        "ms": 242.89133299998866
+        "ms": 162.32591699997556
       },
       "Core ML FP32, CPU": {
         "reference_count": 14,
@@ -206,7 +206,7 @@
         "min_iou": 0.9999977241329494,
         "max_score_diff": 1.0132789611816406e-06,
         "max_box_diff_px": 0.000213623046875,
-        "ms": 112.43812499998285
+        "ms": 109.38945799995281
       },
       "Core ML FP16 Neural Engine graph, CPU": {
         "reference_count": 14,
@@ -218,7 +218,7 @@
         "min_iou": 0.9694873448421389,
         "max_score_diff": 0.013498544692993164,
         "max_box_diff_px": 3.142852783203125,
-        "ms": 74.10683299997345
+        "ms": 57.41320899994662
       },
       "Core ML FP16 Neural Engine graph, auto": {
         "reference_count": 14,
@@ -230,7 +230,7 @@
         "min_iou": 0.9694873448421389,
         "max_score_diff": 0.013498544692993164,
         "max_box_diff_px": 3.142852783203125,
-        "ms": 88.99641699997574
+        "ms": 50.8202920000258
       }
     },
     "frame-vehicles.png": {
@@ -240,7 +240,7 @@
       ],
       "pytorch": {
         "count": 5,
-        "ms": 290.11287499997707
+        "ms": 196.56841600004782
       },
       "Core ML FP32, CPU": {
         "reference_count": 5,
@@ -252,7 +252,7 @@
         "min_iou": 0.9999965024114346,
         "max_score_diff": 8.344650268554688e-07,
         "max_box_diff_px": 3.0517578125e-05,
-        "ms": 114.24583299998403
+        "ms": 112.32587500001046
       },
       "Core ML FP16 Neural Engine graph, CPU": {
         "reference_count": 5,
@@ -264,7 +264,7 @@
         "min_iou": 0.9811444135560632,
         "max_score_diff": 0.004304111003875732,
         "max_box_diff_px": 0.3526611328125,
-        "ms": 100.46375000001717
+        "ms": 53.9984590000131
       },
       "Core ML FP16 Neural Engine graph, auto": {
         "reference_count": 5,
@@ -276,7 +276,7 @@
         "min_iou": 0.9811444135560632,
         "max_score_diff": 0.004304111003875732,
         "max_box_diff_px": 0.3526611328125,
-        "ms": 90.04249999998137
+        "ms": 44.0950409999914
       }
     },
     "people-walking.png": {
@@ -286,7 +286,7 @@
       ],
       "pytorch": {
         "count": 12,
-        "ms": 285.7053330000099
+        "ms": 176.32429200000388
       },
       "Core ML FP32, CPU": {
         "reference_count": 12,
@@ -298,7 +298,7 @@
         "min_iou": 0.9999977740679509,
         "max_score_diff": 1.1324882507324219e-06,
         "max_box_diff_px": 0.000244140625,
-        "ms": 129.67270799998687
+        "ms": 94.1463749999798
       },
       "Core ML FP16 Neural Engine graph, CPU": {
         "reference_count": 12,
@@ -310,7 +310,7 @@
         "min_iou": 0.9798023394863142,
         "max_score_diff": 0.023008227348327637,
         "max_box_diff_px": 2.24267578125,
-        "ms": 98.54387500001849
+        "ms": 69.69454199997926
       },
       "Core ML FP16 Neural Engine graph, auto": {
         "reference_count": 12,
@@ -322,7 +322,7 @@
         "min_iou": 0.9798023394863142,
         "max_score_diff": 0.023008227348327637,
         "max_box_diff_px": 2.24267578125,
-        "ms": 68.55091699998184
+        "ms": 66.5119999999888
       }
     }
   }

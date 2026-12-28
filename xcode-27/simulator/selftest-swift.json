@@ -39,9 +39,9 @@
       ],
       "file" : "selftest-1-dog.png",
       "height" : 1280,
-      "inferenceMs" : 198.521041666595,
-      "postprocessMs" : 0.38062500004798494,
-      "preprocessMs" : 5.6467916666633755,
+      "inferenceMs" : 227.32520833335457,
+      "postprocessMs" : 0.14899999996487168,
+      "preprocessMs" : 5.517749999967236,
       "width" : 720
     },
     {
@@ -104,9 +104,9 @@
       ],
       "file" : "selftest-2-vehicles.png",
       "height" : 1280,
-      "inferenceMs" : 159.71791666675017,
-      "postprocessMs" : 0.290916666585872,
-      "preprocessMs" : 0.7611249999399661,
+      "inferenceMs" : 178.34345833341558,
+      "postprocessMs" : 0.12033333325689455,
+      "preprocessMs" : 0.9334166666121746,
       "width" : 720
     },
     {
@@ -246,9 +246,9 @@
       ],
       "file" : "selftest-3-people-walking.png",
       "height" : 1080,
-      "inferenceMs" : 182.2552916665927,
-      "postprocessMs" : 0.10970833341161779,
-      "preprocessMs" : 1.04537499998969,
+      "inferenceMs" : 190.4288749999523,
+      "postprocessMs" : 2.038208333374314,
+      "preprocessMs" : 1.4605000000074142,
       "width" : 1920
     }
   ],

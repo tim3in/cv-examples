@@ -1,27 +1,27 @@
-com.example.RFDETRLive: 10284
+com.example.RFDETRLive: 9947
 Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: C69B039E-D22A-4205-8C5C-08299CE68783 (screenID: 1, name: LCD)
+Note: No display specified. Defaulting to display: 2D21BD15-8715-4E7D-98DB-3DD2276FB53C (screenID: 1, name: LCD)
 Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/selftest.png
-com.example.RFDETRLive: 10796
+com.example.RFDETRLive: 10961
 Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: C69B039E-D22A-4205-8C5C-08299CE68783 (screenID: 1, name: LCD)
+Note: No display specified. Defaulting to display: 2D21BD15-8715-4E7D-98DB-3DD2276FB53C (screenID: 1, name: LCD)
 Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/demo-1.png
 Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: C69B039E-D22A-4205-8C5C-08299CE68783 (screenID: 1, name: LCD)
+Note: No display specified. Defaulting to display: 2D21BD15-8715-4E7D-98DB-3DD2276FB53C (screenID: 1, name: LCD)
 Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/demo-2.png
 Detected file type from extension: PNG
-Note: No display specified. Defaulting to display: C69B039E-D22A-4205-8C5C-08299CE68783 (screenID: 1, name: LCD)
+Note: No display specified. Defaulting to display: 2D21BD15-8715-4E7D-98DB-3DD2276FB53C (screenID: 1, name: LCD)
 Wrote screenshot to: /Users/runner/work/cv-examples/cv-examples/rfdetr-ios-coreml/ci-output/simulator/screenshots/demo-3.png
-total 4792
-drwxr-xr-x  12 runner  staff     384 Dec 28 08:34 .
-drwxr-xr-x   5 runner  staff     160 Dec 28 08:28 ..
--rw-r--r--   1 runner  staff  602099 Dec 28 08:34 demo-1.jpg
--rw-r--r--   1 runner  staff  588609 Dec 28 08:34 demo-2.jpg
--rw-r--r--   1 runner  staff  601622 Dec 28 08:34 demo-3.jpg
--rw-r--r--   1 runner  staff      48 Dec 28 08:32 demo-stderr.txt
--rw-r--r--   1 runner  staff    1752 Dec 28 08:34 demo-stdout.txt
-drwxr-xr-x   6 runner  staff     192 Dec 28 08:34 screenshots
--rw-r--r--   1 runner  staff      48 Dec 28 08:32 selftest-stderr.txt
--rw-r--r--   1 runner  staff     265 Dec 28 08:32 selftest-stdout.txt
--rw-r--r--   1 runner  staff    5763 Dec 28 08:32 selftest-swift.json
--rw-r--r--   1 runner  staff  632386 Dec 28 08:34 selftest.jpg
+total 4824
+drwxr-xr-x  12 runner  staff     384 Dec 28 08:51 .
+drwxr-xr-x   5 runner  staff     160 Dec 28 08:43 ..
+-rw-r--r--   1 runner  staff  605419 Dec 28 08:51 demo-1.jpg
+-rw-r--r--   1 runner  staff  595820 Dec 28 08:51 demo-2.jpg
+-rw-r--r--   1 runner  staff  605303 Dec 28 08:51 demo-3.jpg
+-rw-r--r--   1 runner  staff      48 Dec 28 08:48 demo-stderr.txt
+-rw-r--r--   1 runner  staff    2156 Dec 28 08:51 demo-stdout.txt
+drwxr-xr-x   6 runner  staff     192 Dec 28 08:50 screenshots
+-rw-r--r--   1 runner  staff      48 Dec 28 08:48 selftest-stderr.txt
+-rw-r--r--   1 runner  staff     265 Dec 28 08:48 selftest-stdout.txt
+-rw-r--r--   1 runner  staff    5766 Dec 28 08:48 selftest-swift.json
+-rw-r--r--   1 runner  staff  632386 Dec 28 08:51 selftest.jpg

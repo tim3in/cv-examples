@@ -4,7 +4,7 @@ Run from the rfdetr-ios-coreml folder:
 
     python python/make_demo_video.py
 
-The clip is a 12 second cut of the highway video in the supervision sample assets.
+The clip is a 12 second part of the highway video in the supervision sample assets.
 """
 
 from pathlib import Path
@@ -16,20 +16,19 @@ from supervision.assets import VideoAssets, download_assets
 
 OUTPUT = Path("ios/RFDETRLive/Demo/demo.mp4")
 WIDTH, HEIGHT = 720, 1280  # the shape of an upright phone frame
-SECONDS = 12
-# The part of the 3840 x 2160 video with the lanes closest to the camera, in the same 9:16 shape.
-LEFT, TOP, CROP_WIDTH, CROP_HEIGHT = 700, 540, 911, 1620
+START, SECONDS = 3, 12
+LEFT, CROP_WIDTH = 1230, 1215  # a 9:16 part of the 3840 x 2160 video with both directions of the road
 
 Path("output").mkdir(exist_ok=True)
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 
 source = download_assets(VideoAssets.VEHICLES, directory="output")
 fps = sv.VideoInfo.from_video_path(source).fps
+frames = sv.get_video_frames_generator(source, start=round(START * fps), end=round((START + SECONDS) * fps))
 
-clip = sv.VideoInfo(width=WIDTH, height=HEIGHT, fps=fps)
-with sv.VideoSink(str(OUTPUT), clip, codec="avc1") as sink:
-    for frame in sv.get_video_frames_generator(source, end=round(SECONDS * fps)):
-        part = Image.fromarray(frame[TOP : TOP + CROP_HEIGHT, LEFT : LEFT + CROP_WIDTH])
+with sv.VideoSink(str(OUTPUT), sv.VideoInfo(width=WIDTH, height=HEIGHT, fps=fps), codec="avc1") as sink:
+    for frame in frames:
+        part = Image.fromarray(frame[:, LEFT : LEFT + CROP_WIDTH])
         sink.write_frame(np.asarray(part.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)))
 
 print(f"Saved {OUTPUT}")

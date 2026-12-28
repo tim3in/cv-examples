@@ -45,7 +45,7 @@ nonisolated final class CameraSource: FrameSource, @unchecked Sendable, AVCaptur
 
         let videoOutput = AVCaptureVideoDataOutput()
         videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
-        // Drop frames that arrive while the previous one is still being analyzed.
+        // Drop camera frames that arrive while the model is busy.
         videoOutput.alwaysDiscardsLateVideoFrames = true
         videoOutput.setSampleBufferDelegate(self, queue: frameQueue)
         guard session.canAddOutput(videoOutput) else { return }

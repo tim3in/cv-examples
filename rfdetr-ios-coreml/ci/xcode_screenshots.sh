@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Opens the project in Xcode and takes screenshots of the window. Runs on a CI Mac with a desktop session.
+# Opens the project in Xcode and takes screenshots. Runs on a CI Mac with a desktop session.
 # Usage: xcode_screenshots.sh <output folder>
 set -uo pipefail
 cd "$(dirname "$0")/.."
 OUT="$1"
 mkdir -p "$OUT"
 XCODE="$(dirname "$(dirname "$(xcode-select -p)")")"
-pip install -q pyobjc-framework-ApplicationServices pyobjc-framework-Cocoa pyobjc-framework-Quartz 2>&1 | tail -n 1
 
 shot() {
   screencapture -x -t jpg "$OUT/$1.jpg"
@@ -20,8 +19,8 @@ tell application "System Events" to tell process "Xcode"
   set frontmost to true
   repeat with w in windows
     try
-      set position of w to {0, 30}
-      set size of w to {1600, 950}
+      set position of w to {40, 40}
+      set size of w to {1440, 860}
     end try
   end repeat
   return name of windows
@@ -29,27 +28,30 @@ end tell
 SCRIPT
 }
 
-system_profiler SPDisplaysDataType | grep -i -E "resolution|main" || true
+python ci/xcode_ui.py display
+sleep 3
 open -a "$XCODE" ios/RFDETRLive.xcodeproj
-sleep 60
+sleep 45
 shot 1-first-launch
-osascript -e 'tell application "System Events" to key code 53' 2>&1 || true
-sleep 2
+python ci/xcode_ui.py dismiss
+sleep 5
+shot 2-after-first-launch
+open -a "$XCODE" ios/RFDETRLive.xcodeproj
+sleep 30
+python ci/xcode_ui.py dismiss
 resize_window
 sleep 5
-shot 2-project
-python ci/xcode_ui.py select-first-row 2>&1 | tail -n 3
+shot 3-project
+python ci/xcode_ui.py dump "$OUT/elements-1.txt"
+python ci/xcode_ui.py click-project
+sleep 10
+shot 4-project-editor
+python ci/xcode_ui.py click "Signing & Capabilities"
 sleep 8
-shot 3-project-editor
-python ci/xcode_ui.py press "Signing & Capabilities" 2>&1 | tail -n 3
-sleep 8
-shot 4-signing
-python ci/xcode_ui.py dump "$OUT/elements.txt" 2>&1 | tail -n 2
-open -a "$XCODE" ios/RFDETRLive/Models/RFDETRNano.mlpackage
-sleep 20
-shot 5-model
+shot 5-signing
+python ci/xcode_ui.py dump "$OUT/elements-2.txt"
+open -a "$XCODE" ios/RFDETRLive/CameraSource.swift
+sleep 12
+shot 6-code
 osascript -e 'tell application "Xcode" to quit' 2>&1 || true
-sleep 3
-git status --short -- ios || true
-git diff -- ios > "$OUT/project-changes.diff" || true
 ls -la "$OUT"

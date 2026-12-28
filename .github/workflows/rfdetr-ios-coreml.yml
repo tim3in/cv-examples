@@ -80,7 +80,6 @@ jobs:
       - name: Make the test images
         run: |
           python ci/prepare_assets.py 2>&1 | tee "$OUT/logs/assets.txt"
-          cp ci-assets/vehicles-*.jpg "$OUT/simulator/"
 
       - name: Compare Core ML with PyTorch
         run: |
@@ -124,12 +123,6 @@ jobs:
             --images ios/RFDETRLive/Demo --package output/rfdetr-nano_fp16-ane.mlpackage \
             --output "$OUT/selftest" 2>&1 | tee "$OUT/logs/selftest-compare.txt"
 
-      - name: Take Xcode screenshots
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        timeout-minutes: 8
-        run: bash ci/xcode_screenshots.sh "$OUT/xcode" 2>&1 | tee "$OUT/logs/xcode-screenshots.txt"
-
       - name: Save the results
         if: always()
         uses: actions/upload-artifact@v4
@@ -137,8 +130,35 @@ jobs:
           name: ${{ matrix.runner }}
           path: rfdetr-ios-coreml/ci-output
 
+  xcode-screenshots:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+        working-directory: rfdetr-ios-coreml
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Open the project in Xcode and take screenshots
+        run: |
+          pip install -q pyobjc-framework-ApplicationServices pyobjc-framework-Cocoa pyobjc-framework-Quartz
+          mkdir -p ci-output
+          bash ci/xcode_screenshots.sh ci-output 2>&1 | tee ci-output/log.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xcode-window
+          path: rfdetr-ios-coreml/ci-output
+
   publish:
-    needs: test
+    needs: [test, xcode-screenshots]
     if: always()
     runs-on: ubuntu-latest
     permissions:

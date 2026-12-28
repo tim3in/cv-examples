@@ -54,7 +54,7 @@ def main() -> None:
 
     images = sorted(p for p in args.images.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg"})
     RFDETRNano().export(format="coreml", output_dir=str(args.packages))
-    reference_model = RFDETRNano()
+    reference_model = RFDETRNano(device="cpu")
 
     runtimes: dict[str, RFDETRInference] = {}
     for name, package, device in [

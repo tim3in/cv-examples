@@ -25,6 +25,8 @@ final class DetectionViewModel: ObservableObject {
     }
 
     @Published private(set) var sourceName: String
+    /// The Simulator runs on the Mac, so its speed says nothing about an iPhone.
+    let showsSpeed: Bool
     private let source: FrameSource
     private let pipeline = DetectionPipeline()
     private var lastResultTime: CFTimeInterval?
@@ -35,14 +37,16 @@ final class DetectionViewModel: ObservableObject {
         // The Simulator has no camera, so a bundled video stands in for it.
         if let url = Bundle.main.url(forResource: "demo", withExtension: "mp4") {
             source = VideoFileSource(url: url)
-            sourceName = "Sample video"
+            sourceName = "Sample video in the Simulator"
         } else {
             source = FrameSource()
-            sourceName = "No camera in the Simulator"
+            sourceName = "No sample video in the app"
         }
+        showsSpeed = false
         #else
         source = CameraSource()
         sourceName = "Back camera"
+        showsSpeed = true
         #endif
 
         pipeline.onResult = { [weak self] result in self?.show(result) }

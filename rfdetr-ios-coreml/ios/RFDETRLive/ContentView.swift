@@ -73,12 +73,14 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(model.fps > 0 ? String(format: "%.0f FPS", model.fps) : "– FPS")
-                    .font(.headline.monospacedDigit())
-                Text(model.inferenceMs > 0 ? String(format: "%.0f ms model", model.inferenceMs) : " ")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+            if model.showsSpeed {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(model.fps > 0 ? String(format: "%.0f FPS", model.fps) : "– FPS")
+                        .font(.headline.monospacedDigit())
+                    Text(model.inferenceMs > 0 ? String(format: "%.0f ms model", model.inferenceMs) : " ")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .padding(.horizontal, 14)

@@ -17,19 +17,19 @@ from supervision.assets import VideoAssets, download_assets
 OUTPUT = Path("ios/RFDETRLive/Demo/demo.mp4")
 WIDTH, HEIGHT = 720, 1280  # the shape of an upright phone frame
 SECONDS = 12
+# The part of the 3840 x 2160 video with the lanes closest to the camera, in the same 9:16 shape.
+LEFT, TOP, CROP_WIDTH, CROP_HEIGHT = 700, 540, 911, 1620
 
 Path("output").mkdir(exist_ok=True)
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 
 source = download_assets(VideoAssets.VEHICLES, directory="output")
-info = sv.VideoInfo.from_video_path(source)
-crop_width = info.height * WIDTH // HEIGHT
-left = (info.width - crop_width) // 2
+fps = sv.VideoInfo.from_video_path(source).fps
 
-clip = sv.VideoInfo(width=WIDTH, height=HEIGHT, fps=info.fps)
+clip = sv.VideoInfo(width=WIDTH, height=HEIGHT, fps=fps)
 with sv.VideoSink(str(OUTPUT), clip, codec="avc1") as sink:
-    for frame in sv.get_video_frames_generator(source, end=round(SECONDS * info.fps)):
-        middle = Image.fromarray(frame[:, left : left + crop_width])
-        sink.write_frame(np.asarray(middle.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)))
+    for frame in sv.get_video_frames_generator(source, end=round(SECONDS * fps)):
+        part = Image.fromarray(frame[TOP : TOP + CROP_HEIGHT, LEFT : LEFT + CROP_WIDTH])
+        sink.write_frame(np.asarray(part.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)))
 
 print(f"Saved {OUTPUT}")

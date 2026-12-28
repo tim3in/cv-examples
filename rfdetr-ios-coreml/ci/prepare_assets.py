@@ -37,6 +37,12 @@ for asset in (VideoAssets.VEHICLES, VideoAssets.PEOPLE_WALKING, VideoAssets.MARK
     upright = frame.crop((left, 0, left + width, frame.height)).resize((720, 1280), Image.Resampling.LANCZOS)
     upright.save(TEST / f"frame-{Path(path).stem}.png")
 
+# Whole frames of the highway video, to choose the part that make_demo_video.py keeps.
+source = WORK / "vehicles.mp4"
+for second in (2, 6, 10):
+    frame = Image.fromarray(next(sv.get_video_frames_generator(source, start=second * 25))[:, :, ::-1])
+    frame.resize((1600, 900), Image.Resampling.LANCZOS).save(WORK / f"vehicles-{second}s.jpg", quality=85)
+
 shutil.copy(TEST / "dog.png", DEMO / "selftest-1-dog.png")
 shutil.copy(TEST / "frame-vehicles.png", DEMO / "selftest-2-vehicles.png")
 shutil.copy(TEST / "people-walking.png", DEMO / "selftest-3-people-walking.png")

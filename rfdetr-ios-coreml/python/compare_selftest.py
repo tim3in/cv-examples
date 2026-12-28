@@ -32,7 +32,7 @@ def main() -> None:
     swift = json.loads(args.swift.read_text())
     threshold = float(swift["threshold"])
     coreml = RFDETRInference(args.package, device="cpu")
-    pytorch = RFDETRNano()
+    pytorch = RFDETRNano(device="cpu")
 
     rows = []
     report = {"threshold": threshold, "images": {}}

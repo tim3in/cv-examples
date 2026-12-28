@@ -33,16 +33,16 @@ nonisolated final class DetectionPipeline: @unchecked Sendable {
         set { lock.withLock { currentThreshold = newValue } }
     }
 
-    /// Loads the model, then connects and starts the frame source.
+    /// Connects the frame source, loads the model, then starts the source.
     func start(with source: FrameSource) {
+        source.onFrame = { [weak self] pixelBuffer in
+            self?.process(pixelBuffer)
+        }
+        source.onError = { [weak self] message in
+            self?.post(status: message)
+        }
         queue.async {
             guard self.loadDetector() else { return }
-            source.onFrame = { [weak self] pixelBuffer in
-                self?.process(pixelBuffer)
-            }
-            source.onError = { [weak self] message in
-                self?.post(status: message)
-            }
             source.start()
         }
     }

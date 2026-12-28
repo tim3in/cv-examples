@@ -74,15 +74,19 @@ jobs:
       - name: Make the sample clip for the Simulator
         run: |
           python python/make_demo_video.py 2>&1 | tee "$OUT/logs/demo-video.txt"
-          ls -la ios/RFDETRLive/Demo | tee -a "$OUT/logs/demo-video.txt"
+          mkdir -p "$OUT/simulator"
+          cp ios/RFDETRLive/Demo/demo.mp4 "$OUT/simulator/"
 
       - name: Make the test images
-        run: python ci/prepare_assets.py 2>&1 | tee "$OUT/logs/assets.txt"
+        run: |
+          python ci/prepare_assets.py 2>&1 | tee "$OUT/logs/assets.txt"
+          cp ci-assets/vehicles-*.jpg "$OUT/simulator/"
 
       - name: Compare Core ML with PyTorch
         run: |
           python python/validate_coreml.py --images ci-assets/test_images --packages output \
             --output "$OUT/validation" 2>&1 | tee "$OUT/logs/validate.txt"
+          find "$OUT/validation" -name "*.jpg" ! -name "dog-pytorch*" ! -name "frame-vehicles-pytorch*" -delete
 
       - name: Build for an iPhone (unsigned)
         run: |
@@ -121,6 +125,7 @@ jobs:
             --output "$OUT/selftest" 2>&1 | tee "$OUT/logs/selftest-compare.txt"
 
       - name: Take Xcode screenshots
+        if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 8
         run: bash ci/xcode_screenshots.sh "$OUT/xcode" 2>&1 | tee "$OUT/logs/xcode-screenshots.txt"

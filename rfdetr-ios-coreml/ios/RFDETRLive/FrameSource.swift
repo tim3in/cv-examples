@@ -8,6 +8,8 @@ import Foundation
 /// Each subclass calls `onFrame` from one serial queue, so `@unchecked Sendable` is safe here.
 nonisolated class FrameSource: NSObject, @unchecked Sendable {
     var onFrame: ((CVPixelBuffer) -> Void)?
+    /// Called with a message for the screen when the source cannot deliver frames.
+    var onError: ((String) -> Void)?
 
     func start() {}
     func stop() {}

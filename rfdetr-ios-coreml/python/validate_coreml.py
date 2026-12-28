@@ -1,8 +1,9 @@
 """Check that the exported Core ML packages give the same detections as PyTorch.
 
 Runs on macOS only, because the Core ML runtime exists only on Apple platforms.
-The exported packages are loaded with RFDETRInference, as in the RF-DETR CoreML guide:
+The packages are loaded with RFDETRInference, as in the RF-DETR Core ML guide:
 https://rfdetr.roboflow.com/latest/exports/coreml/
+The FP32 package is exported here, because only this check uses it.
 
 Writes report.json, report.md and side-by-side images (PyTorch left, Core ML right) to --output.
 """
@@ -52,6 +53,7 @@ def main() -> None:
     args.output.mkdir(parents=True, exist_ok=True)
 
     images = sorted(p for p in args.images.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg"})
+    RFDETRNano().export(format="coreml", output_dir=str(args.packages))
     reference_model = RFDETRNano()
 
     runtimes: dict[str, RFDETRInference] = {}

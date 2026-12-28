@@ -1,3 +1,4 @@
+import CoreGraphics
 import CoreML
 import CoreVideo
 import Foundation
@@ -5,10 +6,9 @@ import QuartzCore
 
 /// Runs the RF-DETR Core ML package on BGRA frames.
 ///
-/// The steps match RF-DETR's own Python pipeline:
 /// 1. Bilinear resize with half-pixel centers and no antialiasing, then ImageNet normalization.
 /// 2. One Core ML prediction that returns `dets` (cx, cy, w, h per query) and `labels` (class logits per query).
-/// 3. A sigmoid per class, the top `num_select` query and class pairs, a confidence threshold,
+/// 3. A sigmoid per class, a confidence threshold, the top `num_select` query and class pairs,
 ///    and boxes scaled back to frame pixels.
 ///
 /// The class is not thread-safe. Call `detect` from one queue at a time.
@@ -42,13 +42,13 @@ nonisolated final class RFDETRDetector {
     private let std: [Float]
     private let input: MLMultiArray
 
-    init(modelName: String = "RFDETRNano", computeUnits: MLComputeUnits = .cpuAndNeuralEngine) throws {
+    init(modelName: String = "RFDETRNano") throws {
         // Xcode compiles RFDETRNano.mlpackage into RFDETRNano.mlmodelc inside the app bundle.
         guard let url = Bundle.main.url(forResource: modelName, withExtension: "mlmodelc") else {
             throw DetectorError.modelNotFound(modelName)
         }
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = computeUnits
+        configuration.computeUnits = .cpuAndNeuralEngine
         model = try MLModel(contentsOf: url, configuration: configuration)
 
         guard let shape = model.modelDescription.inputDescriptionsByName["input"]?.multiArrayConstraint?.shape,
@@ -188,7 +188,7 @@ nonisolated final class RFDETRDetector {
             }
         }
 
-        // 2. Highest scores first and at most num_select pairs, the same ranking RF-DETR uses.
+        // 2. Highest scores first, and at most num_select pairs.
         pairs.sort { $0.score != $1.score ? $0.score > $1.score : $0.flatIndex < $1.flatIndex }
         if pairs.count > numSelect {
             pairs.removeSubrange(numSelect...)
@@ -200,7 +200,7 @@ nonisolated final class RFDETRDetector {
             pairs.compactMap { pair -> Detection? in
                 let query = pair.flatIndex / classes
                 let classId = pair.flatIndex % classes
-                // Class slots without a name (unused COCO ids, the no-object slot) are dropped, as in rfdetr.
+                // Class slots without a name (unused COCO ids, the no-object slot) are dropped.
                 let label = classNames.isEmpty ? "class \(classId)" : classNames[classId]
                 guard let label else { return nil }
 

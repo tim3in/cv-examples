@@ -1,5 +1,7 @@
+import Combine
+import CoreGraphics
+import Foundation
 import QuartzCore
-import SwiftUI
 
 /// Number of objects of one class in the current frame.
 nonisolated struct ClassCount: Identifiable {
@@ -15,6 +17,7 @@ final class DetectionViewModel: ObservableObject {
     @Published private(set) var frame: CGImage?
     @Published private(set) var detections: [Detection] = []
     @Published private(set) var status = "Loading RF-DETR"
+    @Published private(set) var isLoading = true
     @Published private(set) var fps: Double = 0
     @Published private(set) var inferenceMs: Double = 0
     @Published var threshold: Double = 0.5 {
@@ -22,7 +25,6 @@ final class DetectionViewModel: ObservableObject {
     }
 
     @Published private(set) var sourceName: String
-    let computeName: String
     private let source: FrameSource
     private let pipeline = DetectionPipeline()
     private var lastResultTime: CFTimeInterval?
@@ -38,15 +40,16 @@ final class DetectionViewModel: ObservableObject {
             source = FrameSource()
             sourceName = "No camera in the Simulator"
         }
-        computeName = "Simulator CPU"
         #else
         source = CameraSource()
         sourceName = "Back camera"
-        computeName = "CPU + Neural Engine"
         #endif
 
         pipeline.onResult = { [weak self] result in self?.show(result) }
-        pipeline.onStatus = { [weak self] text in self?.status = text }
+        pipeline.onStatus = { [weak self] text in
+            self?.status = text
+            self?.isLoading = false
+        }
     }
 
     func start() {

@@ -1,4 +1,7 @@
 import AVFoundation
+import CoreMedia
+import CoreVideo
+import Foundation
 import QuartzCore
 
 /// Holds the track that the AVFoundation completion handler hands back.
@@ -36,7 +39,10 @@ nonisolated final class VideoFileSource: FrameSource, @unchecked Sendable {
 
     private func playLoop() {
         let asset = AVURLAsset(url: url)
-        guard let track = Self.firstVideoTrack(of: asset) else { return }
+        guard let track = Self.firstVideoTrack(of: asset) else {
+            onError?("The sample video could not be read.")
+            return
+        }
         let settings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
 
         while isRunning {

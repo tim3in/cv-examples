@@ -1,3 +1,4 @@
+import CoreGraphics
 import CoreVideo
 import Foundation
 import QuartzCore
@@ -39,6 +40,9 @@ nonisolated final class DetectionPipeline: @unchecked Sendable {
             source.onFrame = { [weak self] pixelBuffer in
                 self?.process(pixelBuffer)
             }
+            source.onError = { [weak self] message in
+                self?.post(status: message)
+            }
             source.start()
         }
     }
@@ -60,8 +64,14 @@ nonisolated final class DetectionPipeline: @unchecked Sendable {
 
     /// Runs on the frame source's queue, one frame at a time.
     private func process(_ pixelBuffer: CVPixelBuffer) {
-        guard let detector,
-              let output = try? detector.detect(pixelBuffer, threshold: threshold) else { return }
+        guard let detector else { return }
+        let output: RFDETRDetector.Output
+        do {
+            output = try detector.detect(pixelBuffer, threshold: threshold)
+        } catch {
+            post(status: "RF-DETR could not analyze the frame. \(error.localizedDescription)")
+            return
+        }
 
         // The screen shows the exact frame the boxes belong to.
         var image: CGImage?

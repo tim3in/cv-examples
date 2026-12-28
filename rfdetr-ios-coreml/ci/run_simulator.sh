@@ -6,7 +6,7 @@ set -euo pipefail
 UDID="$1"
 APP="$2"
 OUT="$3"
-BUNDLE_ID=com.roboflow.examples.RFDETRLive
+BUNDLE_ID=com.example.RFDETRLive
 mkdir -p "$OUT/screenshots"
 
 # Runs a command with a time limit in seconds, so one stuck simctl call cannot hang the job.
@@ -36,15 +36,35 @@ sleep 3
 limit 60 xcrun simctl io "$UDID" screenshot "$OUT/screenshots/selftest.png"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
 
-# 2. Live demo on the sample video, captured as a sequence of screenshots.
+# 2. Live demo on the sample video: a few full screenshots, a smaller sequence for a clip,
+#    and a screen recording when the Simulator can make one on this machine.
 xcrun simctl launch --terminate-running-process \
   --stdout="$OUT/demo-stdout.txt" --stderr="$OUT/demo-stderr.txt" "$UDID" "$BUNDLE_ID"
 sleep 30
-for shot in $(seq -w 1 24); do
+for shot in $(seq -w 1 6); do
   limit 60 xcrun simctl io "$UDID" screenshot "$OUT/screenshots/demo-$shot.png" > /dev/null || true
-  sleep 0.5
+  sleep 4
 done
+mkdir -p "$OUT/frames"
+for shot in $(seq -w 1 60); do
+  limit 60 xcrun simctl io "$UDID" screenshot --type=jpeg "$OUT/frames/$shot.jpg" > /dev/null || true
+  echo "$shot $(perl -MTime::HiRes=time -e 'printf "%.3f", time')" >> "$OUT/frames/times.txt"
+done
+limit 40 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/recording.mp4" &
+RECORDER=$!
+sleep 25
+kill -INT "$RECORDER" 2>/dev/null || true
+wait "$RECORDER" 2>/dev/null || true
+[ -s "$OUT/recording.mp4" ] || rm -f "$OUT/recording.mp4"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
 # Free the memory the Simulator holds before the Python comparison runs.
 xcrun simctl shutdown "$UDID" || true
+
+# Smaller files keep the results branch small.
+for shot in "$OUT"/screenshots/*.png; do
+  sips -s format jpeg -s formatOptions 95 "$shot" --out "${shot%.png}.jpg" > /dev/null
+  rm "$shot"
+done
+sips -Z 1200 -s formatOptions 80 "$OUT"/frames/*.jpg > /dev/null
 ls -la "$OUT" "$OUT/screenshots"
+du -sh "$OUT/frames"

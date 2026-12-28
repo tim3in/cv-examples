@@ -1,4 +1,6 @@
 import AVFoundation
+import CoreMedia
+import CoreVideo
 
 /// Reads 720p frames from the back camera with AVCaptureSession.
 nonisolated final class CameraSource: FrameSource, @unchecked Sendable, AVCaptureVideoDataOutputSampleBufferDelegate {
@@ -9,9 +11,17 @@ nonisolated final class CameraSource: FrameSource, @unchecked Sendable, AVCaptur
 
     override func start() {
         AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-            guard granted, let self else { return }
+            guard let self else { return }
+            guard granted else {
+                self.onError?("Camera access is off. Turn it on for this app in Settings.")
+                return
+            }
             self.sessionQueue.async {
                 if !self.isConfigured { self.configure() }
+                guard self.isConfigured else {
+                    self.onError?("The back camera is not available.")
+                    return
+                }
                 self.session.startRunning()
             }
         }

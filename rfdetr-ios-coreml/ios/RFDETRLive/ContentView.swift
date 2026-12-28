@@ -1,4 +1,6 @@
+import Foundation
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @StateObject private var model = DetectionViewModel()
@@ -40,8 +42,10 @@ struct ContentView: View {
 
             if !model.status.isEmpty {
                 VStack(spacing: 12) {
-                    ProgressView()
-                        .tint(.white)
+                    if model.isLoading {
+                        ProgressView()
+                            .tint(.white)
+                    }
                     Text(model.status)
                         .font(.callout)
                         .multilineTextAlignment(.center)
@@ -51,7 +55,11 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .onAppear { model.start() }
+        .onAppear {
+            // Keep the screen on while the camera is running.
+            UIApplication.shared.isIdleTimerDisabled = true
+            model.start()
+        }
         .onDisappear { model.stop() }
     }
 
@@ -60,7 +68,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("RF-DETR Nano · Core ML")
                     .font(.headline)
-                Text("\(model.sourceName) · \(model.computeName)")
+                Text(model.sourceName)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

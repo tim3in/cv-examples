@@ -97,7 +97,8 @@ Without it, every label in the app is shifted by one class.
 
 ## How CI tests the blog post
 
-The workflow runs on a GitHub-hosted Mac (`macos-26`) and tests the post itself.
+The workflow tests the post itself on a Mac with an Apple M1 (a virtual machine with 3 cores and 7 GB of RAM),
+macOS 26.7.3 and Xcode 26.6, the `macos-26` label in the workflow file.
 
 1. `ci/run_tutorial.py` runs every code block of the post in order, from `ci/tutorial_blocks.json`
    (exported from the post), the same way a reader would: it clones this branch, and every bash block runs

@@ -1,0 +1,49 @@
+{
+  "boardAfterChange" : "board-04.png",
+  "clearedAfterChange" : true,
+  "decodedAtFloor" : [
+    {
+      "box" : [
+        240.66822814941406,
+        404.4273376464844,
+        279.3339538574219,
+        438.15606689453125
+      ],
+      "classId" : 1,
+      "label" : "missing_hole",
+      "score" : 0.88665545
+    }
+  ],
+  "exportCopyMatches" : true,
+  "exportOntoItselfError" : "",
+  "failOntoReview" : [
+    0.25,
+    0.3
+  ],
+  "inspectBoardLoggedAfterChange" : false,
+  "inspected" : 18,
+  "inspectedAfter" : 17,
+  "inspectedBefore" : 17,
+  "lastImageIndexAfter" : 1,
+  "lastImageIndexBefore" : 1,
+  "logFolder" : "PCBInspector-selftest",
+  "logLinesAfterExport" : 37,
+  "logLinesBeforeExport" : 37,
+  "newModelRunWhileLowering" : false,
+  "nextBoardEnabledAtEnd" : false,
+  "normalLogRows" : 0,
+  "passRate" : 0.05555555555555555,
+  "passed" : 1,
+  "reviewOntoFail" : [
+    0.5,
+    0.55
+  ],
+  "shownAfterLowering" : 1,
+  "shownAtHighReview" : 0,
+  "streamFrameBeforeChange" : true,
+  "streamResultAfterChange" : false,
+  "thresholdBoard" : "board-01.png",
+  "verdictAfterLowering" : "REVIEW",
+  "verdictAtHighReview" : "PASS",
+  "verdictWithDefaultFail" : "FAIL"
+}

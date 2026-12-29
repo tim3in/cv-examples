@@ -1,0 +1,10 @@
+Roboflow access: api-key over the channel
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+Xcode 26.6
+Build version 17F113
+Apple M1 (Virtual)
+VirtualMac2,1
+cores: 3, memory: 7 GB
+python3.12: /usr/local/bin/python3.12

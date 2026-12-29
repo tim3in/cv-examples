@@ -1,0 +1,143 @@
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/.venv/lib/python3.12/site-packages/torch/mps/__init__.py:27: UserWarning: Skipping device Apple Paravirtual device that does not support Metal 2.0 (Triggered internally at /Users/runner/work/pytorch/pytorch/aten/src/ATen/mps/MPSDevice.mm:28.)
+  return int(torch._C._has_mps and torch._C._mps_is_available())
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+loaded model: {"class": "RFDETRSmall", "device": "cpu", "resolution": 512, "num_classes": 4, "num_queries": 300, "num_select": 300, "class_names": ["missing_hole", "mouse_bite", "open_circuit"]}
+Torch version 2.15.0 has not been tested with coremltools. You may run into unexpected errors. Torch 2.7.0 is the most recent version that has been tested.
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/python/export_coreml.py:38: UserWarning: CoreML export is experimental and work-in-progress. Dynamic batch is not supported.
+  model.export(format="coreml", output_dir=str(args.output_dir))
+[2026-12-29 08:02:40] [INFO] rf-detr - Exporting model to coreml format
+[2026-12-29 08:02:40] [INFO] rf-detr - Exporting model to CoreML format: output/rfdetr-small_fp32.mlpackage
+
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/813 [00:00<?, ? ops/s]
+Converting PyTorch Frontend ==> MIL Ops:  27%|██▋       | 219/813 [00:00<00:00, 2179.30 ops/s]Saving value type of int64 into a builtin type of int32, might lose precision!
+
+Converting PyTorch Frontend ==> MIL Ops:  54%|█████▍    | 437/813 [00:00<00:00, 1723.49 ops/s]Saving value type of int64 into a builtin type of int32, might lose precision!
+Saving value type of int64 into a builtin type of int32, might lose precision!
+Saving value type of int64 into a builtin type of int32, might lose precision!
+
+Converting PyTorch Frontend ==> MIL Ops:  76%|███████▌  | 616/813 [00:00<00:00, 1346.89 ops/s]
+Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▊| 802/813 [00:00<00:00, 1500.89 ops/s]
+Converting PyTorch Frontend ==> MIL Ops: 100%|█████████▉| 812/813 [00:00<00:00, 1525.33 ops/s]
+
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]
+Running MIL frontend_pytorch pipeline:  40%|████      | 2/5 [00:00<00:00, 13.43 passes/s]
+Running MIL frontend_pytorch pipeline:  80%|████████  | 4/5 [00:00<00:00, 13.90 passes/s]
+Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 15.30 passes/s]
+
+Running MIL default pipeline:   0%|          | 0/93 [00:00<?, ? passes/s]
+Running MIL default pipeline:   3%|▎         | 3/93 [00:00<00:03, 27.95 passes/s]
+Running MIL default pipeline:   6%|▋         | 6/93 [00:00<00:04, 21.60 passes/s]
+Running MIL default pipeline:  10%|▉         | 9/93 [00:00<00:03, 21.97 passes/s]
+Running MIL default pipeline:  13%|█▎        | 12/93 [00:00<00:03, 21.00 passes/s]
+Running MIL default pipeline:  16%|█▌        | 15/93 [00:00<00:03, 21.80 passes/s]
+Running MIL default pipeline:  19%|█▉        | 18/93 [00:00<00:03, 22.33 passes/s]
+Running MIL default pipeline:  23%|██▎       | 21/93 [00:00<00:03, 20.98 passes/s]
+Running MIL default pipeline:  26%|██▌       | 24/93 [00:01<00:03, 20.00 passes/s]
+Running MIL default pipeline:  30%|███       | 28/93 [00:01<00:02, 23.00 passes/s]
+Running MIL default pipeline:  33%|███▎      | 31/93 [00:01<00:02, 20.99 passes/s]
+Running MIL default pipeline:  37%|███▋      | 34/93 [00:01<00:03, 19.41 passes/s]
+Running MIL default pipeline:  39%|███▊      | 36/93 [00:02<00:06,  9.37 passes/s]
+Running MIL default pipeline:  42%|████▏     | 39/93 [00:02<00:04, 11.94 passes/s]
+Running MIL default pipeline:  44%|████▍     | 41/93 [00:02<00:04, 12.97 passes/s]
+Running MIL default pipeline:  47%|████▋     | 44/93 [00:02<00:03, 15.33 passes/s]
+Running MIL default pipeline:  51%|█████     | 47/93 [00:02<00:02, 17.48 passes/s]
+Running MIL default pipeline:  54%|█████▍    | 50/93 [00:02<00:02, 18.97 passes/s]
+Running MIL default pipeline:  57%|█████▋    | 53/93 [00:02<00:01, 20.01 passes/s]
+Running MIL default pipeline:  60%|██████    | 56/93 [00:03<00:01, 21.65 passes/s]
+Running MIL default pipeline:  63%|██████▎   | 59/93 [00:03<00:02, 11.94 passes/s]
+Running MIL default pipeline:  67%|██████▋   | 62/93 [00:03<00:02, 13.17 passes/s]
+Running MIL default pipeline:  70%|██████▉   | 65/93 [00:03<00:01, 14.96 passes/s]
+Running MIL default pipeline:  72%|███████▏  | 67/93 [00:04<00:02, 12.32 passes/s]
+Running MIL default pipeline:  75%|███████▌  | 70/93 [00:04<00:01, 12.64 passes/s]
+Running MIL default pipeline:  77%|███████▋  | 72/93 [00:04<00:01, 13.29 passes/s]
+Running MIL default pipeline:  80%|███████▉  | 74/93 [00:04<00:01, 13.95 passes/s]
+Running MIL default pipeline:  82%|████████▏ | 76/93 [00:04<00:01, 14.54 passes/s]
+Running MIL default pipeline:  84%|████████▍ | 78/93 [00:04<00:01, 14.95 passes/s]
+Running MIL default pipeline:  86%|████████▌ | 80/93 [00:04<00:00, 15.47 passes/s]
+Running MIL default pipeline:  89%|████████▉ | 83/93 [00:05<00:00, 16.87 passes/s]
+Running MIL default pipeline:  92%|█████████▏| 86/93 [00:05<00:00, 16.67 passes/s]
+Running MIL default pipeline:  95%|█████████▍| 88/93 [00:05<00:00, 15.49 passes/s]
+Running MIL default pipeline:  97%|█████████▋| 90/93 [00:05<00:00, 10.17 passes/s]
+Running MIL default pipeline:  99%|█████████▉| 92/93 [00:06<00:00, 10.61 passes/s]
+Running MIL default pipeline: 100%|██████████| 93/93 [00:06<00:00, 15.28 passes/s]
+
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]
+Running MIL backend_mlprogram pipeline:  17%|█▋        | 2/12 [00:00<00:00, 14.76 passes/s]
+Running MIL backend_mlprogram pipeline:  33%|███▎      | 4/12 [00:00<00:00, 17.30 passes/s]
+Running MIL backend_mlprogram pipeline:  58%|█████▊    | 7/12 [00:00<00:00, 18.37 passes/s]
+Running MIL backend_mlprogram pipeline:  75%|███████▌  | 9/12 [00:00<00:00, 11.65 passes/s]
+Running MIL backend_mlprogram pipeline:  92%|█████████▏| 11/12 [00:00<00:00, 10.80 passes/s]
+Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 12.16 passes/s]
+[2026-12-29 08:03:00] [INFO] rf-detr - Successfully exported CoreML model to: output/rfdetr-small_fp32.mlpackage
+[2026-12-29 08:03:01] [INFO] rf-detr - Successfully exported CoreML model to: output/rfdetr-small_fp32.mlpackage
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/python/export_coreml.py:41: UserWarning: CoreML export is experimental and work-in-progress. Dynamic batch is not supported.
+  model.export(format="coreml", output_dir=str(args.output_dir), coreml_precision="float16")
+[2026-12-29 08:03:01] [INFO] rf-detr - Exporting model to coreml format
+[2026-12-29 08:03:01] [INFO] rf-detr - Exporting model to CoreML format: output/rfdetr-small_fp16.mlpackage
+
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/813 [00:00<?, ? ops/s]
+Converting PyTorch Frontend ==> MIL Ops:  38%|███▊      | 308/813 [00:00<00:00, 3061.26 ops/s]Saving value type of int64 into a builtin type of int32, might lose precision!
+Saving value type of int64 into a builtin type of int32, might lose precision!
+Saving value type of int64 into a builtin type of int32, might lose precision!
+Saving value type of int64 into a builtin type of int32, might lose precision!
+
+Converting PyTorch Frontend ==> MIL Ops:  76%|███████▌  | 615/813 [00:00<00:00, 2536.47 ops/s]
+Converting PyTorch Frontend ==> MIL Ops: 100%|█████████▉| 812/813 [00:00<00:00, 2629.61 ops/s]
+
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]
+Running MIL frontend_pytorch pipeline:  60%|██████    | 3/5 [00:00<00:00, 24.28 passes/s]
+Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 25.71 passes/s]
+
+Running MIL default pipeline:   0%|          | 0/96 [00:00<?, ? passes/s]
+Running MIL default pipeline:   3%|▎         | 3/96 [00:00<00:04, 19.94 passes/s]
+Running MIL default pipeline:   5%|▌         | 5/96 [00:00<00:06, 13.67 passes/s]
+Running MIL default pipeline:   8%|▊         | 8/96 [00:00<00:05, 16.42 passes/s]
+Running MIL default pipeline:  10%|█         | 10/96 [00:00<00:05, 17.13 passes/s]
+Running MIL default pipeline:  12%|█▎        | 12/96 [00:00<00:05, 14.55 passes/s]
+Running MIL default pipeline:  16%|█▌        | 15/96 [00:00<00:04, 17.08 passes/s]
+Running MIL default pipeline:  19%|█▉        | 18/96 [00:01<00:04, 18.45 passes/s]
+Running MIL default pipeline:  22%|██▏       | 21/96 [00:01<00:04, 16.31 passes/s]
+Running MIL default pipeline:  24%|██▍       | 23/96 [00:01<00:04, 15.98 passes/s]
+Running MIL default pipeline:  26%|██▌       | 25/96 [00:01<00:04, 14.85 passes/s]
+Running MIL default pipeline:  28%|██▊       | 27/96 [00:01<00:04, 15.68 passes/s]
+Running MIL default pipeline:  30%|███       | 29/96 [00:01<00:04, 16.37 passes/s]
+Running MIL default pipeline:  33%|███▎      | 32/96 [00:01<00:03, 18.07 passes/s]
+Running MIL default pipeline:  35%|███▌      | 34/96 [00:02<00:03, 18.02 passes/s]
+Running MIL default pipeline:  38%|███▊      | 36/96 [00:02<00:07,  8.35 passes/s]
+Running MIL default pipeline:  41%|████      | 39/96 [00:02<00:05, 10.68 passes/s]
+Running MIL default pipeline:  43%|████▎     | 41/96 [00:02<00:05, 10.02 passes/s]
+Running MIL default pipeline:  45%|████▍     | 43/96 [00:03<00:04, 11.35 passes/s]
+Running MIL default pipeline:  47%|████▋     | 45/96 [00:03<00:04, 12.68 passes/s]
+Running MIL default pipeline:  50%|█████     | 48/96 [00:03<00:03, 15.90 passes/s]
+Running MIL default pipeline:  52%|█████▏    | 50/96 [00:03<00:02, 16.65 passes/s]
+Running MIL default pipeline:  55%|█████▌    | 53/96 [00:03<00:02, 18.70 passes/s]
+Running MIL default pipeline:  58%|█████▊    | 56/96 [00:03<00:01, 21.32 passes/s]
+Running MIL default pipeline:  61%|██████▏   | 59/96 [00:04<00:03, 11.92 passes/s]
+Running MIL default pipeline:  64%|██████▎   | 61/96 [00:05<00:09,  3.62 passes/s]
+Running MIL default pipeline:  66%|██████▌   | 63/96 [00:06<00:07,  4.36 passes/s]
+Running MIL default pipeline:  68%|██████▊   | 65/96 [00:06<00:08,  3.79 passes/s]
+Running MIL default pipeline:  69%|██████▉   | 66/96 [00:07<00:07,  3.95 passes/s]
+Running MIL default pipeline:  72%|███████▏  | 69/96 [00:07<00:04,  5.95 passes/s]
+Running MIL default pipeline:  75%|███████▌  | 72/96 [00:07<00:02,  8.42 passes/s]
+Running MIL default pipeline:  79%|███████▉  | 76/96 [00:07<00:01, 12.21 passes/s]
+Running MIL default pipeline:  82%|████████▏ | 79/96 [00:07<00:01, 14.85 passes/s]
+Running MIL default pipeline:  86%|████████▋ | 83/96 [00:07<00:00, 18.21 passes/s]
+Running MIL default pipeline:  91%|█████████ | 87/96 [00:07<00:00, 21.29 passes/s]
+Running MIL default pipeline:  94%|█████████▍| 90/96 [00:07<00:00, 22.47 passes/s]
+Running MIL default pipeline:  97%|█████████▋| 93/96 [00:08<00:00, 14.35 passes/s]
+Running MIL default pipeline: 100%|██████████| 96/96 [00:08<00:00, 14.74 passes/s]
+Running MIL default pipeline: 100%|██████████| 96/96 [00:08<00:00, 11.36 passes/s]
+
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]
+Running MIL backend_mlprogram pipeline:  17%|█▋        | 2/12 [00:00<00:00, 19.34 passes/s]
+Running MIL backend_mlprogram pipeline:  42%|████▏     | 5/12 [00:00<00:00, 23.54 passes/s]
+Running MIL backend_mlprogram pipeline:  67%|██████▋   | 8/12 [00:00<00:00, 23.22 passes/s]
+Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 25.19 passes/s]
+Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 24.29 passes/s]
+[2026-12-29 08:03:20] [INFO] rf-detr - Successfully exported CoreML model to: output/rfdetr-small_fp16.mlpackage
+[2026-12-29 08:03:20] [INFO] rf-detr - Successfully exported CoreML model to: output/rfdetr-small_fp16.mlpackage
+rfdetr-small_fp16.mlpackage.rfdetr.json: {"schema_version": 1, "producer_version": "1.13.1", "format": "coreml", "task": "detect", "variant": "rfdetr-small", "backend": null, "input_shape": [1, 3, 512, 512], "input_layout": "NCHW", "input_dtype": "float32", "input_name": 0, "max_batch_size": null, "outputs": {"pred_boxes": 0, "pred_logits": 1}, "means": [0.485, 0.456, 0.406], "stds": [0.229, 0.224, 0.225], "pixel_scale": 0.00392156862745098, "channel_order": "RGB", "resize_interpolation": "bilinear", "resize_antialias": false, "class_names": ["missing_hole", "mouse_bite", "open_circuit"], "class_id_to_name": {"0": "missing_hole", "1": "mouse_bite", "2": "open_circuit"}, "num_classes": 4, "num_select": 300, "selection_policy": "all_logits", "box_format": "cxcywh_normalized", "num_keypoints_per_class": [], "trace_alpha": 0.2, "upsample_masks_to_image_size": true, "patch_size": 16, "num_windows": 2}
+rfdetr-small_fp32.mlpackage.rfdetr.json: {"schema_version": 1, "producer_version": "1.13.1", "format": "coreml", "task": "detect", "variant": "rfdetr-small", "backend": null, "input_shape": [1, 3, 512, 512], "input_layout": "NCHW", "input_dtype": "float32", "input_name": 0, "max_batch_size": null, "outputs": {"pred_boxes": 0, "pred_logits": 1}, "means": [0.485, 0.456, 0.406], "stds": [0.229, 0.224, 0.225], "pixel_scale": 0.00392156862745098, "channel_order": "RGB", "resize_interpolation": "bilinear", "resize_antialias": false, "class_names": ["missing_hole", "mouse_bite", "open_circuit"], "class_id_to_name": {"0": "missing_hole", "1": "mouse_bite", "2": "open_circuit"}, "num_classes": 4, "num_select": 300, "selection_policy": "all_logits", "box_format": "cxcywh_normalized", "num_keypoints_per_class": [], "trace_alpha": 0.2, "upsample_masks_to_image_size": true, "patch_size": 16, "num_windows": 2}

@@ -1,0 +1,9 @@
+machine: macOS-26.7.3-arm64-arm-64bit
+torch 2.15.0, MPS available: False
+Core ML FP32: 110 of 110 PyTorch detections matched, 110 Core ML detections, lowest IoU 0.9999638319910921, largest score difference 1.2099742889404297e-05, largest box difference 0.000640869140625 px
+Core ML FP16: 110 of 110 PyTorch detections matched, 110 Core ML detections, lowest IoU 0.9607826436023477, largest score difference 0.012393593788146973, largest box difference 0.323272705078125 px
+PyTorch: mAP@50 0.9591, mAP@50:95 0.5332, 106 of 110 defects, 4 false detections
+Core ML FP32: mAP@50 0.9591, mAP@50:95 0.5332, 106 of 110 defects, 4 false detections
+Core ML FP16: mAP@50 0.9596, mAP@50:95 0.5383, 106 of 110 defects, 4 false detections
+mAP@50 difference between PyTorch and Core ML FP32: 0.0000 (tolerance 0.002)
+result: passed

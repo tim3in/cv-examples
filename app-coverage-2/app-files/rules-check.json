@@ -1,0 +1,30 @@
+[
+  {
+    "highestScore" : "no defect",
+    "verdict" : "PASS"
+  },
+  {
+    "highestScore" : "0.25",
+    "verdict" : "PASS"
+  },
+  {
+    "highestScore" : "0.30",
+    "verdict" : "PASS"
+  },
+  {
+    "highestScore" : "0.31",
+    "verdict" : "REVIEW"
+  },
+  {
+    "highestScore" : "0.49",
+    "verdict" : "REVIEW"
+  },
+  {
+    "highestScore" : "0.50",
+    "verdict" : "FAIL"
+  },
+  {
+    "highestScore" : "0.89",
+    "verdict" : "FAIL"
+  }
+]

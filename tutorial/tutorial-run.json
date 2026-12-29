@@ -1,0 +1,209 @@
+{
+  "reader_folder": "/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml",
+  "blocks": [
+    {
+      "index": 0,
+      "kind": "command",
+      "language": "bash",
+      "section": "Prerequisites",
+      "first_line": "git clone --branch rfdetr-macos-coreml https://github.com/tim3in/cv-examples.git",
+      "log": "/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/tutorial/block-00.txt",
+      "status": "ran",
+      "exit": 0,
+      "seconds": 71.8
+    },
+    {
+      "index": 1,
+      "kind": "snippet",
+      "language": "python",
+      "section": "Step 1. Download the Trained RF-DETR Model from Roboflow",
+      "first_line": "from roboflow import Roboflow",
+      "status": "ran",
+      "exit": 0,
+      "seconds": 5.4,
+      "log": "/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/tutorial/docs-snippet/output.txt",
+      "weights_sha256": "00379d2312b24ec92f9b10a4d84d884457fec850b8b3319fb702feb6639fe317",
+      "weights_mb": 127.4
+    },
+    {
+      "index": 2,
+      "kind": "command",
+      "language": "bash",
+      "section": "Step 1. Download the Trained RF-DETR Model from Roboflow",
+      "first_line": "export ROBOFLOW_API_KEY=\"YOUR_API_KEY\"",
+      "log": "/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/tutorial/block-02.txt",
+      "status": "ran",
+      "exit": 0,
+      "seconds": 12.2,
+      "same_weights_as_docs_snippet": true
+    },
+    {
+      "index": 3,
+      "kind": "excerpt",
+      "language": "python",
+      "section": "Step 2. Export RF-DETR to Core ML",
+      "first_line": "# export_coreml.py (main part)",
+      "status": "checked after the run"
+    },
+    {
+      "index": 4,
+      "kind": "command",
+      "language": "bash",
+      "section": "Step 2. Export RF-DETR to Core ML",
+      "first_line": "python python/export_coreml.py --weights roboflow-assets/weights.pt --output-dir output",
+      "log": "/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/tutorial/block-04.txt",
+      "status": "ran",
+      "exit": 0,
+      "seconds": 55.4
+    },
+    {
+      "index": 5,
+      "kind": "command",
+      "language": "bash",
+      "section": "Step 2. Export RF-DETR to Core ML",
+      "first_line": "python python/prepare_test_images.py --dataset roboflow-assets/dataset --test-dir ci-assets/test_images \\",
+      "log": "/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/tutorial/block-05.txt",
+      "status": "ran",
+      "exit": 0,
+      "seconds": 64.8
+    },
+    {
+      "index": 6,
+      "kind": "excerpt",
+      "language": "yaml",
+      "section": "Step 3. Create the macOS App in Xcode",
+      "first_line": "# macos/project.yml (target part)",
+      "status": "checked after the run"
+    },
+    {
+      "index": 7,
+      "kind": "command",
+      "language": "bash",
+      "section": "Step 3. Create the macOS App in Xcode",
+      "first_line": "python python/prepare_for_xcode.py output/rfdetr-small_fp32.mlpackage \\",
+      "log": "/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/tutorial/block-07.txt",
+      "status": "ran",
+      "exit": 0,
+      "seconds": 9.2
+    },
+    {
+      "index": 8,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 4. Read Frames from a Camera, a Video File or Image Files",
+      "first_line": "// CameraSource.swift",
+      "status": "checked after the run"
+    },
+    {
+      "index": 9,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 4. Read Frames from a Camera, a Video File or Image Files",
+      "first_line": "// VideoSource.swift (playback part)",
+      "status": "checked after the run"
+    },
+    {
+      "index": 10,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 4. Read Frames from a Camera, a Video File or Image Files",
+      "first_line": "// InspectionPipeline.swift (inspection area)",
+      "status": "checked after the run"
+    },
+    {
+      "index": 11,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 4. Read Frames from a Camera, a Video File or Image Files",
+      "first_line": "// InspectionViewModel.swift (image files)",
+      "status": "checked after the run"
+    },
+    {
+      "index": 12,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 5. Preprocess Frames and Decode RF-DETR Outputs in Swift",
+      "first_line": "// RFDETRDetector.swift (preprocessing part)",
+      "status": "checked after the run"
+    },
+    {
+      "index": 13,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 5. Preprocess Frames and Decode RF-DETR Outputs in Swift",
+      "first_line": "// RFDETRDetector.swift (decoding part)",
+      "status": "checked after the run"
+    },
+    {
+      "index": 14,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log the Boards",
+      "first_line": "// Detection.swift",
+      "status": "checked after the run"
+    },
+    {
+      "index": 15,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log the Boards",
+      "first_line": "// InspectionViewModel.swift (thresholds)",
+      "status": "checked after the run"
+    },
+    {
+      "index": 16,
+      "kind": "output",
+      "language": "text",
+      "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log the Boards",
+      "first_line": "timestamp,board_id,source,verdict,defects,missing_hole,mouse_bite,open_circuit,max_score,model_ms,evidence_image",
+      "status": "checked after the run"
+    },
+    {
+      "index": 17,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log the Boards",
+      "first_line": "// InspectionLog.swift (part)",
+      "status": "checked after the run"
+    },
+    {
+      "index": 18,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 7. Draw Boxes, Labels and the Inspection Result in SwiftUI",
+      "first_line": "// DetectionOverlay.swift",
+      "status": "checked after the run"
+    },
+    {
+      "index": 19,
+      "kind": "excerpt",
+      "language": "swift",
+      "section": "Step 7. Draw Boxes, Labels and the Inspection Result in SwiftUI",
+      "first_line": "// ComputePlan.swift (reading the plan)",
+      "status": "checked after the run"
+    },
+    {
+      "index": 20,
+      "kind": "command",
+      "language": "bash",
+      "section": "Step 8. Build and Run the App on macOS",
+      "first_line": "cd macos",
+      "log": "/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/tutorial/block-20.txt",
+      "status": "ran",
+      "exit": 0,
+      "seconds": 45.0
+    },
+    {
+      "index": 21,
+      "kind": "command",
+      "language": "bash",
+      "section": "Step 8. Build and Run the App on macOS",
+      "first_line": "open macos/build/Build/Products/Release/PCBInspector.app",
+      "log": "/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/tutorial/block-21.txt",
+      "status": "ran",
+      "exit": 0,
+      "seconds": 0.3,
+      "app_processes_after_open": 1
+    }
+  ]
+}

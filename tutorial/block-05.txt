@@ -1,0 +1,44 @@
+train: 2051 images, sizes {'600x600': 2051}
+  objects 3894 ({'missing_hole': 1202, 'mouse_bite': 1319, 'open_circuit': 1373}), per image min 1 max 5
+valid: 250 images, sizes {'600x600': 250}
+  objects 500 ({'missing_hole': 173, 'mouse_bite': 160, 'open_circuit': 167}), per image min 1 max 5
+test: 55 images, sizes {'600x600': 55}
+  objects 110 ({'missing_hole': 43, 'mouse_bite': 39, 'open_circuit': 28}), per image min 1 max 5
+  categories used by boxes: {1: 'missing_hole', 2: 'mouse_bite', 3: 'open_circuit'}
+wrote 55 test PNG files and ground_truth.json to ci-assets/test_images
+class map of the dataset export: {1: 'missing_hole', 2: 'mouse_bite', 3: 'open_circuit'} -> ci-assets/test_images/class_map.json
+images for the app self-test and demo:
+  board-01.png <- test-001.png (600x600) {'missing_hole': 1}
+  board-02.png <- test-002.png (600x600) {'missing_hole': 1}
+  board-03.png <- test-005.png (600x600) {'mouse_bite': 2}
+  board-04.png <- test-006.png (600x600) {'mouse_bite': 1}
+  board-05.png <- test-010.png (600x600) {'open_circuit': 1}
+  board-06.png <- test-011.png (600x600) {'open_circuit': 1}
+  board-07.png <- test-029.png (600x600) {'mouse_bite': 5}
+  board-08.png <- test-035.png (600x600) {'mouse_bite': 5}
+  inspection-line.mp4: 1280x720, 240 frames in 22.0 s (30 frames/s while a board moves, 2 while it stands still), 1.0 MB
+    board-01.png stands still from 1.5 s to 6.5 s
+    board-05.png stands still from 8.5 s to 13.5 s
+    board-08.png stands still from 15.5 s to 20.5 s
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/.venv/lib/python3.12/site-packages/torch/mps/__init__.py:27: UserWarning: Skipping device Apple Paravirtual device that does not support Metal 2.0 (Triggered internally at /Users/runner/work/pytorch/pytorch/aten/src/ATen/mps/MPSDevice.mm:28.)
+  return int(torch._C._has_mps and torch._C._mps_is_available())
+/Users/runner/work/_temp/reader/cv-examples/rfdetr-macos-coreml/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+class map from the export: {0: 'missing_hole', 1: 'mouse_bite', 2: 'open_circuit'}
+class map from the dataset: {1: 'missing_hole', 2: 'mouse_bite', 3: 'open_circuit'} (different, using the dataset's)
+PyTorch model: {"class": "RFDETRSmall", "device": "cpu", "resolution": 512, "num_classes": 4, "num_queries": 300, "num_select": 300, "class_names": ["missing_hole", "mouse_bite", "open_circuit"]}
+Torch version 2.15.0 has not been tested with coremltools. You may run into unexpected errors. Torch 2.7.0 is the most recent version that has been tested.
+loaded Core ML FP32: {'backend': 'coreml', 'device': 'cpu', 'task': 'detect', 'input_shape': (1, 3, 512, 512), 'default_shape': (512, 512), 'batch_size': 1, 'max_batch_size': None}
+loaded Core ML FP16: {'backend': 'coreml', 'device': 'cpu', 'task': 'detect', 'input_shape': (1, 3, 512, 512), 'default_shape': (512, 512), 'batch_size': 1, 'max_batch_size': None}
+[2026-12-29 08:03:42] [WARNING] rf-detr - Model is not optimized for inference. Latency may be higher than expected. Create predictor = native_model.inference(...) and use predictor.predict(...). For a checkpoint, first load native_model = RFDETR.from_checkpoint(...).
+[2026-12-29 08:03:42] [WARNING] rf-detr - predict() encountered unmapped class_id(s): [np.int64(3)] — mapping to empty string
+Checked 55 test images with 110 labeled defects. PyTorch and Core ML run on the CPU in this check.
+
+Core ML against PyTorch, detections above 0.5:
+  Core ML FP32: 110 of 110 PyTorch detections matched, lowest IoU 1.0000, largest box difference 0.00 px
+  Core ML FP16: 110 of 110 PyTorch detections matched, lowest IoU 0.9608, largest box difference 0.32 px
+
+Accuracy against the labels:
+  PyTorch: mAP@50 0.9591, above 0.5 it finds 106 of 110 defects with 4 false detections, 266.5 ms per image
+  Core ML FP32: mAP@50 0.9591, above 0.5 it finds 106 of 110 defects with 4 false detections, 152.7 ms per image
+  Core ML FP16: mAP@50 0.9596, above 0.5 it finds 106 of 110 defects with 4 false detections, 73.8 ms per image

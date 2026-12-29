@@ -1,0 +1,190 @@
+screen capture works
+app started directly, pid 9787
+CI folder: /Users/runner/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector-selftest/ci
+window id 38
+step-01: {  "board" : "board-01.png",  "verdict" : "FAIL"}
+step-02: {  "board" : "board-02.png",  "verdict" : "FAIL"}
+step-03: {  "board" : "board-03.png",  "verdict" : "FAIL"}
+step-04: {  "board" : "board-04.png",  "verdict" : "FAIL"}
+step-05: {  "board" : "board-05.png",  "verdict" : "FAIL"}
+step-06: {  "board" : "board-06.png",  "verdict" : "FAIL"}
+step-07: {  "board" : "board-07.png",  "verdict" : "FAIL"}
+step-08: {  "board" : "board-08.png",  "verdict" : "FAIL"}
+step-09: {  "time" : "0:02.0",  "view" : "Video playing"}
+step-10: {  "board" : "board-01.png",  "verdict" : "FAIL",  "video" : "VID-00001"}
+step-11: {  "board" : "board-05.png",  "verdict" : "FAIL",  "video" : "VID-00002"}
+step-12: {  "board" : "board-08.png",  "verdict" : "FAIL",  "video" : "VID-00003"}
+step-13: {  "view" : "Model and Inspection log sections"}
+step-14: {  "view" : "Source menu"}
+/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/app:
+total 24
+drwxr-xr-x  10 runner  staff   320 Dec 29 08:06 .
+drwxr-xr-x   5 runner  staff   160 Dec 29 08:05 ..
+drwxr-xr-x@ 57 runner  staff  1824 Dec 29 08:06 app-files
+-rw-r--r--   1 runner  staff    57 Dec 29 08:06 app-stderr.txt
+-rw-r--r--   1 runner  staff  3849 Dec 29 08:06 app-stdout.txt
+drwxr-xr-x   4 runner  staff   128 Dec 29 08:05 diagnostics
+drwxr-xr-x@ 19 runner  staff   608 Dec 29 08:06 evidence
+-rw-r--r--@  1 runner  staff  2254 Dec 29 08:06 inspection-log.csv
+-rw-r--r--   1 runner  staff     0 Dec 29 08:05 screencapture.txt
+drwxr-xr-x  30 runner  staff   960 Dec 29 08:06 screenshots
+
+/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/app/app-files:
+total 62024
+drwxr-xr-x@ 57 runner  staff     1824 Dec 29 08:06 .
+drwxr-xr-x  10 runner  staff      320 Dec 29 08:06 ..
+-rw-r--r--@  1 runner  staff  2373094 Dec 29 08:06 app-step-01.png
+-rw-r--r--@  1 runner  staff  2370470 Dec 29 08:06 app-step-02.png
+-rw-r--r--@  1 runner  staff  2435042 Dec 29 08:06 app-step-03.png
+-rw-r--r--@  1 runner  staff  2370329 Dec 29 08:06 app-step-04.png
+-rw-r--r--@  1 runner  staff  2368963 Dec 29 08:06 app-step-05.png
+-rw-r--r--@  1 runner  staff  2476854 Dec 29 08:06 app-step-06.png
+-rw-r--r--@  1 runner  staff  2239498 Dec 29 08:06 app-step-07.png
+-rw-r--r--@  1 runner  staff  2381609 Dec 29 08:06 app-step-08.png
+-rw-r--r--@  1 runner  staff  1340004 Dec 29 08:06 app-step-09.png
+-rw-r--r--@  1 runner  staff  1339680 Dec 29 08:06 app-step-10.png
+-rw-r--r--@  1 runner  staff  1343703 Dec 29 08:06 app-step-11.png
+-rw-r--r--@  1 runner  staff  1342469 Dec 29 08:06 app-step-12.png
+-rw-r--r--@  1 runner  staff  1363071 Dec 29 08:06 app-step-13.png
+-rw-r--r--@  1 runner  staff      382 Dec 29 08:06 computeplan.json
+-rw-r--r--@  1 runner  staff       23 Dec 29 08:06 done.json
+drwxr-xr-x@  2 runner  staff       64 Dec 29 08:06 empty-folder
+-rw-r--r--@  1 runner  staff     2254 Dec 29 08:06 export-copy.csv
+-rw-r--r--@  1 runner  staff     1176 Dec 29 08:06 fix-checks.json
+-rw-r--r--@  1 runner  staff  3145728 Dec 29 08:06 input-board-01.f32
+-rw-r--r--@  1 runner  staff      438 Dec 29 08:06 rules-check.json
+-rw-r--r--@  1 runner  staff    12930 Dec 29 08:06 selftest.json
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-01.captured
+-rw-r--r--@  1 runner  staff       52 Dec 29 08:06 step-01.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-02.captured
+-rw-r--r--@  1 runner  staff       52 Dec 29 08:06 step-02.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-03.captured
+-rw-r--r--@  1 runner  staff       52 Dec 29 08:06 step-03.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-04.captured
+-rw-r--r--@  1 runner  staff       52 Dec 29 08:06 step-04.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-05.captured
+-rw-r--r--@  1 runner  staff       52 Dec 29 08:06 step-05.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-06.captured
+-rw-r--r--@  1 runner  staff       52 Dec 29 08:06 step-06.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-07.captured
+-rw-r--r--@  1 runner  staff       52 Dec 29 08:06 step-07.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-08.captured
+-rw-r--r--@  1 runner  staff       52 Dec 29 08:06 step-08.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-09.captured
+-rw-r--r--@  1 runner  staff       51 Dec 29 08:06 step-09.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-10.captured
+-rw-r--r--@  1 runner  staff       77 Dec 29 08:06 step-10.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-11.captured
+-rw-r--r--@  1 runner  staff       77 Dec 29 08:06 step-11.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-12.captured
+-rw-r--r--@  1 runner  staff       77 Dec 29 08:06 step-12.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-13.captured
+-rw-r--r--@  1 runner  staff       50 Dec 29 08:06 step-13.ready
+-rw-r--r--   1 runner  staff        0 Dec 29 08:06 step-14.captured
+-rw-r--r--@  1 runner  staff       28 Dec 29 08:06 step-14.ready
+-rw-r--r--@  1 runner  staff      227 Dec 29 08:06 summary.json
+-rw-r--r--@  1 runner  staff   905435 Dec 29 08:06 video-01.png
+-rw-r--r--@  1 runner  staff   907300 Dec 29 08:06 video-02.png
+-rw-r--r--@  1 runner  staff   909536 Dec 29 08:06 video-03.png
+-rw-r--r--@  1 runner  staff     2827 Dec 29 08:06 video.json
+-rw-r--r--@  1 runner  staff      108 Dec 29 08:06 window.json
+
+/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/app/evidence:
+total 5064
+drwxr-xr-x@ 19 runner  staff     608 Dec 29 08:06 .
+drwxr-xr-x  10 runner  staff     320 Dec 29 08:06 ..
+-rw-r--r--@  1 runner  staff  133007 Dec 29 08:06 20261229-080539-board-01-png-fail.jpg
+-rw-r--r--@  1 runner  staff  130788 Dec 29 08:06 20261229-080541-board-02-png-fail.jpg
+-rw-r--r--@  1 runner  staff  143637 Dec 29 08:06 20261229-080544-board-03-png-fail.jpg
+-rw-r--r--@  1 runner  staff  130503 Dec 29 08:06 20261229-080546-board-04-png-fail.jpg
+-rw-r--r--@  1 runner  staff  130202 Dec 29 08:06 20261229-080549-board-05-png-fail.jpg
+-rw-r--r--@  1 runner  staff  146283 Dec 29 08:06 20261229-080552-board-06-png-fail.jpg
+-rw-r--r--@  1 runner  staff  127080 Dec 29 08:06 20261229-080554-board-07-png-fail.jpg
+-rw-r--r--@  1 runner  staff  147421 Dec 29 08:06 20261229-080557-board-08-png-fail.jpg
+-rw-r--r--@  1 runner  staff  130788 Dec 29 08:06 20261229-080559-board-02-png-fail.jpg
+-rw-r--r--@  1 runner  staff  143637 Dec 29 08:06 20261229-080600-board-03-png-fail.jpg
+-rw-r--r--@  1 runner  staff  130202 Dec 29 08:06 20261229-080600-board-05-png-fail.jpg
+-rw-r--r--@  1 runner  staff  213809 Dec 29 08:06 20261229-080606-VID-00001-fail.jpg
+-rw-r--r--@  1 runner  staff  211603 Dec 29 08:06 20261229-080615-VID-00002-fail.jpg
+-rw-r--r--@  1 runner  staff  241392 Dec 29 08:06 20261229-080625-VID-00003-fail.jpg
+-rw-r--r--@  1 runner  staff  130788 Dec 29 08:06 20261229-080634-board-02-png-fail.jpg
+-rw-r--r--@  1 runner  staff  143637 Dec 29 08:06 20261229-080635-board-03-png-fail.jpg
+-rw-r--r--@  1 runner  staff  130503 Dec 29 08:06 20261229-080640-board-04-png-fail.jpg
+
+/Users/runner/work/cv-examples/cv-examples/rfdetr-macos-coreml/ci-output/app/screenshots:
+total 35488
+drwxr-xr-x  30 runner  staff     960 Dec 29 08:06 .
+drwxr-xr-x  10 runner  staff     320 Dec 29 08:06 ..
+-rw-r--r--@  1 runner  staff  822170 Dec 29 08:05 step-01-screen.png
+-rw-r--r--@  1 runner  staff  757535 Dec 29 08:05 step-01-window.png
+-rw-r--r--@  1 runner  staff  828142 Dec 29 08:05 step-02-screen.png
+-rw-r--r--@  1 runner  staff  763206 Dec 29 08:05 step-02-window.png
+-rw-r--r--@  1 runner  staff  839543 Dec 29 08:05 step-03-screen.png
+-rw-r--r--@  1 runner  staff  775411 Dec 29 08:05 step-03-window.png
+-rw-r--r--@  1 runner  staff  827642 Dec 29 08:05 step-04-screen.png
+-rw-r--r--@  1 runner  staff  763063 Dec 29 08:05 step-04-window.png
+-rw-r--r--@  1 runner  staff  827419 Dec 29 08:05 step-05-screen.png
+-rw-r--r--@  1 runner  staff  762728 Dec 29 08:05 step-05-window.png
+-rw-r--r--@  1 runner  staff  844169 Dec 29 08:05 step-06-screen.png
+-rw-r--r--@  1 runner  staff  778130 Dec 29 08:05 step-06-window.png
+-rw-r--r--@  1 runner  staff  789567 Dec 29 08:05 step-07-screen.png
+-rw-r--r--@  1 runner  staff  725181 Dec 29 08:05 step-07-window.png
+-rw-r--r--@  1 runner  staff  822109 Dec 29 08:05 step-08-screen.png
+-rw-r--r--@  1 runner  staff  757729 Dec 29 08:05 step-08-window.png
+-rw-r--r--@  1 runner  staff  480466 Dec 29 08:06 step-09-screen.png
+-rw-r--r--@  1 runner  staff  416997 Dec 29 08:06 step-09-window.png
+-rw-r--r--@  1 runner  staff  480506 Dec 29 08:06 step-10-screen.png
+-rw-r--r--@  1 runner  staff  417118 Dec 29 08:06 step-10-window.png
+-rw-r--r--@  1 runner  staff  482908 Dec 29 08:06 step-11-screen.png
+-rw-r--r--@  1 runner  staff  419848 Dec 29 08:06 step-11-window.png
+-rw-r--r--@  1 runner  staff  483831 Dec 29 08:06 step-12-screen.png
+-rw-r--r--@  1 runner  staff  420611 Dec 29 08:06 step-12-window.png
+-rw-r--r--@  1 runner  staff  482624 Dec 29 08:06 step-13-screen.png
+-rw-r--r--@  1 runner  staff  419920 Dec 29 08:06 step-13-window.png
+-rw-r--r--@  1 runner  staff  501409 Dec 29 08:06 step-14-screen.png
+-rw-r--r--@  1 runner  staff  425332 Dec 29 08:06 step-14-window.png
+----- app stdout
+[PCBInspector] launched, 1 windows
+[PCBInspector] ci-folder /Users/runner/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector-selftest/ci
+[PCBInspector] RF-DETR loaded with cpuAndGPU in 383 ms
+[PCBInspector] self-test images: board-01.png, board-02.png, board-03.png, board-04.png, board-05.png, board-06.png, board-07.png, board-08.png
+[PCBInspector] cameras: none
+[PCBInspector] selftest.json written for 8 images
+[PCBInspector] threshold 0 on board-01.png: 299 detections kept, num_select 300
+[PCBInspector] compute plan cpuAndGPU: 655 on CPU
+[PCBInspector] compute plan cpuOnly: 655 on CPU
+[PCBInspector] windows: 38 visible=true
+[PCBInspector] window 38 at 1000 x 653
+[PCBInspector] board-01.png: preprocess 1.2 ms, model 150.0 ms, decode 0.0 ms, defects 1
+[PCBInspector] board-02.png: preprocess 1.8 ms, model 130.1 ms, decode 0.0 ms, defects 1
+[PCBInspector] board-03.png: preprocess 1.3 ms, model 228.5 ms, decode 0.0 ms, defects 2
+[PCBInspector] board-04.png: preprocess 2.9 ms, model 240.2 ms, decode 0.1 ms, defects 1
+[PCBInspector] board-05.png: preprocess 4.3 ms, model 168.9 ms, decode 0.0 ms, defects 1
+[PCBInspector] board-06.png: preprocess 2.9 ms, model 242.8 ms, decode 0.0 ms, defects 1
+[PCBInspector] board-07.png: preprocess 2.4 ms, model 215.6 ms, decode 0.1 ms, defects 5
+[PCBInspector] board-08.png: preprocess 1.3 ms, model 178.9 ms, decode 0.0 ms, defects 5
+[PCBInspector] board-02.png: preprocess 2.1 ms, model 246.2 ms, decode 0.0 ms, defects 1
+[PCBInspector] image files board-02.png: input board-02.png, board 1 of 1 board-02.png
+[PCBInspector] board-03.png: preprocess 1.6 ms, model 251.9 ms, decode 0.1 ms, defects 2
+[PCBInspector] board-05.png: preprocess 1.3 ms, model 268.0 ms, decode 0.1 ms, defects 1
+[PCBInspector] image files board-05.png, board-03.png: input 2 image files, board 2 of 2 board-05.png
+[PCBInspector] empty folder: No images in empty-folder
+[PCBInspector] not a video: board-01.png has no video track that macOS can read.
+[PCBInspector] video board-01.png at 0:04.0: region [280, 0, 720, 720], 1 defects, FAIL, logged as VID-00001
+[PCBInspector] 0:06.8: preprocess 3.3 ms, model 211.1 ms, decode 0.1 ms, defects 1
+[PCBInspector] video board-05.png at 0:11.0: region [280, 0, 720, 720], 1 defects, FAIL, logged as VID-00002
+[PCBInspector] 0:15.4: preprocess 1.6 ms, model 149.4 ms, decode 0.1 ms, defects 5
+[PCBInspector] video board-08.png at 0:18.0: region [0, 0, 1280, 720], 4 defects, FAIL, logged as VID-00003
+[PCBInspector] source menu button: _TtGCVV7SwiftUIP10$1b9956e0418AppKitPopUpAdaptor12PlatformView18SwiftUIPopupButtonVVS_22MenuStyleConfiguration5Label___ < NSPopUpButton < NSButton < NSControl < NSView < NSResponder < NSObject
+[PCBInspector] source menu items: |, No camera found, |, Open Image Files…, Open Image Folder…, Open Video…, |, Refresh Cameras
+[PCBInspector] video: Ended, last frame 0:21.9
+[PCBInspector] compute device slots: GPU (Apple Paravirtual device): 1, CPU: 0
+[PCBInspector] board-01.png: preprocess 1.3 ms, model 162.1 ms, decode 0.0 ms, defects 1
+[PCBInspector] board-02.png: preprocess 4.4 ms, model 159.2 ms, decode 0.0 ms, defects 1
+[PCBInspector] board-03.png: preprocess 2.5 ms, model 186.5 ms, decode 0.0 ms, defects 2
+[PCBInspector] board-04.png: preprocess 4.2 ms, model 327.5 ms, decode 0.1 ms, defects 1
+[PCBInspector] fix checks: thresholds [0.5, 0.55] and [0.25, 0.3], board-01.png shows 0 then 1 defects (PASS, REVIEW, FAIL), model ran again: false, last image 1 -> 1, inspected 17 -> 17, cleared after a source change: true, log lines 19 -> 19, copy matches: true, log folder PCBInspector-selftest, rows in the normal log: 0, pass rate 0.05555555555555555
+[PCBInspector] rules (fail 0.5, review 0.3): no defect PASS, 0.25 PASS, 0.30 PASS, 0.31 REVIEW, 0.49 REVIEW, 0.50 FAIL, 0.89 FAIL
+[PCBInspector] done
+----- app stderr (last 40 lines)
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver

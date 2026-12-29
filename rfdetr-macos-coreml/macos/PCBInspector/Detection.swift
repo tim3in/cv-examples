@@ -19,7 +19,7 @@ nonisolated enum Verdict: String, Codable, Sendable {
 
 /// Turns detections into a verdict with two thresholds.
 ///
-/// The detector keeps every defect that scores above the review threshold.
+/// The window passes in the defects that score above the review threshold.
 /// A board fails when any defect scores at or above the fail threshold.
 /// A board goes to review when its highest score sits between the two thresholds.
 nonisolated struct InspectionRules: Sendable {

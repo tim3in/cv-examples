@@ -16,10 +16,13 @@ import SwiftUI
 ///    and the camera path of the pipeline. It pauses on each board, logs it with Inspect Board, saves the
 ///    analyzed frame and writes video.json.
 /// 6. Scrolls the sidebar to the Model and Inspection log sections.
-/// 7. Checks InspectionRules at the edges of the two thresholds and writes rules-check.json.
+/// 7. Checks the fixes from the review of the post (thresholds, the board on screen, the end of a list,
+///    a source change, the CSV export, the log folder, the pass rate) and writes fix-checks.json.
+/// 8. Checks InspectionRules at the edges of the two thresholds and writes rules-check.json.
 ///
 /// With `-screenshots YES`, the app waits after each view until the CI script has taken a screenshot.
-/// Files go to Documents/PCBInspector/ci. The CI script finds that folder in the app's stdout.
+/// Files go to Documents/PCBInspector-selftest/ci, apart from the normal inspection log.
+/// The CI script finds that folder in the app's stdout.
 @MainActor
 final class CIRunner {
     static let shared = CIRunner()
@@ -30,6 +33,7 @@ final class CIRunner {
 
     private var folder: URL = FileManager.default.temporaryDirectory
     private var pending: CheckedContinuation<Void, Never>?
+    private var pendingID = 0
     private var fallbackWindow: NSWindow?
     private var screenshots = false
     private var step = 0
@@ -63,6 +67,13 @@ final class CIRunner {
             .filter { $0.lastPathComponent.hasPrefix("board-") }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         say("self-test images: \(images.map(\.lastPathComponent).joined(separator: ", "))")
+        guard images.count >= 5 else {
+            // The steps below use the first five boards. prepare_test_images.py copies eight.
+            say("the self-test needs at least five board-*.png files, found \(images.count)")
+            write(["error": "the self-test needs at least five board-*.png files, found \(images.count)"], to: "done.json")
+            NSApp.terminate(nil)
+            return
+        }
 
         // 1. Detections and timing for the Swift vs Python comparison.
         let report = await withCheckedContinuation { continuation in
@@ -211,9 +222,10 @@ final class CIRunner {
                     region: [Int(region.minX), Int(region.minY), Int(region.width), Int(region.height)],
                     threshold: Float(model.reviewThreshold),
                     verdict: model.verdict?.rawValue ?? "",
-                    detections: result.detections.map(SelfTestDetection.init)))
+                    // The defects on screen and in the log: the ones above the review threshold.
+                    detections: model.detections.map(SelfTestDetection.init)))
                 say("video \(board.board) at \(result.name): region \(records.last!.region), "
-                    + "\(result.detections.count) defects, \(model.verdict?.rawValue ?? ""), logged as \(boardID)")
+                    + "\(model.detections.count) defects, \(model.verdict?.rawValue ?? ""), logged as \(boardID)")
                 await capture(window, ["board": board.board, "video": boardID, "verdict": model.verdict?.rawValue ?? ""])
                 if index == plan.boards.count - 1 {
                     // The Model and Inspection log sections of the sidebar, with this board still on screen,
@@ -240,12 +252,26 @@ final class CIRunner {
         let slots = MLModel.availableComputeDevices.map { "\(Self.describe($0)): \(ComputePlanReader.slot(of: $0))" }
         say("compute device slots: \(slots.joined(separator: ", "))")
 
-        // 7. Without the test video, the Model and Inspection log sections of the sidebar after the boards.
+        // Without the test video, the Model and Inspection log sections of the sidebar after the boards.
         if model.sidebarTarget == nil {
             model.sidebarTarget = "model"
             try? await Task.sleep(for: .milliseconds(900))
             await capture(window, ["view": "Model and Inspection log sections"])
         }
+
+        // 7. The fixes from the review of the post, with the same calls the window makes.
+        let fixes = await checkFixes(
+            model, images: images, videoURL: Bundle.main.url(forResource: "inspection-line", withExtension: "mp4"))
+        writeEncodable(fixes, to: "fix-checks.json")
+        say("fix checks: thresholds \(fixes.reviewOntoFail) and \(fixes.failOntoReview), "
+            + "\(fixes.thresholdBoard) shows \(fixes.shownAtHighReview) then \(fixes.shownAfterLowering) defects "
+            + "(\(fixes.verdictAtHighReview), \(fixes.verdictAfterLowering), \(fixes.verdictWithDefaultFail)), "
+            + "model ran again: \(fixes.newModelRunWhileLowering), "
+            + "last image \(fixes.lastImageIndexBefore) -> \(fixes.lastImageIndexAfter), "
+            + "inspected \(fixes.inspectedBefore) -> \(fixes.inspectedAfter), "
+            + "cleared after a source change: \(fixes.clearedAfterChange), "
+            + "log lines \(fixes.logLinesBeforeExport) -> \(fixes.logLinesAfterExport), copy matches: \(fixes.exportCopyMatches), "
+            + "log folder \(fixes.logFolder), rows in the normal log: \(fixes.normalLogRows), pass rate \(fixes.passRate)")
 
         // 8. The inspection rules at the edges of the two thresholds, with the app's own InspectionRules.
         let rules = model.rules
@@ -273,6 +299,125 @@ final class CIRunner {
         say("done")
         try? await Task.sleep(for: .seconds(3))
         NSApp.terminate(nil)
+    }
+
+    // MARK: - Fixes from the review of the post
+
+    /// Checks each fix with the calls the window makes. compare_selftest.py judges the values.
+    private func checkFixes(_ model: InspectionViewModel, images: [URL], videoURL: URL?) async -> FixChecks {
+        var checks = FixChecks()
+
+        // 1. The two sliders keep 0.05 between them, whichever one moves onto the other.
+        model.failThreshold = 0.5
+        model.reviewThreshold = 0.5
+        checks.reviewOntoFail = [model.reviewThreshold, model.failThreshold]
+        model.failThreshold = 0.3
+        checks.failOntoReview = [model.reviewThreshold, model.failThreshold]
+
+        // 2. A board analyzed with the review threshold at 0.9 shows none of its defects. Lowering the
+        //    threshold shows them at once, from what the decoder kept, without running the model again.
+        model.failThreshold = 0.95
+        model.reviewThreshold = 0.9
+        await awaitFileResult { model.useImageFiles([images[0]]) }
+        checks.thresholdBoard = images[0].lastPathComponent
+        checks.decodedAtFloor = model.decoded.map(SelfTestDetection.init)
+        checks.shownAtHighReview = model.detections.count
+        checks.verdictAtHighReview = model.verdict?.rawValue ?? ""
+        let analyzedAt = model.lastResult?.processedAt
+        model.reviewThreshold = 0.3
+        checks.shownAfterLowering = model.detections.count
+        checks.verdictAfterLowering = model.verdict?.rawValue ?? ""
+        model.failThreshold = 0.5
+        checks.verdictWithDefaultFail = model.verdict?.rawValue ?? ""
+        try? await Task.sleep(for: .milliseconds(500))
+        checks.newModelRunWhileLowering = model.lastResult?.processedAt != analyzedAt
+
+        // 3. Next Board on the last of two picked files changes nothing, also with Advance automatically on.
+        await awaitFileResult { model.useImageFiles([images[1], images[2]]) }
+        await awaitFileResult { model.nextImage() }
+        checks.lastImageIndexBefore = model.imageIndex
+        checks.inspectedBefore = model.inspected
+        checks.nextBoardEnabledAtEnd = model.hasNextImage
+        model.nextImage()
+        model.autoAdvance = true
+        try? await Task.sleep(for: .seconds(3))  // longer than the 1.5 s step of Advance automatically
+        model.autoAdvance = false
+        checks.lastImageIndexAfter = model.imageIndex
+        checks.inspectedAfter = model.inspected
+
+        // 4. A new source while the video plays: the board on screen clears, Inspect Board logs nothing,
+        //    and frames of the video that are still on their way do not show up.
+        if let videoURL {
+            model.useVideo(videoURL)
+            for _ in 0..<100 where model.lastResult?.origin != .stream {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            checks.streamFrameBeforeChange = model.lastResult?.origin == .stream
+            let boardsBefore = model.streamBoards
+            await awaitFileResult {
+                model.useImageFiles([images[3]])
+                checks.clearedAfterChange = model.lastResult == nil && model.frame == nil && model.verdict == nil
+                model.inspectNow()
+                checks.inspectBoardLoggedAfterChange = model.streamBoards != boardsBefore
+            }
+            checks.boardAfterChange = model.boardName
+            var streamSeen = false
+            for _ in 0..<20 {
+                if model.lastResult?.origin == .stream { streamSeen = true }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            checks.streamResultAfterChange = streamSeen
+        }
+
+        // 5. Export CSV onto the log file itself keeps the log, and a new file gets an exact copy.
+        let csv = model.log.csvURL
+        try? await Task.sleep(for: .milliseconds(500))
+        checks.logLinesBeforeExport = Self.lineCount(of: csv)
+        do {
+            try model.log.exportCopy(to: csv)
+        } catch {
+            checks.exportOntoItselfError = error.localizedDescription
+        }
+        checks.logLinesAfterExport = Self.lineCount(of: csv)
+        let copy = folder.appendingPathComponent("export-copy.csv")
+        try? model.log.exportCopy(to: copy)
+        checks.exportCopyMatches = (try? Data(contentsOf: copy)) == (try? Data(contentsOf: csv))
+
+        // 6. The self-test log has a folder of its own, so the normal log gets none of its rows.
+        checks.logFolder = model.log.folder.lastPathComponent
+        let normalLog = model.log.folder.deletingLastPathComponent()
+            .appendingPathComponent("PCBInspector", isDirectory: true)
+            .appendingPathComponent("inspection-log.csv")
+        checks.normalLogRows = max(Self.lineCount(of: normalLog) - 1, 0)
+
+        // 7. The pass rate of the sidebar.
+        checks.passed = model.passed
+        checks.inspected = model.inspected
+        checks.passRate = model.passRate ?? -1
+        return checks
+    }
+
+    /// Runs `start`, which opens or steps through image files, and waits until the image is shown and logged.
+    /// Gives up after 30 seconds, so a dropped result cannot stop the self-test.
+    private func awaitFileResult(_ start: () -> Void) async {
+        pendingID += 1
+        let id = pendingID
+        await withCheckedContinuation { continuation in
+            pending = continuation
+            start()
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(30))
+                guard let self, self.pendingID == id, let waiting = self.pending else { return }
+                self.say("no image result after 30 seconds")
+                self.pending = nil
+                waiting.resume()
+            }
+        }
+    }
+
+    private static func lineCount(of url: URL) -> Int {
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return 0 }
+        return text.split(separator: "\n").count
     }
 
     // MARK: - Helpers
@@ -568,6 +713,46 @@ nonisolated struct StreamReport: Codable, Sendable {
     let source: String
     let fps: Double
     let frames: [StreamFrameRecord]
+}
+
+/// What the self-test saw for each fix from the review of the post. compare_selftest.py judges the values.
+nonisolated struct FixChecks: Codable, Sendable {
+    /// [review, fail] after the review slider moved onto the fail threshold, and the other way round.
+    var reviewOntoFail: [Double] = []
+    var failOntoReview: [Double] = []
+    /// One board analyzed with the review threshold at 0.9, then the threshold lowered to 0.3.
+    var thresholdBoard = ""
+    var decodedAtFloor: [SelfTestDetection] = []
+    var shownAtHighReview = -1
+    var verdictAtHighReview = ""
+    var shownAfterLowering = -1
+    var verdictAfterLowering = ""
+    var verdictWithDefaultFail = ""
+    var newModelRunWhileLowering = true
+    /// Next Board on the last of two picked files, with and without Advance automatically.
+    var lastImageIndexBefore = -1
+    var lastImageIndexAfter = -1
+    var inspectedBefore = -1
+    var inspectedAfter = -1
+    var nextBoardEnabledAtEnd = true
+    /// A source change while the video plays.
+    var streamFrameBeforeChange = false
+    var clearedAfterChange = false
+    var inspectBoardLoggedAfterChange = true
+    var boardAfterChange = ""
+    var streamResultAfterChange = true
+    /// Export CSV onto the log file itself, then to a new file.
+    var exportOntoItselfError = ""
+    var logLinesBeforeExport = -1
+    var logLinesAfterExport = -1
+    var exportCopyMatches = false
+    /// The folder of the self-test log, and the rows of the normal log.
+    var logFolder = ""
+    var normalLogRows = -1
+    /// passed / inspected, as the sidebar shows it.
+    var passed = -1
+    var inspected = -1
+    var passRate = -1.0
 }
 
 nonisolated extension InspectionPipeline {

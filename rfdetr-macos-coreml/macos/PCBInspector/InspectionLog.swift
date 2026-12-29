@@ -17,10 +17,11 @@ nonisolated struct InspectionRecord: Identifiable, Sendable {
     var defects: Int { counts.values.reduce(0, +) }
 }
 
-/// Appends every inspection to a CSV file and saves an evidence image for each board that does not pass.
+/// Appends every logged board to a CSV file and saves an evidence image for each board that does not pass.
 ///
 /// Files live in the app's Documents folder. With the App Sandbox on, that is
 /// ~/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector.
+/// The self-test uses PCBInspector-selftest next to it.
 @MainActor
 final class InspectionLog {
     let folder: URL
@@ -36,9 +37,9 @@ final class InspectionLog {
         return formatter
     }()
 
-    init() {
+    init(folderName: String) {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        folder = documents.appendingPathComponent("PCBInspector", isDirectory: true)
+        folder = documents.appendingPathComponent(folderName, isDirectory: true)
         csvURL = folder.appendingPathComponent("inspection-log.csv")
         evidenceFolder = folder.appendingPathComponent("evidence", isDirectory: true)
         try? FileManager.default.createDirectory(at: evidenceFolder, withIntermediateDirectories: true)
@@ -78,10 +79,10 @@ final class InspectionLog {
     }
 
     /// Renders a board with its defects and the verdict, at the image's own size.
-    func renderEvidence(_ result: FrameResult, verdict: Verdict, title: String) -> CGImage? {
+    func renderEvidence(_ result: FrameResult, detections: [Detection], verdict: Verdict, title: String) -> CGImage? {
         let renderer = ImageRenderer(content: EvidenceView(
             image: result.image,
-            detections: result.detections,
+            detections: detections,
             region: result.origin == .stream ? result.region : nil,
             verdict: verdict,
             title: title))
@@ -97,12 +98,22 @@ final class InspectionLog {
         return "\(formatter.string(from: time))-\(stem)-\(verdict.rawValue.lowercased()).jpg"
     }
 
+    /// Copies the log to `url`. When `url` is the log file itself, the file stays as it is.
     func exportCopy(to url: URL) throws {
         io.sync {}  // let pending writes finish
+        if Self.isSameFile(url, csvURL) { return }
         if FileManager.default.fileExists(atPath: url.path) {
             try FileManager.default.removeItem(at: url)
         }
         try FileManager.default.copyItem(at: csvURL, to: url)
+    }
+
+    /// Compares file identities, so a path with other letter case or a symbolic link counts as the same file.
+    static func isSameFile(_ first: URL, _ second: URL) -> Bool {
+        let key: Set<URLResourceKey> = [.fileResourceIdentifierKey]
+        guard let a = try? first.resourceValues(forKeys: key).fileResourceIdentifier,
+              let b = try? second.resourceValues(forKeys: key).fileResourceIdentifier else { return false }
+        return a.isEqual(b)
     }
 
     func revealInFinder() {

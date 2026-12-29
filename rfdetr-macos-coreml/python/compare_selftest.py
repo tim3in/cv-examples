@@ -5,10 +5,14 @@ built for the first image. This script runs the same Core ML package through RFD
 PyTorch eager, on the same PNG files, then reports how closely the Swift preprocessing and decoding
 match.
 
-It also checks two things the board images cannot show:
+It also checks what the board images cannot show:
 - threshold 0, where the app keeps at most num_select pairs, as RF-DETR does;
 - the video frames (video.json), where the app analyzes the square inspection area of each frame, or the
-  whole frame when that area is turned off. The app saves each analyzed frame, so Python reads the same pixels.
+  whole frame when that area is turned off. The app saves each analyzed frame, so Python reads the same pixels;
+- the fixes from the review of the post (fix-checks.json): the threshold sliders, the board on screen when the
+  review threshold moves, the end of an image list, a source change, the CSV export and the self-test log.
+
+The script exits with status 1 when any comparison or fix check fails.
 
 Usage (from the rfdetr-macos-coreml folder):
     python python/compare_selftest.py --swift <app CI folder>/selftest.json --images macos/PCBInspector/SelfTest \
@@ -31,6 +35,78 @@ from rfdetr.export.inference import preprocess_to_nchw
 from parity import DetectionSet, compare, fmt
 from trained_model import class_names_for, load_trained_model
 from validate_coreml import above, annotate
+
+FLOOR = 0.1  # InspectionPipeline.detectionFloor: the lowest score the app's decoder keeps
+
+
+def rules_verdict(scores: list[float], review: float, fail: float) -> str:
+    """InspectionRules on the defects above the review threshold, as the window passes them in."""
+    shown = [s for s in scores if s > review]
+    highest = max(shown, default=0.0)
+    return "FAIL" if highest >= fail else "REVIEW" if highest > review else "PASS"
+
+
+def judge_fixes(fixes: dict, coreml: RFDETRInference, images: Path) -> list[dict]:
+    """One row per fix: what the app did, what it should do, and whether the two agree."""
+    rows = []
+
+    def add(check: str, ok: bool, seen: str) -> None:
+        rows.append({"check": check, "passed": bool(ok), "seen": seen})
+
+    for key, label in (("reviewOntoFail", "Review slider moved onto the fail threshold"),
+                       ("failOntoReview", "Fail slider moved onto the review threshold")):
+        review, fail = fixes[key]
+        add(f"{label}: the thresholds stay 0.05 apart", round(fail - review, 2) >= 0.05,
+            f"review {review:.2f}, fail {fail:.2f}")
+
+    image = Image.open(images / fixes["thresholdBoard"]).convert("RGB")
+    python_floor = DetectionSet.from_supervision(above(coreml.predict(image, threshold=0.01), FLOOR))
+    stats = compare(python_floor, DetectionSet.from_swift(fixes["decodedAtFloor"]))
+    add(f"{fixes['thresholdBoard']}: defects kept at the {FLOOR} floor match Python Core ML at {FLOOR}",
+        stats["matched"] == stats["reference_count"] == stats["test_count"],
+        f"{stats['matched']} matched, Python {stats['reference_count']}, Swift {stats['test_count']}")
+    scores = [d["score"] for d in fixes["decodedAtFloor"]]
+    high, low = sum(x > 0.9 for x in scores), sum(x > 0.3 for x in scores)
+    add("Review threshold 0.9: the board shows only the defects above 0.9", fixes["shownAtHighReview"] == high,
+        f"{fixes['shownAtHighReview']} shown, {high} expected")
+    add("Review threshold lowered to 0.3: the defects above 0.3 show at once",
+        fixes["shownAfterLowering"] == low and low > high, f"{fixes['shownAfterLowering']} shown, {low} expected")
+    add("Lowering the review threshold does not run the model again", not fixes["newModelRunWhileLowering"],
+        f"new model run: {fixes['newModelRunWhileLowering']}")
+    expected = [rules_verdict(scores, 0.9, 0.95), rules_verdict(scores, 0.3, 0.95), rules_verdict(scores, 0.3, 0.5)]
+    seen = [fixes["verdictAtHighReview"], fixes["verdictAfterLowering"], fixes["verdictWithDefaultFail"]]
+    add("Verdicts at review 0.9 / fail 0.95, review 0.3 / fail 0.95 and review 0.3 / fail 0.5", seen == expected,
+        f"{', '.join(seen)} (expected {', '.join(expected)})")
+
+    add("Next Board on the last picked file keeps the last file", fixes["lastImageIndexBefore"] == 1
+        and fixes["lastImageIndexAfter"] == 1, f"index {fixes['lastImageIndexBefore']} -> {fixes['lastImageIndexAfter']}")
+    add("Next Board and Advance automatically log no board after the last file",
+        fixes["inspectedBefore"] == fixes["inspectedAfter"],
+        f"boards logged {fixes['inspectedBefore']} -> {fixes['inspectedAfter']}")
+    add("Next Board is turned off on the last file", not fixes["nextBoardEnabledAtEnd"],
+        f"enabled: {fixes['nextBoardEnabledAtEnd']}")
+
+    add("A video frame was on screen before the source change", fixes["streamFrameBeforeChange"],
+        f"{fixes['streamFrameBeforeChange']}")
+    add("A source change clears the board on screen", fixes["clearedAfterChange"], f"{fixes['clearedAfterChange']}")
+    add("Inspect Board right after a source change logs nothing", not fixes["inspectBoardLoggedAfterChange"],
+        f"logged: {fixes['inspectBoardLoggedAfterChange']}")
+    add("After the source change the new image is on screen and no video frame shows up",
+        fixes["boardAfterChange"].endswith(".png") and not fixes["streamResultAfterChange"],
+        f"{fixes['boardAfterChange']}, video frame seen: {fixes['streamResultAfterChange']}")
+
+    add("Export CSV onto the log file itself keeps the log",
+        not fixes["exportOntoItselfError"] and fixes["logLinesBeforeExport"] == fixes["logLinesAfterExport"] > 1,
+        f"lines {fixes['logLinesBeforeExport']} -> {fixes['logLinesAfterExport']}"
+        + (f", error {fixes['exportOntoItselfError']}" if fixes["exportOntoItselfError"] else ""))
+    add("Export CSV to a new file writes an exact copy", fixes["exportCopyMatches"], f"{fixes['exportCopyMatches']}")
+    add("The self-test writes its own log, and the normal log gets none of its rows",
+        fixes["logFolder"] == "PCBInspector-selftest" and fixes["normalLogRows"] == 0,
+        f"folder {fixes['logFolder']}, rows in the normal log {fixes['normalLogRows']}")
+    rate = fixes["passed"] / fixes["inspected"] if fixes["inspected"] > 0 else None
+    add("Pass rate is passed / inspected", rate is not None and abs(fixes["passRate"] - rate) < 1e-9,
+        f"{fixes['passRate']:.4f} = {fixes['passed']} / {fixes['inspected']}")
+    return rows
 
 
 def main() -> None:
@@ -164,6 +240,34 @@ def main() -> None:
             "lowest_iou": min(t["ious"]) if t["ious"] else None, "max_score_diff": t["score"],
             "max_box_diff_px": t["box"],
         }
+    # 5. The fixes from the review of the post.
+    fixes_file = args.swift.parent / "fix-checks.json"
+    fix_lines = []
+    if fixes_file.exists():
+        fix_rows = judge_fixes(json.loads(fixes_file.read_text()), coreml, args.images)
+        report["fix_checks"] = fix_rows
+        fix_lines = ["", "Fixes from the review:", "", "| Check | Result | Seen |", "| --- | --- | --- |"]
+        fix_lines += [f"| {r['check']} | {'pass' if r['passed'] else 'FAIL'} | {r['seen']} |" for r in fix_rows]
+
+    # Every comparison must agree, or the script fails.
+    failures = []
+    if report.get("input_tensor_max_diff", 0) > 1e-5:
+        failures.append(f"input tensor differs by {report['input_tensor_max_diff']:.2e}")
+    for key, t in report.get("totals", {}).items():
+        if not t["reference"] == t["swift"] == t["matched"]:
+            failures.append(f"{key}: {t['matched']} matched of {t['reference']} reference and {t['swift']} Swift boxes")
+    zero_report = report.get("threshold_zero")
+    if zero_report and (zero_report["swift_kept"] != zero_report["python_kept"]
+                        or (zero_report["max_score_diff"] or 0) > 1e-4):
+        failures.append("threshold 0 differs from Python")
+    for name, frame in report.get("video", {}).items():
+        if not frame["reference_count"] == frame["test_count"] == frame["matched"]:
+            failures.append(f"{name}: {frame['matched']} matched of {frame['reference_count']} Python boxes")
+    if not fixes_file.exists():
+        failures.append("fix-checks.json is missing")
+    failures += [f"fix check failed: {r['check']} ({r['seen']})" for r in report.get("fix_checks", []) if not r["passed"]]
+    report["failures"] = failures
+
     (args.output / "report.json").write_text(json.dumps(report, indent=2))
     lines = [
         f"Swift results come from the macOS app ({swift['computeUnits']}).",
@@ -174,6 +278,9 @@ def main() -> None:
         "",
         *zero_lines,
         *video_lines,
+        *fix_lines,
+        "",
+        "Failures: " + ("none" if not failures else "; ".join(failures)),
         "",
         "| Image | Threshold | Reference | Reference boxes | Swift boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -181,6 +288,8 @@ def main() -> None:
     ]
     (args.output / "report.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
+    if failures:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -94,8 +94,8 @@ struct InspectorPanel: View {
             Section("Inspection log") {
                 LabeledContent("Boards inspected", value: "\(model.inspected)")
                 LabeledContent("Pass, review, fail", value: "\(model.passed), \(model.reviewed), \(model.failed)")
-                if let yield = model.firstPassYield {
-                    LabeledContent("First-pass yield", value: String(format: "%.0f%%", yield * 100))
+                if let rate = model.passRate {
+                    LabeledContent("Pass rate", value: String(format: "%.0f%%", rate * 100))
                 }
                 ForEach(model.recent) { record in
                     HStack(spacing: 8) {

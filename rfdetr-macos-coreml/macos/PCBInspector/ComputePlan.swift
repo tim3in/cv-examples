@@ -2,29 +2,26 @@ import CoreML
 import Foundation
 
 /// The compute units a user can pick for Core ML.
+///
+/// The app ships the FP32 package, and the Neural Engine has no FP32 path, so the choices are
+/// the CPU and GPU (the default) or the CPU alone.
 nonisolated enum ComputeChoice: String, CaseIterable, Identifiable, Codable, Sendable {
-    case cpuOnly
     case cpuAndGPU
-    case cpuAndNeuralEngine
-    case all
+    case cpuOnly
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .cpuOnly: return "CPU only"
         case .cpuAndGPU: return "CPU and GPU"
-        case .cpuAndNeuralEngine: return "CPU and Neural Engine"
-        case .all: return "All (CPU, GPU, Neural Engine)"
+        case .cpuOnly: return "CPU only"
         }
     }
 
     var computeUnits: MLComputeUnits {
         switch self {
-        case .cpuOnly: return .cpuOnly
         case .cpuAndGPU: return .cpuAndGPU
-        case .cpuAndNeuralEngine: return .cpuAndNeuralEngine
-        case .all: return .all
+        case .cpuOnly: return .cpuOnly
         }
     }
 }

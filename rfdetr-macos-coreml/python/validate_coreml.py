@@ -153,7 +153,6 @@ def main() -> None:
         for name in runtimes:
             entry[name] = compare(reference, DetectionSet.from_supervision(above(results[name], THRESHOLD)))
         report["images"][file] = entry
-        print(file, json.dumps(entry))
 
         if file in examples:
             panels = [
@@ -183,10 +182,13 @@ def main() -> None:
             "mAP50_95": float(metric.map50_95),
             "precision": tp / (tp + fp) if tp + fp else None,
             "recall": tp / (tp + fn) if tp + fn else None,
-            "median_ms_vm_cpu": float(np.median(timings[name])),
+            "defects_found": tp,
+            "labeled_defects": tp + fn,
+            "false_detections": fp,
+            "median_ms": float(np.median(timings[name])),
         }
     report["accuracy"] = accuracy
-    report["median_ms_vm_cpu"] = {name: float(np.median(timings[name])) for name in all_names}
+    report["median_ms"] = {name: float(np.median(timings[name])) for name in all_names}
 
     totals = {}
     for name in runtimes:
@@ -217,16 +219,32 @@ def main() -> None:
         "",
         f"Accuracy against the ground truth ({sum(len(t) for t in targets)} labeled defects).",
         "",
-        f"| Runtime | mAP@50 | mAP@50:95 | Precision at {THRESHOLD} | Recall at {THRESHOLD} | Median ms (CI VM CPU) |",
+        f"| Runtime | mAP@50 | mAP@50:95 | Precision at {THRESHOLD} | Recall at {THRESHOLD} | Median ms |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for name, a in accuracy.items():
         lines.append(f"| {name} | {a['mAP50']:.4f} | {a['mAP50_95']:.4f} | {fmt(a['precision'])} | "
-                     f"{fmt(a['recall'])} | {a['median_ms_vm_cpu']:.1f} |")
-    lines += ["", "Median ms per image on this machine: " + ", ".join(
-        f"{name} {ms:.1f}" for name, ms in report["median_ms_vm_cpu"].items())]
+                     f"{fmt(a['recall'])} | {a['median_ms']:.1f} |")
     (args.output / "report.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines))
+
+    # A short summary on the screen. report.json has every image.
+    summary = [
+        f"Checked {len(files)} test images with {sum(len(t) for t in targets)} labeled defects. "
+        f'Core ML runs with device="cpu" in this check.',
+        "",
+        f"Core ML against PyTorch, detections above {THRESHOLD}:",
+    ]
+    for name, t in totals.items():
+        summary.append(
+            f"  {name}: {t['matched']} of {t['pytorch_boxes']} PyTorch detections matched, "
+            f"lowest IoU {fmt(t['lowest_iou'])}, largest box difference {fmt(t['max_box_diff_px'], 2)} px")
+    summary += ["", "Accuracy against the labels:"]
+    for name, a in accuracy.items():
+        summary.append(
+            f"  {name}: mAP@50 {a['mAP50']:.4f}, above {THRESHOLD} it finds {a['defects_found']} of "
+            f"{a['labeled_defects']} defects with {a['false_detections']} false detections, "
+            f"{a['median_ms']:.1f} ms per image")
+    print("\n".join(summary))
 
 
 if __name__ == "__main__":

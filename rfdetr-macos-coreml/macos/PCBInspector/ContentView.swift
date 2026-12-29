@@ -42,7 +42,7 @@ struct ContentView: View {
                 } label: {
                     Label("Next Board", systemImage: "forward.frame")
                 }
-                .disabled(!model.isImageList)
+                .disabled(!model.hasNextImage)
                 Button {
                     model.inspectNow()
                 } label: {

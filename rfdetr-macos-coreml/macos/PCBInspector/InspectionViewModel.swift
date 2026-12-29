@@ -42,18 +42,23 @@ final class InspectionViewModel: ObservableObject {
         didSet { if computeChoice != oldValue { loadModel() } }
     }
 
-    // Inspection rules. The sliders start at the defaults of InspectionRules.
+    // Inspection rules. The sliders start at the defaults of InspectionRules
+    // and always stay at least `thresholdGap` apart, so the review band never closes.
+    static let thresholdGap = 0.05
     @Published var failThreshold = Double(InspectionRules().failThreshold) {
         didSet {
-            if reviewThreshold > failThreshold { reviewThreshold = failThreshold }
+            if reviewThreshold > failThreshold - Self.thresholdGap + 1e-9 {
+                reviewThreshold = Self.rounded(failThreshold - Self.thresholdGap)
+            }
             updateVerdict()
         }
     }
     @Published var reviewThreshold = Double(InspectionRules().reviewThreshold) {
         didSet {
-            if reviewThreshold > failThreshold { failThreshold = reviewThreshold }
-            pipeline.threshold = Float(reviewThreshold)
-            updateVerdict()
+            if failThreshold < reviewThreshold + Self.thresholdGap - 1e-9 {
+                failThreshold = Self.rounded(reviewThreshold + Self.thresholdGap)
+            }
+            applyReviewThreshold()
         }
     }
 
@@ -86,10 +91,15 @@ final class InspectionViewModel: ObservableObject {
     @Published var sidebarTarget: String?
 
     let pipeline = InspectionPipeline()
-    let log = InspectionLog()
+    /// The self-test writes its own log, so its boards never mix with a real inspection log.
+    let log = InspectionLog(folderName: CIRunner.isActive ? "PCBInspector-selftest" : "PCBInspector")
     private var camera: CameraSource?
     private var video: VideoSource?
+    /// Goes up with every source change. Each frame carries the value of its source.
+    private(set) var sourceGeneration = 0
     private(set) var lastResult: FrameResult?
+    /// Every defect of the board on screen above the detection floor, before the review threshold.
+    private(set) var decoded: [Detection] = []
     private var lastFileResult: FrameResult?
     private var lastResultTime: CFTimeInterval?
     private var advanceTask: Task<Void, Never>?
@@ -98,7 +108,6 @@ final class InspectionViewModel: ObservableObject {
     var onFileInspected: ((FrameResult, Verdict) -> Void)?
 
     init() {
-        pipeline.threshold = Float(reviewThreshold)
         pipeline.useSquareRegion = squareArea
         pipeline.onResult = { [weak self] result in self?.show(result) }
         pipeline.onStatus = { [weak self] text in self?.status = text }
@@ -208,7 +217,10 @@ final class InspectionViewModel: ObservableObject {
     func selectCamera(_ info: CameraInfo) {
         stopSources()
         let source = CameraSource(deviceID: info.id)
-        source.onFrame = { [pipeline] pixelBuffer in pipeline.processStreamFrame(pixelBuffer, name: "Camera") }
+        let generation = sourceGeneration
+        source.onFrame = { [pipeline] pixelBuffer in
+            pipeline.processStreamFrame(pixelBuffer, name: "Camera", generation: generation)
+        }
         source.onError = { [weak self] message in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.status = message } }
         }
@@ -253,10 +265,11 @@ final class InspectionViewModel: ObservableObject {
     func useVideo(_ url: URL) {
         stopSources()
         let source = VideoSource(url: url)
+        let generation = sourceGeneration
         source.onFrame = { [pipeline] pixelBuffer, seconds in
             // The frame's time in the video, such as 0:07.4, names the frame.
             let time = String(format: "%d:%04.1f", Int(seconds) / 60, seconds.truncatingRemainder(dividingBy: 60))
-            pipeline.processStreamFrame(pixelBuffer, name: time)
+            pipeline.processStreamFrame(pixelBuffer, name: time, generation: generation)
         }
         source.onError = { [weak self] message in
             DispatchQueue.main.async {
@@ -307,28 +320,48 @@ final class InspectionViewModel: ObservableObject {
         inspectImage(at: 0)
     }
 
+    /// True while the folder or the picked files have an image after the one on screen.
+    var hasNextImage: Bool {
+        isImageList && imageIndex + 1 < imageList.count
+    }
+
+    /// Inspects the next image. The list stops at its last image, so no board is logged twice.
     func nextImage() {
-        guard isImageList, !imageList.isEmpty else { return }
-        inspectImage(at: (imageIndex + 1) % imageList.count)
+        guard hasNextImage else { return }
+        inspectImage(at: imageIndex + 1)
     }
 
     func inspectImage(at index: Int) {
         guard imageList.indices.contains(index) else { return }
         imageIndex = index
-        pipeline.processImage(at: imageList[index])
+        pipeline.processImage(at: imageList[index], generation: sourceGeneration)
     }
 
+    /// Stops the camera or the video and clears the board on screen before a new source starts.
+    /// Frames of the old source that are still on their way carry the old generation, and show(_:) drops them.
     private func stopSources() {
         advanceTask?.cancel()
         camera?.stop()
         camera = nil
         video?.stop()
         video = nil
+        sourceGeneration += 1
+        lastResult = nil
+        lastFileResult = nil
+        lastResultTime = nil
+        decoded = []
+        detections = []
+        frame = nil
+        region = nil
+        boardName = ""
+        verdict = nil
+        fps = 0
     }
 
     // MARK: - Results
 
     private func show(_ result: FrameResult) {
+        guard result.generation == sourceGeneration else { return }  // a frame of a closed source
         // The frame rate uses the processing timestamps, so main-thread delays do not distort it.
         if let lastResultTime, result.processedAt > lastResultTime, result.origin == .stream {
             let current = 1 / (result.processedAt - lastResultTime)
@@ -338,10 +371,10 @@ final class InspectionViewModel: ObservableObject {
         modelMs = modelMs == 0 ? result.inferenceMs : 0.9 * modelMs + 0.1 * result.inferenceMs
         lastResult = result
         frame = result.image
-        detections = result.detections
+        decoded = result.detections
         region = result.origin == .stream ? result.region : nil
         boardName = result.name
-        updateVerdict()
+        applyReviewThreshold()
 
         // Every image file is one board, so it is logged as soon as it is inspected.
         if result.origin == .file, let verdict {
@@ -350,6 +383,12 @@ final class InspectionViewModel: ObservableObject {
             onFileInspected?(result, verdict)
             scheduleNext(after: result)
         }
+    }
+
+    /// The window shows, counts and logs only the defects above the review threshold.
+    private func applyReviewThreshold() {
+        detections = decoded.filter { $0.score > Float(reviewThreshold) }
+        updateVerdict()
     }
 
     private func updateVerdict() {
@@ -375,11 +414,12 @@ final class InspectionViewModel: ObservableObject {
             // A video board also records where it is in the video, such as "line.mp4 at 0:07.4".
             source: isVideo ? "\(sourceTitle) at \(result.name)" : sourceTitle,
             verdict: verdict,
-            counts: Dictionary(grouping: result.detections, by: \.classId).mapValues(\.count),
-            maxScore: result.detections.map(\.score).max() ?? 0,
+            counts: Dictionary(grouping: detections, by: \.classId).mapValues(\.count),
+            maxScore: detections.map(\.score).max() ?? 0,
             modelMs: result.inferenceMs,
             evidenceFile: evidenceFile)
-        let evidence = evidenceFile == nil ? nil : log.renderEvidence(result, verdict: verdict, title: boardID)
+        let evidence = evidenceFile == nil ? nil
+            : log.renderEvidence(result, detections: detections, verdict: verdict, title: boardID)
         log.append(record, evidence: evidence)
 
         inspected += 1
@@ -393,7 +433,7 @@ final class InspectionViewModel: ObservableObject {
     }
 
     private func scheduleNext(after result: FrameResult) {
-        guard autoAdvance, isImageList, imageList.count > 1 else { return }
+        guard autoAdvance, hasNextImage else { return }
         advanceTask?.cancel()
         advanceTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
@@ -421,7 +461,12 @@ final class InspectionViewModel: ObservableObject {
         log.revealInFinder()
     }
 
-    var firstPassYield: Double? {
+    /// Share of the logged inspections that passed. A board inspected twice counts twice.
+    var passRate: Double? {
         inspected == 0 ? nil : Double(passed) / Double(inspected)
+    }
+
+    private static func rounded(_ value: Double) -> Double {
+        (value * 100).rounded() / 100
     }
 }

@@ -4,11 +4,13 @@ name: RF-DETR macOS Core ML app
 #
 # 1. ci/run_tutorial.py runs every code block of the post in order, as a reader would: it clones this
 #    branch, creates the virtual environment, downloads the trained model from Roboflow, exports it to
-#    Core ML, runs every check, builds the app, runs its self-test and opens it.
-# 2. The app runs once more so the workflow can take a screenshot of its window after each step.
-# 3. An instrumented build of the app runs the same self-test, and ci/check_tutorial_lines.py reports
+#    Core ML, checks it against PyTorch, builds the app and opens it.
+# 2. The app runs its self-test while the workflow takes a screenshot of its window after each step.
+# 3. Checks beyond the post: check_swift_logic.py and compare_selftest.py compare the app's preprocessing,
+#    decoding and detections with Python, and judge the fixes from the review of the post (fix-checks.json).
+# 4. An instrumented build of the app runs the same self-test, and ci/check_tutorial_lines.py reports
 #    whether each Python and Swift line shown in the post ran (coverage.py and llvm-cov).
-# 4. Logs, reports and screenshots go to the rfdetr-macos-coreml-results branch. The weights, the
+# 5. Logs, reports and screenshots go to the rfdetr-macos-coreml-results branch. The weights, the
 #    dataset and the Core ML packages are never pushed.
 #
 # Access to the private Roboflow model, without a stored secret: a manual run waits on the channel
@@ -87,7 +89,7 @@ jobs:
             --logs "$OUT/tutorial" --secrets "$RUNNER_TEMP/secrets.json" --ci-dir ci || STATUS=$?
           [ -e "$OUT/tutorial/reader-folder.txt" ] && echo "READER=$(cat "$OUT/tutorial/reader-folder.txt")" >> "$GITHUB_ENV"
           # The files the app's self-test wrote in this run, before the screenshot run replaces them.
-          cp -R "$HOME/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector/ci" \
+          cp -R "$HOME/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector-selftest/ci" \
             "$OUT/tutorial/app-selftest" 2>/dev/null || true
           exit $STATUS
 
@@ -97,6 +99,18 @@ jobs:
           cd "$READER"
           bash "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/run_app.sh" macos/build/Build/Products/Release/PCBInspector.app \
             "$OUT/app" cpuAndGPU 2>&1 | tee "$OUT/logs/app-run.txt"
+
+      - name: Compare the app with Python (checks beyond the post)
+        timeout-minutes: 20
+        run: |
+          cd "$READER"
+          source .venv/bin/activate
+          python python/check_swift_logic.py --package output/rfdetr-small_fp32.mlpackage \
+            --class-map ci-assets/test_images/class_map.json 2>&1 | tee "$OUT/logs/check-swift-logic.txt"
+          python python/compare_selftest.py --swift "$OUT/app/app-files/selftest.json" \
+            --images macos/PCBInspector/SelfTest --package output/rfdetr-small_fp32.mlpackage \
+            --weights roboflow-assets/weights.pt --class-map ci-assets/test_images/class_map.json \
+            --output "$OUT/selftest" 2>&1 | tee "$OUT/logs/compare-selftest.txt"
 
       - name: Swift line coverage of the same self-test
         timeout-minutes: 30

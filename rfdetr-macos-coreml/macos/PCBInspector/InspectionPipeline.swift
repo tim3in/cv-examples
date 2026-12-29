@@ -16,6 +16,9 @@ nonisolated struct FrameResult: @unchecked Sendable {
     let image: CGImage
     let name: String
     let origin: Origin
+    /// The source the frame came from. The window drops a result whose source it has already closed.
+    let generation: Int
+    /// Every defect above the detection floor. The window shows the ones above the review threshold.
     let detections: [Detection]
     /// The part of the frame the model analyzed, in frame pixels.
     let region: CGRect
@@ -46,17 +49,15 @@ nonisolated final class InspectionPipeline: @unchecked Sendable {
     let queue = DispatchQueue(label: "pcb.pipeline", qos: .userInitiated)
     private(set) var detector: RFDETRDetector?
 
+    /// The lowest score the decoder keeps, the lowest value of the review threshold slider.
+    /// The window filters these defects with the current review threshold, so a slider change
+    /// applies to the board on the screen without running the model again.
+    static let detectionFloor: Float = 0.1
+
     private let lock = NSLock()
-    private var currentThreshold: Float = 0.3
     private var currentSquareRegion = true
     private var frameCount = 0
     private var lastLogTime = CACurrentMediaTime()
-
-    /// Detection threshold, read on the pipeline queue and written from the UI.
-    var threshold: Float {
-        get { lock.withLock { currentThreshold } }
-        set { lock.withLock { currentThreshold = newValue } }
-    }
 
     /// Camera and video frames are analyzed in the centered square of the frame when this is on.
     var useSquareRegion: Bool {
@@ -96,7 +97,7 @@ nonisolated final class InspectionPipeline: @unchecked Sendable {
 
     /// Camera and video frames arrive on their source's own queue. This blocks that queue while the frame
     /// is analyzed, so the source drops the frames that arrive in the meantime.
-    func processStreamFrame(_ pixelBuffer: CVPixelBuffer, name: String) {
+    func processStreamFrame(_ pixelBuffer: CVPixelBuffer, name: String, generation: Int) {
         queue.sync {
             let width = CVPixelBufferGetWidth(pixelBuffer), height = CVPixelBufferGetHeight(pixelBuffer)
             let region = useSquareRegion
@@ -105,12 +106,12 @@ nonisolated final class InspectionPipeline: @unchecked Sendable {
             var image: CGImage?
             VTCreateCGImageFromCVPixelBuffer(pixelBuffer, options: nil, imageOut: &image)
             guard let image else { return }
-            analyze(pixelBuffer, image: image, name: name, origin: .stream, region: region)
+            analyze(pixelBuffer, image: image, name: name, origin: .stream, region: region, generation: generation)
         }
     }
 
     /// Decodes and analyzes one image file. The whole image is analyzed.
-    func processImage(at url: URL) {
+    func processImage(at url: URL, generation: Int) {
         queue.async {
             guard let image = ImageFiles.loadImage(at: url),
                   let pixelBuffer = ImageFiles.makePixelBuffer(from: image) else {
@@ -118,7 +119,9 @@ nonisolated final class InspectionPipeline: @unchecked Sendable {
                 return
             }
             let region = CGRect(x: 0, y: 0, width: image.width, height: image.height)
-            self.analyze(pixelBuffer, image: image, name: url.lastPathComponent, origin: .file, region: region)
+            self.analyze(
+                pixelBuffer, image: image, name: url.lastPathComponent, origin: .file, region: region,
+                generation: generation)
         }
     }
 
@@ -129,11 +132,14 @@ nonisolated final class InspectionPipeline: @unchecked Sendable {
     }
 
     /// Runs on `queue`, one frame at a time.
-    private func analyze(_ pixelBuffer: CVPixelBuffer, image: CGImage, name: String, origin: FrameResult.Origin, region: CGRect) {
+    private func analyze(
+        _ pixelBuffer: CVPixelBuffer, image: CGImage, name: String, origin: FrameResult.Origin, region: CGRect,
+        generation: Int
+    ) {
         guard let detector else { return }
         let output: RFDETRDetector.Output
         do {
-            output = try detector.detect(pixelBuffer, region: region, threshold: threshold)
+            output = try detector.detect(pixelBuffer, region: region, threshold: Self.detectionFloor)
         } catch {
             log("prediction failed: \(error.localizedDescription)")
             post(status: "Prediction failed. \(error.localizedDescription)")
@@ -149,7 +155,8 @@ nonisolated final class InspectionPipeline: @unchecked Sendable {
             lastLogTime = now
         }
         deliver(FrameResult(
-            image: image, name: name, origin: origin, detections: output.detections, region: region,
+            image: image, name: name, origin: origin, generation: generation, detections: output.detections,
+            region: region,
             preprocessMs: output.preprocessMs, inferenceMs: output.inferenceMs, postprocessMs: output.postprocessMs,
             processedAt: CACurrentMediaTime()))
     }

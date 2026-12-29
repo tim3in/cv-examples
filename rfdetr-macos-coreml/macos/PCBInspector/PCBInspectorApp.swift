@@ -20,7 +20,7 @@ struct PCBInspectorApp: App {
                     .disabled(!model.isStream)
                 Button("Next Board") { model.nextImage() }
                     .keyboardShortcut(.rightArrow, modifiers: [.command])
-                    .disabled(!model.isImageList)
+                    .disabled(!model.hasNextImage)
                 Button(model.videoState == .paused ? "Play Video" : "Pause Video") { model.togglePause() }
                     .keyboardShortcut("p", modifiers: [.command, .shift])
                     .disabled(!model.isVideo || model.videoState == .ended)

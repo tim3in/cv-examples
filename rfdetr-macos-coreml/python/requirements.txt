@@ -1,4 +1,10 @@
+# The versions this tutorial was tested with (macOS 26 on Apple silicon, Python 3.12).
+# constraints.txt pins every other package of the tested setup.
+-c constraints.txt
 rfdetr[coreml]==1.13.1
-supervision>=0.29.0
-roboflow>=1.7.5
-av>=15.1
+torch==2.15.0
+torchvision==0.29.2
+coremltools==9.0
+supervision==0.33.2
+roboflow==1.7.5
+av==19.0.2

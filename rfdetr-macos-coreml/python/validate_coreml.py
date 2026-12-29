@@ -2,7 +2,8 @@
 
 Runs on macOS only, because the Core ML runtime exists only on Apple platforms.
 The exported packages are loaded with RFDETRInference, as in the RF-DETR CoreML guide:
-https://rfdetr.roboflow.com/latest/exports/coreml/
+https://rfdetr.roboflow.com/1.13.1/exports/coreml/
+PyTorch and Core ML both run on the CPU, so the check gives the same result on every Mac.
 
 For every test image:
 1. Detections above the confidence threshold are matched one to one between PyTorch and Core ML.
@@ -207,7 +208,7 @@ def main() -> None:
 
     lines = [
         f"{len(files)} test images. Detections above {THRESHOLD} are matched one to one (same class, IoU of 0.5 or more).",
-        f"Machine: {report['machine']}. Core ML runs with device='cpu'.",
+        f"Machine: {report['machine']}. PyTorch and Core ML run on the CPU.",
         "",
         "| Runtime | PyTorch boxes | Core ML boxes | Matched | Lowest IoU | Max score diff | Max box diff (px) |",
         "| --- | --- | --- | --- | --- | --- | --- |",
@@ -230,7 +231,7 @@ def main() -> None:
     # A short summary on the screen. report.json has every image.
     summary = [
         f"Checked {len(files)} test images with {sum(len(t) for t in targets)} labeled defects. "
-        f'Core ML runs with device="cpu" in this check.',
+        "PyTorch and Core ML run on the CPU in this check.",
         "",
         f"Core ML against PyTorch, detections above {THRESHOLD}:",
     ]

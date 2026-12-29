@@ -6,8 +6,9 @@ name: RF-DETR macOS Core ML app
 #    branch, creates the virtual environment, downloads the trained model from Roboflow, exports it to
 #    Core ML, checks it against PyTorch, builds the app and opens it.
 # 2. The app runs its self-test while the workflow takes a screenshot of its window after each step.
-# 3. Checks beyond the post: check_swift_logic.py and compare_selftest.py compare the app's preprocessing,
-#    decoding and detections with Python, and judge the fixes from the review of the post (fix-checks.json).
+# 3. Checks beyond the post: ci/check_validation.py fails the run when the FP32 package and PyTorch differ
+#    in Step 2, and check_swift_logic.py and compare_selftest.py compare the app's preprocessing, decoding
+#    and detections with Python, and judge the fixes from the review of the post (fix-checks.json).
 # 4. An instrumented build of the app runs the same self-test, and ci/check_tutorial_lines.py reports
 #    whether each Python and Swift line shown in the post ran (coverage.py and llvm-cov).
 # 5. Logs, reports and screenshots go to the rfdetr-macos-coreml-results branch. The weights, the
@@ -99,6 +100,13 @@ jobs:
           cd "$READER"
           bash "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/run_app.sh" macos/build/Build/Products/Release/PCBInspector.app \
             "$OUT/app" cpuAndGPU 2>&1 | tee "$OUT/logs/app-run.txt"
+
+      - name: Check the Core ML export against PyTorch (checks beyond the post)
+        run: |
+          cd "$READER"
+          source .venv/bin/activate
+          python "$GITHUB_WORKSPACE/rfdetr-macos-coreml/ci/check_validation.py" \
+            --report ci-output/validation/report.json --output "$OUT/logs/validation-check.txt"
 
       - name: Compare the app with Python (checks beyond the post)
         timeout-minutes: 20

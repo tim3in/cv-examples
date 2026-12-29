@@ -22,10 +22,10 @@
  },
  {
   "index": 3,
-  "id": ".6512",
+  "id": ".37064",
   "language": "python",
   "section": "Step 2. Export RF-DETR to Core ML",
-  "code": "# export_coreml.py (main part)\n# The checkpoint records the model class, the trained resolution and the class names.\nmodel = RFDETR.from_checkpoint(str(args.weights))\n\n# FP32 is the default precision of the Core ML export.\nmodel.export(format=\"coreml\", output_dir=str(args.output_dir))\n\nmodel.export(format=\"coreml\", output_dir=str(args.output_dir), coreml_precision=\"float16\")"
+  "code": "# export_coreml.py (main part)\n# The checkpoint records the model class, the trained resolution and the class names.\n# device=\"cpu\" runs the export on the CPU, also on a Mac where PyTorch could use the GPU.\nmodel = RFDETR.from_checkpoint(str(args.weights), device=\"cpu\")\n\n# FP32 is the default precision of the Core ML export.\nmodel.export(format=\"coreml\", output_dir=str(args.output_dir))\n\nmodel.export(format=\"coreml\", output_dir=str(args.output_dir), coreml_precision=\"float16\")"
  },
  {
   "index": 4,
@@ -101,28 +101,28 @@
   "index": 14,
   "id": ".17944",
   "language": "swift",
-  "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log Every Board",
+  "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log the Boards",
   "code": "// Detection.swift\nnonisolated struct InspectionRules: Sendable {\n    var failThreshold: Float = 0.5\n    var reviewThreshold: Float = 0.3\n\n    func verdict(for detections: [Detection]) -> Verdict {\n        let highest = detections.map(\\.score).max() ?? 0\n        if highest >= failThreshold { return .fail }\n        if highest > reviewThreshold { return .review }\n        return .pass\n    }\n}"
  },
  {
   "index": 15,
   "id": ".32646",
   "language": "swift",
-  "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log Every Board",
+  "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log the Boards",
   "code": "// InspectionViewModel.swift (thresholds)\nstatic let thresholdGap = 0.05\n@Published var failThreshold = Double(InspectionRules().failThreshold) {\n    didSet {\n        if reviewThreshold > failThreshold - Self.thresholdGap + 1e-9 {\n            reviewThreshold = Self.rounded(failThreshold - Self.thresholdGap)\n        }\n        updateVerdict()\n    }\n}\n@Published var reviewThreshold = Double(InspectionRules().reviewThreshold) {\n    didSet {\n        if failThreshold < reviewThreshold + Self.thresholdGap - 1e-9 {\n            failThreshold = Self.rounded(reviewThreshold + Self.thresholdGap)\n        }\n        applyReviewThreshold()\n    }\n}\n\n/// The window shows, counts and logs only the defects above the review threshold.\nprivate func applyReviewThreshold() {\n    detections = decoded.filter { $0.score > Float(reviewThreshold) }\n    updateVerdict()\n}"
  },
  {
   "index": 16,
   "id": ".28232",
   "language": "text",
-  "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log Every Board",
+  "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log the Boards",
   "code": "timestamp,board_id,source,verdict,defects,missing_hole,mouse_bite,open_circuit,max_score,model_ms,evidence_image\n2026-12-12T04:57:33Z,board-03.png,Sample boards,FAIL,2,0,2,0,0.890,193.6,evidence/20261212-045733-board-03-png-fail.jpg\n2026-12-12T04:57:49Z,board-05.png,2 image files,FAIL,1,0,0,1,0.866,140.5,evidence/20261212-045749-board-05-png-fail.jpg\n2026-12-12T04:57:54Z,VID-00001,inspection-line.mp4 at 0:04.0,FAIL,1,1,0,0,0.881,134.4,evidence/20261212-045754-VID-00001-fail.jpg"
  },
  {
   "index": 17,
   "id": ".32139",
   "language": "swift",
-  "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log Every Board",
+  "section": "Step 6. Turn Detections into PASS, REVIEW or FAIL and Log the Boards",
   "code": "// InspectionLog.swift (part)\n/// Renders a board with its defects and the verdict, at the image's own size.\nfunc renderEvidence(_ result: FrameResult, detections: [Detection], verdict: Verdict, title: String) -> CGImage? {\n    let renderer = ImageRenderer(content: EvidenceView(\n        image: result.image,\n        detections: detections,\n        region: result.origin == .stream ? result.region : nil,\n        verdict: verdict,\n        title: title))\n    renderer.scale = 1\n    return renderer.cgImage\n}"
  },
  {

@@ -9,12 +9,14 @@ from rfdetr import RFDETR
 
 
 def load_trained_model(weights: Path):
-    """Load the checkpoint downloaded from Roboflow.
+    """Load the checkpoint downloaded from Roboflow, on the CPU.
 
     RFDETR.from_checkpoint picks the model class and restores the trained resolution and class names
-    recorded in the checkpoint. See "Load and Run Fine-Tuned Model" in https://rfdetr.roboflow.com/latest/learn/train/
+    recorded in the checkpoint. See "Load and Run Fine-Tuned Model" in https://rfdetr.roboflow.com/1.13.1/learn/train/
+    The checkpoint does not store a device, so device="cpu" runs PyTorch on the CPU on every Mac, also where
+    it could use the GPU (MPS). See RFDETR.from_checkpoint in https://rfdetr.roboflow.com/1.13.1/reference/rfdetr/
     """
-    return RFDETR.from_checkpoint(str(weights))
+    return RFDETR.from_checkpoint(str(weights), device="cpu")
 
 
 def describe(model) -> dict:
@@ -22,6 +24,7 @@ def describe(model) -> dict:
     config = model.model_config
     return {
         "class": type(model).__name__,
+        "device": str(getattr(config, "device", None)),
         "resolution": getattr(config, "resolution", None),
         "num_classes": getattr(config, "num_classes", None),
         "num_queries": getattr(config, "num_queries", None),

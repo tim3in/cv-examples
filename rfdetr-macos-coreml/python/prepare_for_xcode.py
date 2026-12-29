@@ -2,8 +2,9 @@
 
 The RF-DETR exporter keeps the tensor names that coremltools inferred (for example
 "tensors", "concat_2" and "linear_30"), and its docs say to match outputs by position.
-This script gives the features the names used by the RF-DETR ONNX contract
-(input, dets, labels) and copies the prediction contract from the .rfdetr.json sidecar
+This script renames the input to "input" and the outputs, by position, to "dets" and "labels",
+the order of the ONNX output_names contract in those docs. It also copies the metadata of the
+.rfdetr.json file next to the package
 into the model metadata, so the Swift app can read class names and normalization
 values straight from the model. The same metadata shows in Xcode's model viewer.
 

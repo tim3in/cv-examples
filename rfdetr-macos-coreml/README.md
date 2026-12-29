@@ -1,10 +1,11 @@
 # PCB Inspector: RF-DETR in a native macOS app with Core ML
 
 A SwiftUI app for macOS that finds defects on bare printed circuit boards with a fine-tuned
-[RF-DETR](https://rfdetr.roboflow.com/latest/) Small model running in [Core ML](https://developer.apple.com/documentation/coreml).
-It reads a USB camera, a video file, picked image files or a folder of board images, draws every defect, gives
-each board a PASS, REVIEW or FAIL result, and logs every board to a CSV file with an evidence image for each board
-that does not pass.
+[RF-DETR](https://rfdetr.roboflow.com/1.13.1/) Small model running in [Core ML](https://developer.apple.com/documentation/coreml).
+It reads a USB camera, a video file, picked image files or a folder of board images, draws every defect and gives
+each board a PASS, REVIEW or FAIL result. Image files are logged as soon as they are analyzed, and camera and video
+boards are logged with Inspect Board. Every logged board gets a row in a CSV file, with an evidence image for each
+logged board that does not pass.
 
 The model is the RF-DETR Small model trained on Roboflow for the
 [PCB Defect Detection](https://universe.roboflow.com/tim-4ijf0/pcb-defect-detection-kfj7u) dataset
@@ -26,8 +27,9 @@ The model is the RF-DETR Small model trained on Roboflow for the
 
 ## Run it on your Mac
 
-Requirements: a Mac with Apple silicon, macOS 14 or later, Xcode 26, Python 3.12, Homebrew and a Roboflow API key.
-These are the commands of the blog post, in order. Run them in one terminal.
+Requirements: a Mac with Apple silicon and macOS Tahoe 26.2 or a later macOS 26 release (for Xcode 26.6),
+Xcode 26.6, Python 3.12, Homebrew and the private API key of the Roboflow workspace that holds the trained model.
+The app targets macOS 14.0. These are the commands of the blog post, in order. Run them in one terminal.
 
 ```bash
 git clone --branch rfdetr-macos-coreml https://github.com/tim3in/cv-examples.git
@@ -41,48 +43,53 @@ brew install xcodegen
 export ROBOFLOW_API_KEY="YOUR_API_KEY"
 python python/download_from_roboflow.py --project pcb-defect-detection-kfj7u --version 3 --output roboflow-assets
 
-# Step 2. Core ML export
+# Step 2. Core ML export, then Core ML against PyTorch and the test labels
 python python/export_coreml.py --weights roboflow-assets/weights.pt --output-dir output
-ls -1 output
-du -sh output/*.mlpackage
-
-# Step 3. Core ML against PyTorch and the test labels
 python python/prepare_test_images.py --dataset roboflow-assets/dataset --test-dir ci-assets/test_images \
     --app-dir macos/PCBInspector/SelfTest --app-count 8
 python python/validate_coreml.py --images ci-assets/test_images --weights roboflow-assets/weights.pt \
     --class-map ci-assets/test_images/class_map.json --packages output --output ci-output/validation
 
-# Step 4. The model for Xcode
+# Step 3. The model for Xcode
 python python/prepare_for_xcode.py output/rfdetr-small_fp32.mlpackage \
     macos/PCBInspector/Models/PCBDefectDetector.mlpackage --class-map ci-assets/test_images/class_map.json
 
-# Step 6. The Swift preprocessing and decoding against rfdetr
-python python/check_swift_logic.py --package output/rfdetr-small_fp32.mlpackage \
-    --class-map ci-assets/test_images/class_map.json
-
-# Step 9. Build, check the signature, run the self-test, open the app
+# Step 8. Build and open the app
 cd macos
 xcodegen generate
 xcodebuild -project PCBInspector.xcodeproj -scheme PCBInspector -configuration Release \
     -destination 'platform=macOS,arch=arm64' -derivedDataPath build build
 cd ..
-codesign -dvv macos/build/Build/Products/Release/PCBInspector.app
-codesign -d --entitlements - --xml macos/build/Build/Products/Release/PCBInspector.app | plutil -p -
-macos/build/Build/Products/Release/PCBInspector.app/Contents/MacOS/PCBInspector \
-    -selftest YES -computeUnits cpuAndGPU -NSTreatUnknownArgumentsAsOpen NO
-python python/compare_selftest.py \
-    --swift ~/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector/ci/selftest.json \
-    --images macos/PCBInspector/SelfTest --package output/rfdetr-small_fp32.mlpackage \
-    --weights roboflow-assets/weights.pt --class-map ci-assets/test_images/class_map.json --output ci-output/selftest
 open macos/build/Build/Products/Release/PCBInspector.app
 ```
 
 Pick a camera, or open image files, a folder of board images or a video from the toolbar. Use your own
 project ID and version to run the app on your own defect classes.
 
+`python/requirements.txt` pins the versions the post was tested with (rfdetr 1.13.1, PyTorch 2.15.0,
+coremltools 9.0), and `python/constraints.txt` pins every other package of that setup. The export and
+`validate_coreml.py` load the PyTorch model with `device="cpu"`, so they run the same way on every Mac.
+
+### Optional checks of the Swift code
+
+These checks are not part of the post. They compare the Swift preprocessing, decoding and detections with
+Python, and the self-test also checks the fixes from the review of the post. The self-test writes to
+`Documents/PCBInspector-selftest` in the app's container, apart from the normal inspection log.
+
+```bash
+python python/check_swift_logic.py --package output/rfdetr-small_fp32.mlpackage \
+    --class-map ci-assets/test_images/class_map.json
+macos/build/Build/Products/Release/PCBInspector.app/Contents/MacOS/PCBInspector \
+    -selftest YES -computeUnits cpuAndGPU -NSTreatUnknownArgumentsAsOpen NO
+python python/compare_selftest.py \
+    --swift ~/Library/Containers/com.roboflow.examples.PCBInspector/Data/Documents/PCBInspector-selftest/ci/selftest.json \
+    --images macos/PCBInspector/SelfTest --package output/rfdetr-small_fp32.mlpackage \
+    --weights roboflow-assets/weights.pt --class-map ci-assets/test_images/class_map.json --output ci-output/selftest
+```
+
 ### Class IDs
 
-A model trained on a Roboflow COCO export predicts the category IDs of that export. The export keeps
+The trained checkpoint of this dataset predicts the category IDs of its COCO export. That export keeps
 ID 0 for the dataset's group name, so the defect classes are 1 `missing_hole`, 2 `mouse_bite` and
 3 `open_circuit`. The exporter's sidecar numbers the class names from 0. `prepare_test_images.py` writes the
 dataset's map to `class_map.json`, and the checks and `prepare_for_xcode.py` use it with `--class-map`.
@@ -95,8 +102,14 @@ The workflow runs on a GitHub-hosted Mac (`macos-26`) and tests the post itself.
 1. `ci/run_tutorial.py` runs every code block of the post in order, from `ci/tutorial_blocks.json`
    (exported from the post), the same way a reader would: it clones this branch, and every bash block runs
    in one shell session. The Roboflow docs snippet of Step 1 runs with its placeholders filled in.
-2. The app runs its self-test once more while `ci/run_app.sh` takes a screenshot of the window after each step.
-3. An instrumented build of the app runs the same self-test twice. The second launch starts with the inspection
+2. The app runs its self-test while `ci/run_app.sh` takes a screenshot of the window after each step.
+3. Checks beyond the post: `ci/check_validation.py` fails the job when the FP32 package does not match every
+   PyTorch detection of Step 2 or their mAP@50 differs. `check_swift_logic.py` and `compare_selftest.py` compare
+   the Swift preprocessing, decoding and detections with Python, and judge the fixes from the review of the post
+   (`fix-checks.json`):
+   the threshold sliders, the board on screen when the review threshold moves, the end of an image list, a
+   source change, the CSV export, the self-test log folder and the pass rate. Any mismatch fails the job.
+4. An instrumented build of the app runs the same self-test twice. The second launch starts with the inspection
    log of the first, as after a restart of the app, and must add its rows under the same header.
    `ci/check_tutorial_lines.py` checks every excerpt of the post against its file and reports whether each Python
    line (coverage.py) and Swift line (the code regions of `llvm-cov export`) ran, which packages pip installed,
